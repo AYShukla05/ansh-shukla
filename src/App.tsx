@@ -1,9 +1,7 @@
+import { LandingPage } from './ui/landing/LandingPage'
+
 function App() {
-  return (
-    <div style={{ padding: 40, fontSize: 20 }}>
-      Night Island — Portfolio
-    </div>
-  )
+  return <LandingPage />
 }
 
 export default App

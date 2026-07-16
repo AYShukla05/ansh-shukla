@@ -169,3 +169,350 @@
   outline: 2px solid var(--landing-fg);
   outline-offset: 3px;
 }
+
+/* OrbitMap (OrbitMap.tsx) — a solar-system read of the same resume content
+   the old card stack held: the hub is the sun, each stop is a colored
+   planet on its own orbit. Click a planet to jump to its real <section>
+   further down the page (a navigator on top of that content, not a
+   replacement for it — nothing here is the only way to reach a section).
+   .orbit-anchor reserves the tile's normal spot in the hero-bento row;
+   .orbit-widget is what actually moves — normally filling the anchor,
+   switching to position: fixed and animating to a small dock in the
+   viewport's top-right corner once OrbitMap's own IntersectionObserver
+   reports the anchor has scrolled out of view (see the component for the
+   measure-then-transition handoff that keeps this from jumping). */
+.orbit-anchor {
+  position: relative;
+  width: 460px;
+  height: 460px;
+  flex: none;
+}
+
+.orbit-widget {
+  position: absolute;
+  inset: 0;
+  width: 460px;
+  height: 460px;
+  transform-origin: top left;
+  z-index: 40;
+  transition:
+    top 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    left 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Deep space, not grey — a navy-to-black-violet vignette local to the
+     widget so it reads as "a window onto space" against the neutral
+     Liquid Chrome page behind it, without needing to recolor that whole
+     backdrop. Layered under a denser field of static "stars" (cheap radial
+     gradients — a real particle system would be overkill at this size). */
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1px 1px at 24% 68%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 66% 10%, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1px 1px at 82% 34%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1px 1px at 88% 72%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 46% 88%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 55% 48%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(1px 1px at 6% 55%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 36% 30%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(circle at 50% 45%, #191033 0%, #0c0a1c 55%, transparent 78%);
+}
+
+.orbit-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Orbit paths stay thin and static on purpose now — each one is a real
+   planet's actual path (see OrbitMap.tsx's per-frame angle update), so the
+   path itself shouldn't drift independently of what travels along it, only
+   the planet should move. Tinted violet rather than plain grey now that
+   the widget itself has committed to a deep space palette. */
+.orbit-rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.orbit-rings circle {
+  fill: none;
+  stroke: rgba(160, 140, 255, 0.28);
+  stroke-width: 0.4;
+  stroke-dasharray: 1.4 2.6;
+}
+
+/* The sun — a plain CSS radial gradient rather than the real glass-sphere
+   shell. That was the original idea (reuse GlassSphere for material
+   consistency with the WorldHub dioramas), but a sun isn't glass to begin
+   with, and the R3F canvas at this size/inside an animated, transformed
+   ancestor rendered as an opaque near-black square that didn't fill its
+   circular clip correctly. A CSS gradient sidesteps both problems and is
+   arguably more correct for what it's representing. */
+/* A <button> now (it jumps to Contact, like a planet jumps to its own
+   section) — all: unset strips the UA button chrome (border/padding/font)
+   before the rest of the rule re-applies the sun's own look, the same
+   reset .orbit-node already relies on. */
+.orbit-hub {
+  all: unset;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 20%;
+  height: 20%;
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #fff2c4, #ffb347 45%, #d9711f 82%, #a4460c 100%);
+  box-shadow:
+    0 0 26px 6px rgba(255, 178, 80, 0.5),
+    inset -6px -6px 14px rgba(120, 40, 0, 0.35),
+    inset 4px 4px 10px rgba(255, 255, 255, 0.45);
+  animation: sun-breathe 5s ease-in-out infinite;
+  transition: transform 0.2s ease;
+}
+.orbit-hub:hover,
+.orbit-hub:focus-visible {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+.orbit-hub:focus-visible {
+  outline: 2px solid var(--landing-fg);
+  outline-offset: 3px;
+}
+.orbit-hub::before {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 178, 80, 0.32), rgba(255, 178, 80, 0.06) 55%, transparent 75%);
+}
+@keyframes sun-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 26px 6px rgba(255, 178, 80, 0.5),
+      inset -6px -6px 14px rgba(120, 40, 0, 0.35),
+      inset 4px 4px 10px rgba(255, 255, 255, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 34px 10px rgba(255, 178, 80, 0.62),
+      inset -6px -6px 14px rgba(120, 40, 0, 0.35),
+      inset 4px 4px 10px rgba(255, 255, 255, 0.45);
+  }
+}
+.orbit-hub-label {
+  position: relative;
+  z-index: 2;
+  font-size: 9px;
+  font-weight: 700;
+  color: #2a1200;
+  text-shadow: 0 1px 2px rgba(255, 230, 180, 0.5);
+  pointer-events: none;
+  line-height: 1.25;
+}
+
+/* .orbit-node is a plain positioning wrapper now (not the circle itself) —
+   the visible planet (.orbit-node-planet) and its label sit stacked inside
+   it. That split exists because the first version drew the label *inside*
+   a 30%-of-stage circle, which forced every planet to stay that big
+   regardless of what real orbital variety or spacing needed — decoupling
+   label readability from planet size is what actually let the planets
+   below get small enough to stop constantly overlapping. */
+.orbit-node {
+  all: unset;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.orbit-node:hover,
+.orbit-node:focus-visible {
+  transform: translate(-50%, -50%) scale(1.15);
+}
+.orbit-node:focus-visible {
+  outline: 2px solid var(--landing-fg);
+  outline-offset: 3px;
+}
+
+/* Each planet carries its own --planet-color and explicit pixel size (both
+   set inline per stop in OrbitMap.tsx — size varies deliberately, the way
+   real planets aren't all the same size) — the one deliberate spot of real
+   color on an otherwise neutral page, same exception the WorldHub cards
+   already make for --world-accent. */
+.orbit-node-planet {
+  position: relative;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    color-mix(in srgb, var(--planet-color) 60%, white),
+    var(--planet-color) 55%,
+    color-mix(in srgb, var(--planet-color) 55%, black) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--planet-color) 55%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--planet-color) 35%, transparent);
+  transition:
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+}
+.orbit-node:hover .orbit-node-planet,
+.orbit-node:focus-visible .orbit-node-planet {
+  filter: brightness(1.15);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--planet-color) 55%, transparent);
+}
+.orbit-node-visited {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--planet-color) 65%, transparent);
+}
+
+.orbit-node-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--landing-fg);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Real-planet-inspired surfaces instead of a flat solid fill. Mottled =
+   rocky worlds (Mars/Mercury-like craters and maria); banded = gas giants'
+   horizontal cloud bands; the spot on Experience is Jupiter's Great Red
+   Spot specifically. Contact stays a plain gradient (texture: 'smooth')
+   for an ice-giant read — Neptune is comparatively featureless next to
+   Jupiter/Saturn, which is itself a useful contrast in the set. */
+.orbit-node-mottled {
+  background-image:
+    radial-gradient(circle at 28% 62%, rgba(0, 0, 0, 0.22) 0 16%, transparent 17%),
+    radial-gradient(circle at 68% 40%, rgba(0, 0, 0, 0.16) 0 12%, transparent 13%),
+    radial-gradient(circle at 48% 78%, rgba(255, 255, 255, 0.14) 0 10%, transparent 11%),
+    radial-gradient(
+      circle at 32% 28%,
+      color-mix(in srgb, var(--planet-color) 60%, white),
+      var(--planet-color) 55%,
+      color-mix(in srgb, var(--planet-color) 55%, black) 100%
+    );
+}
+.orbit-node-banded,
+.orbit-node-banded-spotted {
+  background-image:
+    repeating-linear-gradient(
+      4deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.16) 9%,
+      rgba(0, 0, 0, 0.1) 9%,
+      rgba(0, 0, 0, 0.1) 18%
+    ),
+    radial-gradient(
+      circle at 32% 28%,
+      color-mix(in srgb, var(--planet-color) 60%, white),
+      var(--planet-color) 55%,
+      color-mix(in srgb, var(--planet-color) 55%, black) 100%
+    );
+}
+.orbit-node-banded-spotted::after {
+  content: '';
+  position: absolute;
+  width: 34%;
+  height: 22%;
+  top: 54%;
+  left: 56%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #c1432e, #7a2416 85%);
+  transform: rotate(-12deg);
+  box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Saturn-style ring on one planet (Project) purely for variety, the way
+   real planets don't all look alike — a rotated, flattened ellipse border
+   behind the planet (::before paints behind real children, no z-index
+   needed). */
+.orbit-node-ringed::before {
+  content: '';
+  position: absolute;
+  inset: -55%;
+  border: 1.5px solid color-mix(in srgb, var(--planet-color) 55%, transparent);
+  border-radius: 50%;
+  transform: rotate(-18deg) scaleY(0.36);
+  pointer-events: none;
+}
+
+/* A small rocky satellite on a couple of planets (Skills, Contact) — grey
+   regardless of the planet's own color, the way real moons are, rather
+   than another --planet-color tint. Positioned as a static offset rather
+   than its own independent orbit: a second layer of motion nested inside
+   an already-moving planet reads as noisy rather than adding richness. */
+.orbit-moon {
+  position: absolute;
+  top: -20%;
+  right: -30%;
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f2f2f4, #b7b7c0 60%, #6c6c78 100%);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+
+.orbit-node-visited {
+  box-shadow: 0 0 22px color-mix(in srgb, var(--planet-color) 65%, transparent);
+}
+.orbit-node-visited::after {
+  content: '';
+  position: absolute;
+  bottom: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+}
+
+.orbit-progress {
+  position: absolute;
+  bottom: -26px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--landing-fg-muted);
+}
+
+/* Docked (see OrbitMap.tsx): top/left/transform are all set inline by JS,
+   not by this class — the docked scale depends on the viewport (20vw x
+   30vh, recomputed on resize), so it can't be a fixed value in CSS. This
+   class only turns off the progress label, which would be illegible at
+   dock size anyway. */
+.orbit-widget.orbit-docked .orbit-progress {
+  opacity: 0;
+}
+
+@media (max-width: 900px) {
+  .orbit-widget.orbit-docked {
+    /* A floating overlay makes little sense on a narrow phone viewport —
+       OrbitMap skips docking entirely below the hero-bento breakpoint (see
+       the component), this is just a defensive backstop. */
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-hub {
+    animation: none;
+  }
+  .orbit-node,
+  .orbit-widget {
+    transition: none;
+  }
+}

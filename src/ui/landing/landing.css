@@ -777,3 +777,57 @@
       )
       border-box;
 }
+
+.contact-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.contact-link-button {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--landing-fg);
+  text-decoration: none;
+  padding: 10px 18px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--landing-border);
+  background: var(--landing-glass-bg);
+  backdrop-filter: blur(8px);
+}
+
+.contact-link-button:hover,
+.contact-link-button:focus-visible {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: var(--landing-glass-bg-strong);
+}
+
+.landing-footer {
+  padding: 40px 24px 64px;
+  text-align: center;
+}
+
+.landing-footer p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--landing-fg-muted);
+}
+
+.footer-worlds-link {
+  color: var(--landing-fg-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-worlds-link:hover,
+.footer-worlds-link:focus-visible {
+  color: var(--landing-fg);
+}
+
+.landing-card-worlds p {
+  margin-bottom: 8px;
+}

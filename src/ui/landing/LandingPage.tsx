@@ -4,6 +4,8 @@ import { AboutSection } from './AboutSection'
 import { SkillsSection } from './SkillsSection'
 import { ProjectSection } from './ProjectSection'
 import { ExperienceSection } from './ExperienceSection'
+import { ContactSection } from './ContactSection'
+import { Footer } from './Footer'
 import { SpaceBackground } from './SpaceBackground'
 import './landing.css'
 
@@ -23,6 +25,8 @@ export function LandingPage() {
           <ExperienceSection />
         </div>
       </div>
+      <ContactSection />
+      <Footer />
     </div>
   )
 }

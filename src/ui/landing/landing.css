@@ -516,3 +516,264 @@
     transition: none;
   }
 }
+
+/* The actual bento grid: About full-width on its own row (it's the
+   introduction, reads oddly squeezed into a column), then Skills/Project/
+   Experience share one row as three columns — an asymmetric dashboard read
+   instead of a stack of identical full-width cards.
+   Deliberately `align-items: start`, not the grid default `stretch`: these
+   three have very different content lengths (Skills' four tag groups vs.
+   Experience's two detailed timeline entries vs. a shorter Projects
+   write-up), and forcing them to equal height would mean either clipping
+   the tallest or manufacturing filler to pad the shortest. Letting each
+   tile size to its own content means the row's bottom edge is uneven
+   rather than artificially flat — a normal, deliberate trait of bento
+   layouts, not a bug — and it's what actually keeps every tile's content
+   fully visible regardless of how much any one of them has. */
+/* Left-anchored, not centered: a centered 1100px box left equal margins on
+   both sides, but the docked OrbitMap widget (see OrbitMap.tsx) is pinned
+   to the *viewport's* right edge, independent of this container — at
+   common laptop widths (~1366-1536px) that symmetric right margin wasn't
+   wide enough to clear it, so the two actually overlapped. Raising
+   max-width and keeping padding-left small pulls the whole block toward
+   the left edge and widens every column with the reclaimed space, while
+   padding-right stays a deliberate reserve for the docked widget.
+
+   This padding-right formula is the source of truth for that reserve —
+   OrbitMap's getDockedSize() mirrors it (viewportWidth * 0.2 + 40, clamped
+   270-355) and sizes the docked widget to fill it, minus its own 16px
+   dock margin and a small 16px gap. So the widget now grows to roughly
+   fill this gutter rather than floating in the middle of it: change the
+   clamp bounds here and the widget's docked size follows. */
+.resume-bento {
+  display: grid;
+  gap: 28px;
+  max-width: 1600px;
+  margin: 0 auto;
+  /* Floor is 270px, not a small constant like the other paddings: right at
+     the 900px dock breakpoint the widget's own docked size is already
+     pinned near its minimum, and that plus its 16px dock margin and 16px
+     gap already eat over 240px — the floor has to clear that, not scale
+     down toward 0 the way calc(20vw + 40px) alone would near the
+     breakpoint. */
+  padding: 24px clamp(270px, calc(20vw + 40px), 355px) 8px 24px;
+}
+.resume-bento-trio {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: start;
+  gap: 28px;
+}
+
+@media (max-width: 900px) {
+  /* Matches OrbitMap's own DOCK_BREAKPOINT — below it the widget never
+     docks (it stays inline in the hero row), so the right-side reserve
+     above is no longer needed and would just waste space here. */
+  .resume-bento {
+    padding-right: 24px;
+  }
+}
+.resume-bento .landing-section {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.resume-bento .landing-card {
+  padding: 24px;
+}
+
+@media (max-width: 860px) {
+  .resume-bento-trio {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .resume-bento {
+    grid-template-columns: 1fr;
+  }
+  .tile-about,
+  .tile-skills,
+  .tile-project,
+  .tile-experience {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+.landing-section {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+/* Real glass edge, not a flat tinted rectangle with a drop-shadow — the
+   earlier pass (soft shadow + a faint corner glint) still read as an
+   ordinary elevated UI card, not glass. What actually sells "glass" is the
+   BEVEL: light refracting through the material's own thickness at the rim,
+   splitting into color the way a prism does — cool blue/violet where a
+   light source hits one corner, warm pink/amber where it grazes the
+   opposite one, dim in between. CSS can't raytrace that, but a diagonal
+   gradient *border* fakes it convincingly.
+   The technique: border-color: transparent plus two background layers —
+   the first clipped to padding-box (the card's normal interior fill), the
+   second clipped to border-box (an iridescent gradient, only visible
+   through the transparent border ring around it). That's what makes the
+   RIM itself carry color while the face stays neutral, instead of a
+   uniform colored outline. Colored (not just black) box-shadow entries
+   underneath extend that same light into a soft glow past the edge, like
+   it's actually scattering off the glass rather than stopping dead at the
+   border. */
+.landing-card {
+  position: relative;
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  padding: 32px;
+  backdrop-filter: blur(10px);
+  background:
+    linear-gradient(165deg, rgba(16, 17, 22, 0.92), rgba(10, 11, 15, 0.92)) padding-box,
+    linear-gradient(
+        135deg,
+        rgba(140, 195, 255, 0.75) 0%,
+        rgba(175, 145, 255, 0.45) 18%,
+        rgba(255, 255, 255, 0.08) 45%,
+        rgba(255, 255, 255, 0.08) 55%,
+        rgba(255, 160, 195, 0.4) 82%,
+        rgba(255, 195, 130, 0.7) 100%
+      )
+      border-box;
+  box-shadow:
+    inset 0 1px 0 var(--landing-sheen),
+    0 10px 24px rgba(0, 0, 0, 0.4),
+    0 32px 64px -12px rgba(0, 0, 0, 0.5),
+    -10px -10px 30px -20px rgba(140, 195, 255, 0.65),
+    12px 14px 34px -20px rgba(255, 175, 130, 0.5);
+  transition:
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* A soft diagonal sheen crossing the face, like a reflection sweeping over
+   curved glass, layered above the corner glint below (::after paints after
+   ::before and real children, no z-index needed). */
+.landing-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.045) 47%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.045) 53%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+.landing-card::before {
+  content: '';
+  position: absolute;
+  top: 6%;
+  left: 10%;
+  width: 34%;
+  height: 30%;
+  max-width: 160px;
+  max-height: 120px;
+  background: radial-gradient(ellipse at 30% 30%, rgba(255, 255, 255, 0.07), transparent 72%);
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(3px);
+}
+
+.landing-card h2 {
+  font-size: 26px;
+  color: var(--landing-fg);
+  text-shadow: 0 0 24px rgba(255, 255, 255, 0.15);
+  margin: 0 0 16px;
+}
+
+.landing-card p {
+  line-height: 1.6;
+  color: var(--landing-fg-soft);
+  margin: 0;
+}
+
+.landing-card-about p {
+  font-size: 17px;
+}
+
+/* Overrides for the classes SectionBody renders (shared with the in-world
+   ContentPanel) — same markup and structure, but re-skinned to the
+   landing page's neutral palette instead of the world's teal/blue/violet. */
+.landing-page .tag-chip {
+  border-color: var(--landing-border);
+  color: var(--landing-fg-soft);
+}
+
+.landing-page .stat-tile {
+  background: var(--landing-glass-bg);
+  border-color: var(--landing-border-soft);
+}
+
+.landing-page .stat-value {
+  color: var(--landing-fg);
+}
+
+.landing-page .timeline-period {
+  color: var(--landing-fg-muted);
+  background: var(--landing-glass-bg);
+}
+
+.landing-page .highlight-list li::before {
+  background: var(--landing-fg-soft);
+  box-shadow: none;
+}
+
+.landing-page .link-row a {
+  color: var(--landing-fg);
+}
+
+.landing-page .link-row a:hover {
+  border-color: var(--landing-fg);
+}
+
+.landing-page .project-title {
+  color: var(--landing-fg);
+}
+
+/* Nested cards (.project-entry, .timeline-entry) re-skinned to the neutral
+   palette — only the padding-box fill layer changes here, the iridescent
+   border-box gradient (the actual glass-bevel effect, see .landing-card's
+   comment for the technique) stays the same in both contexts so a rectangle
+   inside a rectangle visibly belongs to the same glass family everywhere,
+   not a differently-skinned component dropped in. */
+.landing-page .project-entry,
+.landing-page .timeline-entry {
+  background:
+    var(--landing-glass-bg) padding-box,
+    linear-gradient(
+        135deg,
+        rgba(140, 195, 255, 0.5) 0%,
+        rgba(175, 145, 255, 0.28) 20%,
+        rgba(255, 255, 255, 0.05) 48%,
+        rgba(255, 255, 255, 0.05) 52%,
+        rgba(255, 165, 195, 0.22) 80%,
+        rgba(255, 195, 130, 0.45) 100%
+      )
+      border-box;
+}
+.landing-page .project-entry:hover,
+.landing-page .timeline-entry:hover {
+  background:
+    var(--landing-glass-bg-strong) padding-box,
+    linear-gradient(
+        135deg,
+        rgba(140, 195, 255, 0.65) 0%,
+        rgba(175, 145, 255, 0.38) 20%,
+        rgba(255, 255, 255, 0.06) 48%,
+        rgba(255, 255, 255, 0.06) 52%,
+        rgba(255, 165, 195, 0.3) 80%,
+        rgba(255, 195, 130, 0.6) 100%
+      )
+      border-box;
+}

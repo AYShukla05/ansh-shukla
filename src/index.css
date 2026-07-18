@@ -289,3 +289,45 @@ body {
   color: #c7cde0;
   margin: 0;
 }
+
+.plaza-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  /* Previously nowrap with no width cap at all, so the panel grew exactly
+     as wide as the tagline needed regardless of viewport size — fine
+     dead-center, but this text is anchored to a 3D point that can project
+     anywhere on screen as the camera moves, so a panel that's free to
+     grow arbitrarily wide runs past the viewport edge and gets clipped by
+     the browser itself. Capping the width and letting the tagline wrap
+     keeps the whole panel — and the same fix for the achievements-style
+     cards elsewhere — inside the viewport from any angle. */
+  max-width: min(90vw, 560px);
+  box-sizing: border-box;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: rgba(6, 9, 17, 0.72);
+  border: 1px solid rgba(34, 211, 200, 0.3);
+  box-shadow: 0 0 30px rgba(6, 9, 17, 0.5);
+}
+
+.plaza-name {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #22d3c8;
+  white-space: nowrap;
+  text-shadow:
+    0 0 12px rgba(34, 211, 200, 0.85),
+    0 0 32px rgba(34, 211, 200, 0.5);
+}
+
+.plaza-tagline {
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  color: #8b7cf6;
+  text-align: center;
+  text-shadow: 0 0 10px rgba(139, 124, 246, 0.65);
+}

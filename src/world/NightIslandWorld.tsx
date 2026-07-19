@@ -1,0 +1,26 @@
+import { useRef } from 'react'
+import { Scene } from '../scene/Scene'
+import { ContentPanel } from '../ui/ContentPanel'
+import { HiddenNav } from '../ui/HiddenNav'
+import { HtmlPortalContext } from '../ui/htmlPortalContext'
+import { useInteractionKeys } from '../interaction/useInteractionKeys'
+
+export function NightIslandWorld() {
+  const htmlPortalRef = useRef<HTMLDivElement>(null)
+  useInteractionKeys()
+
+  return (
+    <>
+      <HtmlPortalContext.Provider value={htmlPortalRef}>
+        <Scene />
+      </HtmlPortalContext.Provider>
+      <ContentPanel />
+      <HiddenNav />
+      {/* World-space labels (building names, signpost, achievements plaque)
+          portal here instead of into the canvas's own wrapper div, so they
+          can sit above fixed UI panels like the minimap regardless of
+          where they land on screen. */}
+      <div ref={htmlPortalRef} className="html-portal-layer" />
+    </>
+  )
+}

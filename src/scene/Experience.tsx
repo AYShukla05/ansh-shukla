@@ -1,10 +1,15 @@
 import { Environment, Grid, Lightformer } from '@react-three/drei'
 import { Car } from './Car'
 import { CameraRig } from './CameraRig'
+import { Building } from './buildings/Building'
+import { ProximityManager } from './buildings/ProximityManager'
+import { ProximityPrompt } from './buildings/ProximityPrompt'
+import { buildings } from './buildings/buildingLayout'
 import { RoadLoop } from './RoadLoop'
 import { Plaza } from './Plaza'
 import { Sky } from './Sky'
 import { Ambience } from './Ambience'
+import { Signpost } from './Signpost'
 import { TireTrails } from './TireTrails'
 import { DistantSkyline } from './DistantSkyline'
 
@@ -92,10 +97,17 @@ export function Experience() {
 
       <RoadLoop />
       <Plaza />
+      <Signpost />
       <TireTrails />
+
+      {buildings.map((b) => (
+        <Building key={b.id} config={b} />
+      ))}
 
       <Car />
       <CameraRig />
+      <ProximityManager />
+      <ProximityPrompt />
     </>
   )
 }

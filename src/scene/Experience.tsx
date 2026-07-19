@@ -10,6 +10,8 @@ import { Plaza } from './Plaza'
 import { Sky } from './Sky'
 import { Ambience } from './Ambience'
 import { Signpost } from './Signpost'
+import { AchievementsPlaque } from './AchievementsPlaque'
+import { CompletionBurst } from './CompletionBurst'
 import { TireTrails } from './TireTrails'
 import { DistantSkyline } from './DistantSkyline'
 
@@ -98,6 +100,8 @@ export function Experience() {
       <RoadLoop />
       <Plaza />
       <Signpost />
+      <AchievementsPlaque />
+      <CompletionBurst />
       <TireTrails />
 
       {buildings.map((b) => (

@@ -490,6 +490,43 @@ body {
   text-shadow: 0 0 10px rgba(139, 124, 246, 0.65);
 }
 
+.completion-toast {
+  position: fixed;
+  left: 50%;
+  top: 28px;
+  transform: translateX(-50%) translateY(0) scale(1);
+  z-index: 80;
+  background: rgba(6, 9, 17, 0.85);
+  border: 1px solid rgba(34, 211, 200, 0.6);
+  box-shadow: 0 0 30px rgba(34, 211, 200, 0.25);
+  border-radius: 14px;
+  padding: 14px 26px;
+  text-align: center;
+  pointer-events: none;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+  opacity: 1;
+}
+
+.completion-toast-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #22d3c8;
+  text-shadow: 0 0 16px rgba(34, 211, 200, 0.6);
+}
+
+.completion-toast-body {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #c7cde0;
+}
+
+.completion-toast-hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-14px) scale(0.96);
+}
+
 .html-portal-layer {
   position: fixed;
   inset: 0;

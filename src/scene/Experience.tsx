@@ -13,6 +13,7 @@ import { Signpost } from './Signpost'
 import { AchievementsPlaque } from './AchievementsPlaque'
 import { CompletionBurst } from './CompletionBurst'
 import { TireTrails } from './TireTrails'
+import { AutoPilotController } from './AutoPilotController'
 import { DistantSkyline } from './DistantSkyline'
 
 export function Experience() {
@@ -110,6 +111,7 @@ export function Experience() {
 
       <Car />
       <CameraRig />
+      <AutoPilotController />
       <ProximityManager />
       <ProximityPrompt />
     </>

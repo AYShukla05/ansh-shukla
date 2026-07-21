@@ -1,6 +1,7 @@
 import { Environment, Grid, Lightformer } from '@react-three/drei'
 import { Car } from './Car'
 import { CameraRig } from './CameraRig'
+import { EngineSound } from './EngineSound'
 import { Building } from './buildings/Building'
 import { ProximityManager } from './buildings/ProximityManager'
 import { ProximityPrompt } from './buildings/ProximityPrompt'
@@ -111,6 +112,7 @@ export function Experience() {
 
       <Car />
       <CameraRig />
+      <EngineSound />
       <AutoPilotController />
       <ProximityManager />
       <ProximityPrompt />

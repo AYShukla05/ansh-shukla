@@ -3,13 +3,18 @@ import { Scene } from '../scene/Scene'
 import { ContentPanel } from '../ui/ContentPanel'
 import { HiddenNav } from '../ui/HiddenNav'
 import { Minimap } from '../ui/Minimap'
+import { AudioControl } from '../ui/AudioControl'
 import { CompletionToast } from '../ui/CompletionToast'
 import { HtmlPortalContext } from '../ui/htmlPortalContext'
 import { useInteractionKeys } from '../interaction/useInteractionKeys'
+import { useAudioInit } from '../audio/useAudioInit'
+import { usePanelSound } from '../audio/usePanelSound'
 
 export function NightIslandWorld() {
   const htmlPortalRef = useRef<HTMLDivElement>(null)
   useInteractionKeys()
+  useAudioInit()
+  usePanelSound()
 
   return (
     <>
@@ -19,6 +24,7 @@ export function NightIslandWorld() {
       <ContentPanel />
       <HiddenNav />
       <Minimap />
+      <AudioControl />
       <CompletionToast />
       {/* World-space labels (building names, signpost, achievements plaque)
           portal here instead of into the canvas's own wrapper div, so they

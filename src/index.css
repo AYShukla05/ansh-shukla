@@ -490,6 +490,109 @@ body {
   text-shadow: 0 0 10px rgba(139, 124, 246, 0.65);
 }
 
+.touch-controls {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 60;
+  touch-action: none;
+}
+
+.touch-dpad {
+  position: relative;
+  width: 168px;
+  height: 168px;
+}
+
+.touch-btn {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: rgba(6, 9, 17, 0.6);
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  color: #e8ecff;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-btn:active {
+  background: rgba(59, 130, 246, 0.4);
+  border-color: #22d3c8;
+}
+
+.touch-btn-up {
+  top: 0;
+  left: 58px;
+}
+
+.touch-btn-left {
+  top: 58px;
+  left: 0;
+}
+
+.touch-btn-right {
+  top: 58px;
+  left: 116px;
+}
+
+.touch-btn-down {
+  top: 116px;
+  left: 58px;
+}
+
+.touch-btn-drift {
+  /* Sits above the audio control, which claims this same corner. */
+  position: fixed;
+  right: 20px;
+  bottom: 92px;
+  z-index: 60;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.onboarding-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 70;
+  background: rgba(6, 9, 17, 0.78);
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  border-radius: 999px;
+  padding: 10px 20px;
+  pointer-events: none;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+  opacity: 1;
+}
+
+.onboarding-hint p {
+  margin: 0;
+  font-size: 13px;
+  color: #e8ecff;
+  white-space: nowrap;
+}
+
+.onboarding-hint strong {
+  color: #22d3c8;
+}
+
+.onboarding-hint-hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(10px);
+}
+
 .completion-toast {
   position: fixed;
   left: 50%;

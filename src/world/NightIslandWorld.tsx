@@ -2,7 +2,9 @@ import { useRef } from 'react'
 import { Scene } from '../scene/Scene'
 import { ContentPanel } from '../ui/ContentPanel'
 import { HiddenNav } from '../ui/HiddenNav'
+import { TouchControls } from '../ui/TouchControls'
 import { Minimap } from '../ui/Minimap'
+import { OnboardingHint } from '../ui/OnboardingHint'
 import { AudioControl } from '../ui/AudioControl'
 import { CompletionToast } from '../ui/CompletionToast'
 import { HtmlPortalContext } from '../ui/htmlPortalContext'
@@ -23,7 +25,9 @@ export function NightIslandWorld() {
       </HtmlPortalContext.Provider>
       <ContentPanel />
       <HiddenNav />
+      <TouchControls />
       <Minimap />
+      <OnboardingHint />
       <AudioControl />
       <CompletionToast />
       {/* World-space labels (building names, signpost, achievements plaque)

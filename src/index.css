@@ -24,6 +24,46 @@ body {
   width: 100%;
 }
 
+/* The landing page is a normal scrolling document by default. A world is a
+   fixed, non-scrolling viewport instead, so App toggles this class on
+   <body> whenever a world is mounted. */
+body.world-active,
+body.world-active #root {
+  height: 100%;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  outline: none;
+}
+
+.world-back-button {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 110;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: rgba(6, 9, 17, 0.75);
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  color: #e8ecff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.world-back-button:hover,
+.world-back-button:focus-visible {
+  border-color: #22d3c8;
+}
+
+.world-back-button:focus-visible {
+  outline: 2px solid #22d3c8;
+  outline-offset: 2px;
+}
+
 .hidden-nav {
   position: absolute;
   width: 1px;

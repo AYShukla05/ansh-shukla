@@ -4,12 +4,17 @@ import { AboutSection } from './AboutSection'
 import { SkillsSection } from './SkillsSection'
 import { ProjectSection } from './ProjectSection'
 import { ExperienceSection } from './ExperienceSection'
+import { WorldHub } from './WorldHub'
 import { ContactSection } from './ContactSection'
 import { Footer } from './Footer'
 import { SpaceBackground } from './SpaceBackground'
 import './landing.css'
 
-export function LandingPage() {
+interface LandingPageProps {
+  onEnterWorld: (worldId: string) => void
+}
+
+export function LandingPage({ onEnterWorld }: LandingPageProps) {
   return (
     <div className="landing-page">
       <SpaceBackground />
@@ -25,6 +30,7 @@ export function LandingPage() {
           <ExperienceSection />
         </div>
       </div>
+      <WorldHub onEnterWorld={onEnterWorld} />
       <ContactSection />
       <Footer />
     </div>

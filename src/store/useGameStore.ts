@@ -12,6 +12,9 @@ interface GameState {
   closePanel: () => void
   /** ids of sections the visitor has opened at least once, for minimap progress */
   visitedSectionIds: string[]
+  /** flips true once the canvas has actually rendered a frame — see ReadySignal */
+  appReady: boolean
+  setAppReady: (ready: boolean) => void
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -30,4 +33,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     }),
   closePanel: () => set({ openSectionId: null, controlsEnabled: true }),
   visitedSectionIds: [],
+  appReady: false,
+  setAppReady: (ready) => set({ appReady: ready }),
 }))

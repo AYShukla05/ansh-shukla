@@ -7,6 +7,7 @@ import { Minimap } from '../ui/Minimap'
 import { OnboardingHint } from '../ui/OnboardingHint'
 import { AudioControl } from '../ui/AudioControl'
 import { CompletionToast } from '../ui/CompletionToast'
+import { LoadingScreen } from '../ui/LoadingScreen'
 import { HtmlPortalContext } from '../ui/htmlPortalContext'
 import { useInteractionKeys } from '../interaction/useInteractionKeys'
 import { useAudioInit } from '../audio/useAudioInit'
@@ -20,6 +21,7 @@ export function NightIslandWorld() {
 
   return (
     <>
+      <LoadingScreen />
       <HtmlPortalContext.Provider value={htmlPortalRef}>
         <Scene />
       </HtmlPortalContext.Provider>

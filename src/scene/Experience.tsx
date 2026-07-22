@@ -16,6 +16,7 @@ import { CompletionBurst } from './CompletionBurst'
 import { TireTrails } from './TireTrails'
 import { AutoPilotController } from './AutoPilotController'
 import { DistantSkyline } from './DistantSkyline'
+import { ReadySignal } from './ReadySignal'
 
 export function Experience() {
   return (
@@ -116,6 +117,7 @@ export function Experience() {
       <AutoPilotController />
       <ProximityManager />
       <ProximityPrompt />
+      <ReadySignal />
     </>
   )
 }

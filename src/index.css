@@ -24,6 +24,36 @@ body {
   width: 100%;
 }
 
+/* Custom scrollbar — thin, violet-tinted, matching the landing page's
+   deep-space palette. Scoped globally (not just .landing-page) since the
+   only scrolling context in the app is the document itself: the in-world
+   view runs a fixed, overflow-hidden fullscreen canvas and never shows a
+   scrollbar at all, so this never actually appears there. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(150, 140, 255, 0.45) rgba(10, 9, 20, 0.4);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(10, 9, 20, 0.4);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(160, 150, 255, 0.55), rgba(110, 160, 255, 0.45));
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(185, 175, 255, 0.75), rgba(130, 180, 255, 0.65));
+  background-clip: padding-box;
+}
+
 /* The landing page is a normal scrolling document by default. A world is a
    fixed, non-scrolling viewport instead, so App toggles this class on
    <body> whenever a world is mounted. */

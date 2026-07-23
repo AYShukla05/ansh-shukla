@@ -981,3 +981,167 @@
   color: var(--world-accent);
   margin-top: 4px;
 }
+
+/* Scroll-reveal wrapper (Reveal.tsx) — each landing section fades/rises in
+   once it crosses into view. useScrollReveal already resolves to "revealed
+   immediately" under prefers-reduced-motion, but the media query below is a
+   second, CSS-only backstop in case JS runs before the OS setting is read. */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px) scale(0.985);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Section content no longer just fades up as one flat block — chips,
+   stat tiles, timeline entries and links cascade in individually once
+   revealed (see Reveal.tsx's gsap stagger), and pick up a small "catching
+   the light" response on hover, tying them back to the space backdrop's
+   own material language instead of sitting inertly on top of it. */
+.landing-page .landing-card:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    inset 0 1px 0 var(--landing-sheen),
+    0 14px 28px rgba(0, 0, 0, 0.45),
+    0 44px 80px -12px rgba(0, 0, 0, 0.55),
+    -12px -12px 36px -20px rgba(140, 195, 255, 0.85),
+    14px 18px 40px -20px rgba(255, 175, 130, 0.65);
+}
+
+.landing-page .tag-chip {
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+.landing-page .tag-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--landing-fg);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.landing-page .stat-tile {
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.landing-page .stat-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--landing-border);
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 var(--landing-sheen);
+}
+
+.landing-page .highlight-list li {
+  transition: color 0.2s ease;
+}
+.landing-page .highlight-list li:hover {
+  color: var(--landing-fg);
+}
+.landing-page .highlight-list li:hover::before {
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+}
+
+.landing-page .link-row a {
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Film-grain overlay (GrainOverlay.tsx) — fixed, full-viewport, tiled SVG
+   fractal-noise texture. Sits above every section but below the custom
+   cursor (z-index 9998/9999) so the cursor stays crisp. The steps() timing
+   on the jitter keyframes gives a flickery "film" feel rather than a smooth
+   drift, which reads as static/grainy rather than as moving content. */
+.grain-overlay {
+  position: fixed;
+  inset: -60px;
+  z-index: 9990;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  animation: grain-jitter 1s steps(6) infinite;
+}
+
+@keyframes grain-jitter {
+  0% { transform: translate(0, 0); }
+  16% { transform: translate(-2%, -3%); }
+  33% { transform: translate(-4%, 2%); }
+  50% { transform: translate(3%, -4%); }
+  66% { transform: translate(-3%, 3%); }
+  83% { transform: translate(4%, 1%); }
+  100% { transform: translate(0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain-overlay {
+    animation: none;
+  }
+}
+
+/* Custom cursor (CustomCursor.tsx) — only mounted, and only given somewhere
+   to hide the system cursor, on hoverable/fine-pointer devices with no
+   reduced-motion preference (see the component's own enabled check). */
+:root.custom-cursor-active .landing-page,
+:root.custom-cursor-active .landing-page a,
+:root.custom-cursor-active .landing-page button {
+  cursor: none;
+}
+
+.custom-cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: var(--landing-fg);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.custom-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+  border-radius: 50%;
+  border: 1px solid var(--landing-border);
+  pointer-events: none;
+  z-index: 9998;
+  transition:
+    width 0.25s ease,
+    height 0.25s ease,
+    margin 0.25s ease,
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.custom-cursor-ring-active {
+  width: 52px;
+  height: 52px;
+  margin: -26px;
+  border-color: var(--landing-fg);
+  background-color: rgba(255, 255, 255, 0.06);
+}

@@ -1,32 +1,70 @@
-import { useEffect } from 'react'
+import { useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { carState } from './carState'
-import { buildings } from './buildings/buildingLayout'
 import { autopilotState, autopilotInput, stopAutopilot } from './autopilot'
 import { controlsMap } from '../input/controls'
+import { buildAutoDriveRoute, getBuildingAngle, type PathPoint } from '../world/nightIsland/pathNetwork'
+import { MAX_SPEED } from './Car'
 
-// Matches the road's own center radius (see RoadLoop.tsx) — waypoints
-// during the "still circling" phase are pulled toward this radius so the
-// path reads as following the actual road, not cutting across the plaza.
-const ROAD_RADIUS = 8.8
-const MAX_ANGLE_STEP = 0.35
-const STOP_DISTANCE = 2.6
-const ALIGN_ANGLE_EPS = 0.12
-const ALIGN_RADIUS_EPS = 1.2
+// Cruise speed for every waypoint except the door. Derived from MAX_SPEED
+// (Car.tsx) rather than a separate hardcoded number — the previous fixed
+// 2.6 silently stopped moving every time MAX_SPEED got bumped for the
+// player's own manual driving, which is why "increase the speed" requests
+// kept not actually changing anything felt while driving via minimap-click
+// autopilot. Sized together with WAYPOINT_REACH_RADIUS below: Car.tsx's
+// turn-rate-vs-speed curve gives a real turn radius at this speed, and the
+// reach radius has to clear that with margin — chase a waypoint closer than
+// the car can actually turn to reach and it orbits the point forever
+// instead of ever advancing, which is exactly the "goes around in circles
+// and never arrives" bug this network replaced.
+//
+// Ratio kept at 0.25 rather than pushed higher (0.35 was tried) for a
+// second reason beyond turn radius: WAYPOINT_REACH_RADIUS is also, in
+// effect, a look-ahead distance along a route sampled every ~0.8 units
+// (pathNetwork.ts's SAMPLE_SPACING). A route is only ~16-17 units end to
+// end, so a radius that's too large relative to that isn't just "loose
+// tracking" — once the car is within one reach-radius of the final
+// waypoint, the single-waypoint-advance-per-frame logic below ends up
+// advancing on almost every frame regardless of how far the car has
+// actually moved, so the "current" waypoint can race ahead to the door
+// while the car is still genuinely a real distance away. That desync is
+// what sent the car off toward the world's edge after a minimap click —
+// once treated as "at the door," steering pointed at the building's fixed
+// facing angle rather than its actual position, and from a real distance
+// away that fixed compass heading doesn't lead to the building at all. The
+// dist check on desiredHeading below is the actual fix for that; keeping
+// this radius modest just makes the desync itself far less likely.
+const CRUISE_SPEED = MAX_SPEED * 0.25
+const WAYPOINT_REACH_RADIUS = 4.5
+
+// The door needs real precision (parking against a specific point facing a
+// specific direction) that WAYPOINT_REACH_RADIUS's looser tracking can't
+// give — so the last waypoint gets its own, much slower speed. Turn radius
+// at DOOR_SPEED is ~0.42, comfortably under DOOR_REACH_RADIUS.
+const DOOR_SPEED = 1
+const DOOR_REACH_RADIUS = 0.55
+const HEADING_ALIGN_EPS = 0.25
+// Safety backstop only. pathNetwork.ts's pre-door waypoint sits on the same
+// straight line as the door (see getBuildingAngle), several units back down
+// the spur — chasing that waypoint before the door is what actually turns
+// the car onto the door's own facing direction ahead of time, so by the
+// time it's chasing the door itself heading should already be close. This
+// just guarantees autopilot can't strand the player if some edge case
+// leaves it slightly further off than that.
+const MAX_TIME_AT_DOOR = 6
+
+// General safety net for any OTHER waypoint (MAX_TIME_AT_DOOR above only
+// ever covers the last one): pure-pursuit toward a waypoint the car can't
+// actually turn tightly enough to reach (the required turn radius exceeds
+// what cruise speed/turn rate can deliver) settles into a stable circle
+// around it instead of ever closing the distance — nothing else in the loop
+// breaks out of that on its own. Forcing an advance past whatever waypoint
+// has been current this long guarantees the route keeps moving instead of
+// spinning forever.
+const STUCK_TIMEOUT = 5
+
 const STEER_EPS = 0.05
-
-// The nominal ring-following path doesn't nominally intersect any
-// building's collision radius, but pursuit steering doesn't track the
-// waypoint exactly (turn-rate lag, radius correction is only ever a
-// fraction of the way there per frame) — in practice the car does clip
-// buildings it passes on the way to a farther one, then rams the same
-// wall repeatedly since the seek target never accounted for what it just
-// hit. This adds real repulsion away from every *other* building's
-// collision zone, blended with the seek direction, so the path actually
-// curves around an obstacle instead of steering through it and grinding
-// along the edge.
-const AVOID_MARGIN = 2.0
-const AVOID_STRENGTH = 1.6
+const CRUISE_HYSTERESIS = 0.3
 
 const DRIVE_KEY_CODES = new Set(controlsMap.flatMap((c) => c.keys))
 
@@ -37,15 +75,37 @@ function normalizeAngle(a: number) {
   return n
 }
 
+interface RouteState {
+  active: boolean
+  targetId: string | null
+  route: PathPoint[]
+  index: number
+  finalElapsed: number
+  waypointElapsed: number
+}
+
 /**
- * Drives the car toward a minimap-selected building using the same
- * forward/left/right flags real input produces — Car.tsx just ORs this in
- * alongside keyboard/touch, so all the existing accel/turn/collision
- * physics apply unchanged. Steering is pure pursuit: chase a waypoint
- * that walks around the ring toward the target's angle, then peel off
- * toward the building itself once roughly lined up.
+ * Drives the car toward a minimap-selected building along the explicit,
+ * predefined road network in pathNetwork.ts — the route is a fixed ordered
+ * list of waypoints computed once when a target is picked, not recomputed
+ * or interpolated per frame. Steering aims directly at whichever waypoint
+ * is current in that list, using the same forward/left/right flags real
+ * input produces (Car.tsx just ORs this in alongside keyboard/touch, so all
+ * the existing accel/turn/collision physics apply unchanged), and advances
+ * to the next waypoint once close enough — a straightforward "drive to
+ * point, then the next, then the next" rather than a synthetic moving
+ * target.
  */
 export function AutoPilotController() {
+  const routeState = useRef<RouteState>({
+    active: false,
+    targetId: null,
+    route: [],
+    index: 0,
+    finalElapsed: 0,
+    waypointElapsed: 0,
+  })
+
   useEffect(() => {
     // Any real drive input immediately hands control back — an autopilot
     // that fights the player's own steering would feel broken, not smart.
@@ -58,78 +118,106 @@ export function AutoPilotController() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  useFrame(() => {
-    if (!autopilotState.active || !autopilotState.targetId) return
-    const target = buildings.find((b) => b.id === autopilotState.targetId)
-    if (!target) {
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, 1 / 30)
+    const state = routeState.current
+
+    if (!autopilotState.active || !autopilotState.targetId) {
+      if (state.active) {
+        state.active = false
+      }
+      return
+    }
+
+    const targetId = autopilotState.targetId
+    if (!state.active || state.targetId !== targetId) {
+      const route = buildAutoDriveRoute({ x: carState.position.x, z: carState.position.z }, targetId)
+      state.route = route
+      state.targetId = targetId
+      state.index = 0
+      state.active = true
+      state.finalElapsed = 0
+      state.waypointElapsed = 0
+    }
+
+    const route = state.route
+    if (route.length === 0) {
       stopAutopilot()
       return
     }
 
     const carX = carState.position.x
     const carZ = carState.position.z
-    const carAngle = Math.atan2(carX, carZ)
-    const carRadius = Math.hypot(carX, carZ)
-    const buildingAngle = Math.atan2(target.position[0], target.position[2])
-    const distToBuilding = Math.hypot(carX - target.position[0], carZ - target.position[2])
 
-    if (distToBuilding < STOP_DISTANCE) {
-      stopAutopilot()
-      return
-    }
+    let waypoint = route[state.index]
+    let isFinal = state.index === route.length - 1
+    let dx = waypoint.x - carX
+    let dz = waypoint.z - carZ
+    let dist = Math.hypot(dx, dz)
 
-    const angleDiff = normalizeAngle(buildingAngle - carAngle)
-    const aligned =
-      Math.abs(angleDiff) < ALIGN_ANGLE_EPS && Math.abs(carRadius - ROAD_RADIUS) < ALIGN_RADIUS_EPS
-
-    let targetX: number
-    let targetZ: number
-    if (aligned || distToBuilding < STOP_DISTANCE * 2.2) {
-      targetX = target.position[0]
-      targetZ = target.position[2]
+    if (isFinal) {
+      state.finalElapsed += delta
     } else {
-      const step = Math.max(-MAX_ANGLE_STEP, Math.min(MAX_ANGLE_STEP, angleDiff))
-      const waypointAngle = carAngle + step
-      const waypointRadius = carRadius + (ROAD_RADIUS - carRadius) * 0.15
-      targetX = Math.sin(waypointAngle) * waypointRadius
-      targetZ = Math.cos(waypointAngle) * waypointRadius
+      state.waypointElapsed += delta
     }
 
-    let seekX = targetX - carX
-    let seekZ = targetZ - carZ
-    const seekLen = Math.hypot(seekX, seekZ) || 1
-    seekX /= seekLen
-    seekZ /= seekLen
+    const reached = dist < (isFinal ? DOOR_REACH_RADIUS : WAYPOINT_REACH_RADIUS)
+    const stuckOnWaypoint = !isFinal && state.waypointElapsed > STUCK_TIMEOUT
 
-    let avoidX = 0
-    let avoidZ = 0
-    for (const obstacle of buildings) {
-      if (obstacle.id === target.id) continue
-      const ox = carX - obstacle.position[0]
-      const oz = carZ - obstacle.position[2]
-      const oDist = Math.hypot(ox, oz)
-      const danger = obstacle.collisionRadius + AVOID_MARGIN
-      if (oDist > 0.001 && oDist < danger) {
-        const push = (danger - oDist) / danger
-        avoidX += (ox / oDist) * push
-        avoidZ += (oz / oDist) * push
+    if (reached || stuckOnWaypoint) {
+      if (!isFinal) {
+        state.index += 1
+        state.waypointElapsed = 0
+        waypoint = route[state.index]
+        isFinal = state.index === route.length - 1
+        dx = waypoint.x - carX
+        dz = waypoint.z - carZ
+        dist = Math.hypot(dx, dz)
+      } else {
+        const buildingAngle = getBuildingAngle(targetId)
+        const headingErr = Math.abs(normalizeAngle(carState.yaw - buildingAngle))
+        if (headingErr < HEADING_ALIGN_EPS || state.finalElapsed > MAX_TIME_AT_DOOR) {
+          stopAutopilot()
+          return
+        }
+        // Close enough but not yet facing the door — keep steering at it
+        // rather than stopping; the small remaining approach is what
+        // actually finishes the turn onto the right heading.
       }
     }
-    const desiredX = seekX + avoidX * AVOID_STRENGTH
-    const desiredZ = seekZ + avoidZ * AVOID_STRENGTH
-    const desiredHeading = Math.atan2(desiredX, desiredZ)
+
+    // On the final/door leg, steer toward the building's own facing angle
+    // rather than toward the waypoint's raw direction vector (dx, dz) —
+    // but only within DOOR_REACH_RADIUS (matching the stop-check above),
+    // not the whole final leg. atan2(dx, dz) only actually goes unstable
+    // once dx/dz are near-zero, which is specifically this tight radius,
+    // not the wider WAYPOINT_REACH_RADIUS — locking onto the fixed
+    // compass heading any earlier than that means steering ignores the
+    // car's real position for however much of that radius remains, which
+    // is fine if the pre-door approach already lined it up (the usual
+    // case) but not if `isFinal` ends up true while the car is genuinely
+    // still far away (see WAYPOINT_REACH_RADIUS's comment above for how).
+    // In that case dx/dz are a real, stable vector all the way down to
+    // DOOR_REACH_RADIUS, so falling back to atan2 out here is what keeps
+    // the car actually driving toward the door instead of in a fixed
+    // compass direction from wherever it happened to be — which is what
+    // sent the car off toward the world's edge. Only inside
+    // DOOR_REACH_RADIUS does atan2 itself become the unstable one, which
+    // is what made the car circle in place instead of ever settling onto
+    // the door's heading — hence switching to the fixed angle only there.
+    const nearDoor = isFinal && dist < DOOR_REACH_RADIUS
+    const desiredHeading = nearDoor ? getBuildingAngle(targetId) : Math.atan2(dx, dz)
     const headingDiff = normalizeAngle(desiredHeading - carState.yaw)
+    // Same guard as desiredHeading above: a premature isFinal shouldn't
+    // also force the slow docking speed for whatever real distance is
+    // still left — that'd have the heading fixed correctly (toward the
+    // real door) but crawl there at DOOR_SPEED instead of cruising.
+    const cruiseTarget = nearDoor ? DOOR_SPEED : CRUISE_SPEED
 
     autopilotInput.left = headingDiff > STEER_EPS
     autopilotInput.right = headingDiff < -STEER_EPS
-    // Forward stays on even while dodging — braking here was tried and
-    // made things worse: starting (or getting pushed) inside another
-    // building's danger zone meant constant braking with nothing actually
-    // driving the car back out of it, a stall that only resolved by luck.
-    // The avoidance vector already steers away from the obstacle; moving
-    // is what actually carries the car clear of it.
-    autopilotInput.forward = true
-    autopilotInput.back = false
+    autopilotInput.forward = carState.speed < cruiseTarget - CRUISE_HYSTERESIS
+    autopilotInput.back = carState.speed > cruiseTarget + CRUISE_HYSTERESIS
   })
 
   return null

@@ -30,7 +30,13 @@ const sinSpawn = Math.sin(SPAWN_YAW)
 function worldToMap(x: number, z: number) {
   const rx = x * cosSpawn - z * sinSpawn
   const rz = x * sinSpawn + z * cosSpawn
-  return { x: CENTER + rx * SCALE, y: CENTER - rz * SCALE }
+  // The chase camera treats world +x as screen-left (see CameraRig's
+  // lookAt-derived right vector), not screen-right — so plotting rx
+  // directly onto +screenX mirrored the map left/right relative to what
+  // the player actually sees while driving. Negating it here is what
+  // makes "steer left" and "move toward the left side of the minimap"
+  // agree instead of fighting each other.
+  return { x: CENTER - rx * SCALE, y: CENTER - rz * SCALE }
 }
 
 // With 5 evenly-spaced buildings (down from 7, no more tight clustering),
@@ -41,11 +47,11 @@ const LABEL_LAYOUT: Record<
   string,
   { dx: number; dy: number; anchor: 'start' | 'middle' | 'end'; short: string }
 > = {
-  about: { dx: 16, dy: -10, anchor: 'start', short: 'About' },
-  skills: { dx: 18, dy: 0, anchor: 'start', short: 'Skills' },
-  project: { dx: 16, dy: 10, anchor: 'start', short: 'Projects' },
-  experience: { dx: -16, dy: 10, anchor: 'end', short: 'Experience' },
-  contact: { dx: -16, dy: -10, anchor: 'end', short: 'Contact' },
+  about: { dx: -16, dy: -10, anchor: 'end', short: 'About' },
+  skills: { dx: -18, dy: 0, anchor: 'end', short: 'Skills' },
+  project: { dx: -16, dy: 10, anchor: 'end', short: 'Projects' },
+  experience: { dx: 16, dy: 10, anchor: 'start', short: 'Experience' },
+  contact: { dx: 16, dy: -10, anchor: 'start', short: 'Contact' },
 }
 
 export function Minimap() {
@@ -68,7 +74,10 @@ export function Minimap() {
     function tick() {
       if (carMarkerRef.current) {
         const p = worldToMap(carState.position.x, carState.position.z)
-        const angleDeg = ((carState.yaw - SPAWN_YAW) * 180) / Math.PI
+        // Negated to match worldToMap's mirrored x-axis above — otherwise
+        // the marker's nose would swing the opposite way from the actual
+        // direction the car (and its position) moves on this map.
+        const angleDeg = (-(carState.yaw - SPAWN_YAW) * 180) / Math.PI
         carMarkerRef.current.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${angleDeg})`)
       }
       raf = requestAnimationFrame(tick)

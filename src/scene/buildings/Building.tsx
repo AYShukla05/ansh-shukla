@@ -19,12 +19,20 @@ const LABEL_HEIGHT_CAP = 4.2
 // by a roughly constant ~5-6 unit offset that doesn't track any specific
 // building, so parked anywhere near the plaza every building read as
 // "about the same, fairly far" camera-distance regardless of which one
-// was actually nearby — that's what let 4-5 labels clear fadeStart at
-// once. Car-distance reflects real proximity to *that* building: adjacent
-// buildings are ~11 units apart, so within this range at most the one
-// building actually being approached is ever lit up.
-const LABEL_FADE_START = 4
-const LABEL_FADE_END = 8
+// was actually nearby.
+//
+// fadeEnd used to sit at 8 — inside a 13-unit-radius island that's barely
+// past "just arrived," so the label was already fading out again almost
+// as soon as it faded in, on top of the distanceFactor shrink that used
+// to make it small in the first place. The actual goal (per direct
+// feedback: identify the building whenever it's plausibly on screen, not
+// only in a narrow "close enough" band) means this should stay fully
+// opaque across nearly the whole island — 20 units is close to the
+// farthest two points on it can be from each other, so this only fades at
+// all once you're on roughly the opposite side from a building, i.e.
+// genuinely too far for it to matter.
+const LABEL_FADE_START = 12
+const LABEL_FADE_END = 20
 
 function BuildingNameLabel({ config }: { config: BuildingConfig }) {
   const nearBuildingId = useGameStore((s) => s.nearBuildingId)
@@ -36,7 +44,13 @@ function BuildingNameLabel({ config }: { config: BuildingConfig }) {
   return (
     <DistanceFadeLabel
       position={[0, labelHeight, 0]}
-      distanceFactor={8}
+      // No distanceFactor: that's what made this shrink with distance like
+      // a real object (drei's Html perspective-scale). On a phone screen
+      // that meant it was often too small to actually read well before it
+      // was close enough to matter — dropping it keeps the label a fixed,
+      // legible on-screen size regardless of how far or close the camera
+      // is, so it identifies the building the moment it's visible at all
+      // rather than only once you're right on top of it.
       fadeStart={LABEL_FADE_START}
       fadeEnd={LABEL_FADE_END}
       measureFromCar
@@ -416,11 +430,13 @@ function Lighthouse({ config }: { config: BuildingConfig }) {
 }
 
 // How close the car needs to be for a building's own lights to sit at
-// full brightness, and how far out they've fully dimmed back down —
-// deliberately the same distance language as the name label's fade
-// (LABEL_FADE_START/END above), so the label lighting up and the
-// building's own lights brightening read as one coordinated "it notices
-// you" moment, not two unrelated effects on different schedules.
+// full brightness, and how far out they've fully dimmed back down. Used
+// to deliberately mirror the name label's fade range so the two read as
+// one coordinated "it notices you" moment — now intentionally decoupled:
+// the label's own range widened to prioritize staying legible from much
+// farther away (see LABEL_FADE_START/END above), but the lights
+// brightening only this close is still the right "you've actually arrived"
+// signal on its own.
 const GLOW_NEAR = 4
 const GLOW_FAR = 9
 const GLOW_DIM = 0.35

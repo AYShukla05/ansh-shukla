@@ -10,14 +10,37 @@ import { autopilotInput } from './autopilot'
 import { useGameStore } from '../store/useGameStore'
 import { buildings } from './buildings/buildingLayout'
 
-export const MAX_SPEED = 9
+// 9 -> 12 -> 14 -> now 21, by direct request: this is meant to feel like a
+// racing game's top end, not a speed-limited street — building up to a
+// real top speed on the straights, needing an actual brake into corners
+// rather than carrying full speed through them. Turn rate/turning radius
+// (TURN_FALLOFF, BASE_TURN_RATE below) are intentionally untouched, so
+// that braking-into-corners tradeoff is real, not just cosmetic. Higher
+// values tried during tuning made the car harder to place precisely on
+// touch input, and — since autopilot's own cruise speed is derived
+// directly from this (0.25x, in AutoPilotController.tsx) — ate into the
+// road network's turn-radius margin enough to make auto-drive circle its
+// target instead of arriving.
+export const MAX_SPEED = 21
 const MAX_REVERSE_SPEED = 4
-const ACCEL = 12
+// "Maximum acceleration," by direct request — reaches MAX_SPEED from a
+// standstill in ~0.3s instead of ~1.75s. Deliberately not literally
+// instantaneous (which would read as a teleport/snap rather than an
+// accelerating car), but close enough to feel like flooring it.
+const ACCEL = 100
 const BRAKE = 18
 const FRICTION = 6
 const BASE_TURN_RATE = 2.6
 const TURN_FALLOFF = 0.65 // fraction turn rate drops by at max speed
-const ISLAND_RADIUS = 13
+// Grown alongside buildingLayout.ts's 1.6x spacing pass (buildings now sit
+// at radius ~15.3) so the push-back boundary still clears every building's
+// outer collision edge with the same kind of margin the old 13 gave the
+// old ~9.5 radius layout. Kept under ~20 rather than scaled a full 1.6x
+// itself (13*1.6=20.8) — see buildingLayout.ts's comment on why 1.6x
+// spacing already spends most of the safe margin between the drivable
+// edge and DistantSkyline.tsx's fog-safety budget; pushing this any
+// further starts eating into that.
+export const ISLAND_RADIUS = 19
 
 // Holding drift while turning at real speed doesn't change the physics
 // model much (still no lateral slip) — it snaps the turn rate up and

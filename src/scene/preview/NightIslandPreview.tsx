@@ -6,12 +6,14 @@ import type { Group, Mesh } from 'three'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 import { buildings } from '../buildings/buildingLayout'
 
-// Scales the real world's ~9.5-unit road-loop radius down to fit inside a
-// glass sphere of radius 1.7 with margin to spare. Every position/height
-// below is derived from this one factor applied to the real world's actual
-// numbers, not hand-guessed — so if the real layout changes, updating this
-// file to match is a small, obvious diff, not a re-invention.
-const SCALE = 0.14
+// Scales the real world's ~15.3-unit road-loop radius (buildingLayout.ts —
+// 1.6x'd from the original ~9.5 for more real driving distance) down to
+// fit inside a glass sphere of radius 1.7 with margin to spare. Every
+// position/height below is derived from this one factor applied to the
+// real world's actual numbers, not hand-guessed — so if the real layout
+// changes, updating this file to match is a small, obvious diff, not a
+// re-invention.
+const SCALE = 0.0875
 // Closer to sphere-center than the ground truly needs, on purpose: it fills
 // more of the sphere's own volume (less empty dome above the buildings)
 // rather than sitting entirely in the bottom third, which is closer to how

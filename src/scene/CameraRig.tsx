@@ -5,6 +5,7 @@ import { carState } from './carState'
 import { MAX_SPEED } from './Car'
 import { cameraZoomState, initCameraZoomControls } from './cameraZoom'
 import { useGameStore } from '../store/useGameStore'
+import { buildings } from './buildings/buildingLayout'
 
 // Scaled down with the ~0.63x world resize (buildings went from ~15 to
 // ~9.5 units out) — left at the old distances, the camera sat proportionally
@@ -25,11 +26,28 @@ const LOOK_HEIGHT = 1.8
 const POS_DAMP = 3.5
 const LOOK_DAMP = 6
 
+// Car.tsx keeps the CAR at least building.collisionRadius from a
+// building's center — it doesn't keep the CAMERA clear too. The chase
+// camera trails the car along whatever direction it's currently facing,
+// so if the car sits right at that collision boundary and then turns
+// (away from the building it's pressed against, mid-drift, whatever),
+// the camera can swing around to the building's other side and end up
+// inside or pressed against its mesh — a wall filling the whole frame
+// with no depth cues, since there's nothing stopping the CAMERA itself
+// from crossing into the same geometry. Extra clearance beyond the car's
+// own collision radius so the camera doesn't linger right at the wall's
+// surface even once it's technically clear of the mesh.
+const CAMERA_BUILDING_CLEARANCE = 1.4
+
 // A classic cheap "sense of speed" trick — widen the field of view as the
-// car accelerates, narrow it back at low speed. Kept small (a 50->58 fov
-// swing) so it reads as urgency rather than a fisheye distortion.
+// car accelerates, narrow it back at low speed. Kept small (a 50->60 fov
+// swing) so it reads as urgency rather than a fisheye distortion. Both
+// this and MAX_SPEED (Car.tsx) went up together — speedFactor below is
+// already normalized against MAX_SPEED, so the swing stays the same shape
+// regardless of the car's new top speed; FOV_BOOST only nudged up (was 8)
+// so the paired, faster car still reads as a paired, slightly wider push.
 const BASE_FOV = 50
-const FOV_BOOST = 8
+const FOV_BOOST = 10
 const FOV_DAMP = 4
 
 // Cinematic open: start pulled back and elevated above the plaza, then
@@ -97,6 +115,22 @@ export function CameraRig() {
       .copy(carState.position)
       .addScaledVector(forwardVec, -CAM_DISTANCE * cameraZoomState.factor)
       .add(new THREE.Vector3(0, CAM_HEIGHT * cameraZoomState.factor, 0))
+
+    // Same radial push-out Car.tsx uses to keep the car itself out of a
+    // building, applied to the camera's own (x, z) instead — see
+    // CAMERA_BUILDING_CLEARANCE above for why the car's own collision
+    // isn't enough on its own.
+    for (const building of buildings) {
+      const dx = desiredPos.x - building.position[0]
+      const dz = desiredPos.z - building.position[2]
+      const dist = Math.hypot(dx, dz)
+      const clearance = building.collisionRadius + CAMERA_BUILDING_CLEARANCE
+      if (dist > 0.0001 && dist < clearance) {
+        const push = clearance - dist
+        desiredPos.x += (dx / dist) * push
+        desiredPos.z += (dz / dist) * push
+      }
+    }
 
     lookTarget
       .copy(carState.position)

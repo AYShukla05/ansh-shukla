@@ -13,15 +13,28 @@ export interface BuildingConfig {
   height: number
 }
 
-// 5 stops evenly spaced 72° apart at radius ~9.5 — sized for what's actually
-// here (About, Skills, one Project, Experience, Contact) rather than the
-// older 7-stop layout with three clustered project pavilions.
+// 5 stops evenly spaced 72° apart, at radius ~15.3 (was ~9.5 — a 1.6x
+// spacing pass so the drive between stops has real duration instead of
+// feeling instant). 1.6x, not a flat 2x: the drivable radius has to grow
+// with it (see Car.tsx's ISLAND_RADIUS), and that radius sets how far the
+// chase camera can ever get from the origin at full zoom-out
+// (ISLAND_RADIUS + CAM_DISTANCE*MAX_ZOOM). DistantSkyline.tsx's fog-safety
+// margin — camera reach must stay far enough inside SKYLINE_RADIUS (48)
+// that the fog's own near-plane (17, see Sky.tsx) still fully engages
+// before the skyline — was tuned tightly enough at the old scale that a
+// full 2x here would push worst-case camera reach past that near-plane,
+// reintroducing the "unfogged, looming skyline" bug DistantSkyline.tsx's
+// own comment describes fixing. 1.6x is the largest multiple that keeps a
+// real margin inside that budget without touching the skyline/fog tuning
+// itself. Kind/color/height/trigger/collision radii are all
+// building-local footprint sizes, not distances between buildings, so
+// none of them scale with this.
 export const buildings: BuildingConfig[] = [
   {
     id: 'about',
     label: 'About House',
     kind: 'house',
-    position: [4.8, 0, 8.2],
+    position: [7.68, 0, 13.12],
     triggerRadius: 3.2,
     collisionRadius: 2.2,
     color: '#f59e0b',
@@ -31,7 +44,7 @@ export const buildings: BuildingConfig[] = [
     id: 'skills',
     label: 'Skills Workshop',
     kind: 'workshop',
-    position: [9.3, 0, -2.0],
+    position: [14.88, 0, -3.2],
     triggerRadius: 3.2,
     collisionRadius: 2.2,
     color: '#22d3c8',
@@ -39,9 +52,12 @@ export const buildings: BuildingConfig[] = [
   },
   {
     id: 'project',
-    label: 'Projects Pavilion',
+    // Named for the current single occupant rather than the section itself —
+    // when a second project is added, it gets its own dedicated monument
+    // instead of this one growing into a shared "pavilion" again.
+    label: 'SmartKart',
     kind: 'pavilion',
-    position: [1.0, 0, -9.4],
+    position: [1.6, 0, -15.04],
     triggerRadius: 2.8,
     collisionRadius: 1.8,
     color: '#fb7185',
@@ -51,7 +67,7 @@ export const buildings: BuildingConfig[] = [
     id: 'experience',
     label: 'Experience Tower',
     kind: 'tower',
-    position: [-8.7, 0, -3.9],
+    position: [-13.92, 0, -6.24],
     triggerRadius: 3.8,
     collisionRadius: 2.2,
     color: '#3b82f6',
@@ -64,7 +80,7 @@ export const buildings: BuildingConfig[] = [
     id: 'contact',
     label: 'Contact Lighthouse',
     kind: 'lighthouse',
-    position: [-6.4, 0, 7.1],
+    position: [-10.24, 0, 11.36],
     triggerRadius: 3.6,
     collisionRadius: 2.2,
     color: '#ef4444',

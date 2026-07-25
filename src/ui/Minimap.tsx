@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react'
 import { carState, SPAWN_YAW } from '../scene/carState'
 import { buildings } from '../scene/buildings/buildingLayout'
 import { startAutopilot } from '../scene/autopilot'
+import { ISLAND_RADIUS } from '../scene/Car'
 import { useGameStore } from '../store/useGameStore'
 
-const ISLAND_RADIUS = 13
 const MAP_SIZE = 300
 const MAP_RADIUS = 82
 const SCALE = MAP_RADIUS / ISLAND_RADIUS

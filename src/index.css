@@ -66,6 +66,11 @@ body.world-active #root {
 canvas {
   display: block;
   outline: none;
+  /* Orbit-drag (CameraRig/cameraMode.ts) listens for pointer drags directly
+     on this element — without this, a slow single-finger drag on touch can
+     get interpreted as a native scroll/overscroll gesture instead, which
+     cancels the pointermove stream mid-drag. */
+  touch-action: none;
 }
 
 .world-back-button {
@@ -90,6 +95,50 @@ canvas {
 }
 
 .world-back-button:focus-visible {
+  outline: 2px solid #22d3c8;
+  outline-offset: 2px;
+}
+
+/* Stacked below .world-back-button (top: 16px, min-height 44px) in the same
+   corner rather than sharing a row with it — narrow phone widths don't have
+   enough spare space beside the back button for a second control cluster. */
+.camera-mode-controls {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
+  left: calc(env(safe-area-inset-left, 0px) + 16px);
+  z-index: 90;
+  display: flex;
+  gap: 8px;
+}
+
+.camera-mode-button {
+  padding: 8px 12px;
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: rgba(6, 9, 17, 0.6);
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  color: #e8ecff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .camera-mode-button:hover {
+    border-color: #22d3c8;
+  }
+}
+
+.camera-mode-button:active,
+.camera-mode-button[aria-pressed='true'] {
+  border-color: #22d3c8;
+}
+
+.camera-mode-button:focus-visible {
   outline: 2px solid #22d3c8;
   outline-offset: 2px;
 }

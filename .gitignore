@@ -12,6 +12,8 @@ dist
 dist-ssr
 *.local
 .scratch
+.scratch*
+camera_test*.mjs
 
 # Editor directories and files
 .vscode/*

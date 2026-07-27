@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { carState } from './carState'
 import { MAX_SPEED } from './Car'
 import { cameraZoomState, initCameraZoomControls } from './cameraZoom'
+import { cameraModeState, initCameraModeControls, resetCameraMode, setDefaultPitch } from './cameraMode'
 import { useGameStore } from '../store/useGameStore'
 import { buildings } from './buildings/buildingLayout'
 
@@ -71,6 +72,32 @@ const DRIVE_KEY_CODES = new Set([
   'ArrowRight',
 ])
 
+// Player-controlled camera modes layered on top of the default chase cam
+// above (CAM_HEIGHT/CAM_DISTANCE/etc. are untouched by any of this — these
+// are new, separate framings, not retunes of the default).
+//
+// Orbit sits at the same distance as the default chase cam, just at a
+// player-chosen yaw/pitch instead of always-behind-the-car.
+const ORBIT_LOOK_HEIGHT = 0.6
+
+// Top-down height/FOV, chosen against Sky.tsx's fog (args are camera-
+// DISTANCE based, near 17 / far 29 — untouched, per the constraint against
+// retuning fog falloff). A naive "pull straight up" height of 30-40 would
+// put the car itself past the fog's far distance, rendering the whole view
+// as solid fog color. 18 keeps the car just past the fog's near edge (only
+// barely hazy directly underneath) while a wide FOV still opens the view
+// out to roughly the island's radius (~19) by the frame edges — those
+// edges pick up real fog same as anything else does at that distance from
+// the default camera, which reads as consistent rather than broken.
+const TOPDOWN_HEIGHT = 18
+const TOPDOWN_FOV = 80
+// A small backward offset (rather than sitting exactly overhead) keeps
+// lookAt's direction well clear of straight-down, which is a singular
+// orientation for THREE's default camera-up convention and would otherwise
+// make the view's "roll" unstable/twitchy while driving under it.
+const TOPDOWN_TILT = 0.06
+const TOPDOWN_LOOK_HEIGHT = 1
+
 function easeInOutCubic(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 }
@@ -80,7 +107,7 @@ const desiredPos = new THREE.Vector3()
 const lookTarget = new THREE.Vector3()
 
 export function CameraRig() {
-  const { camera } = useThree()
+  const { camera, gl } = useThree()
   const currentLookAt = useRef(new THREE.Vector3())
   const initialized = useRef(false)
   const introActive = useRef(true)
@@ -89,6 +116,17 @@ export function CameraRig() {
   const setControlsEnabled = useGameStore((s) => s.setControlsEnabled)
 
   useEffect(() => initCameraZoomControls(), [])
+
+  // Camera mode is per-mount state, not persisted anywhere — CameraRig
+  // itself fully unmounts/remounts on world exit/re-entry (see
+  // WorldManager), so this reset just guards against the module-level
+  // cameraModeState object having been left in orbit/top-down from a
+  // previous visit within the same page session.
+  useEffect(() => {
+    setDefaultPitch(Math.atan2(CAM_HEIGHT, CAM_DISTANCE))
+    resetCameraMode()
+    return initCameraModeControls(gl.domElement)
+  }, [gl])
 
   useEffect(() => {
     setControlsEnabled(false)
@@ -108,7 +146,17 @@ export function CameraRig() {
     const perspectiveCamera = camera as THREE.PerspectiveCamera
     const speedFactor = THREE.MathUtils.clamp(Math.abs(carState.speed) / MAX_SPEED, 0, 1)
     const targetFov = BASE_FOV + speedFactor * FOV_BOOST
-    perspectiveCamera.fov = THREE.MathUtils.damp(perspectiveCamera.fov, targetFov, FOV_DAMP, delta)
+    // Top-down widens the FOV instead — a fixed close-up FOV would only
+    // show a tight patch of ground from that height, defeating the point
+    // of the view. Overrides the speed-based target above rather than
+    // changing it, so leaving top-down picks the speed-based FOV back up
+    // exactly where default/orbit already left it.
+    perspectiveCamera.fov = THREE.MathUtils.damp(
+      perspectiveCamera.fov,
+      cameraModeState.mode === 'topdown' ? TOPDOWN_FOV : targetFov,
+      FOV_DAMP,
+      delta,
+    )
     perspectiveCamera.updateProjectionMatrix()
 
     desiredPos
@@ -160,10 +208,41 @@ export function CameraRig() {
       return
     }
 
+    // Everything above this point (desiredPos/lookTarget, including the
+    // building-clearance push-out) is the default chase cam's own
+    // geometry, computed unconditionally — orbit/top-down override it here
+    // rather than replacing it, so default mode itself is byte-for-byte
+    // the same code path it always was.
+    if (cameraModeState.mode === 'orbit') {
+      const distance = CAM_DISTANCE * cameraZoomState.factor
+      const horizontal = distance * Math.cos(cameraModeState.orbitPitch)
+      const height = distance * Math.sin(cameraModeState.orbitPitch)
+      desiredPos.set(
+        carState.position.x - Math.sin(cameraModeState.orbitYaw) * horizontal,
+        height,
+        carState.position.z - Math.cos(cameraModeState.orbitYaw) * horizontal,
+      )
+      lookTarget.set(carState.position.x, ORBIT_LOOK_HEIGHT, carState.position.z)
+    } else if (cameraModeState.mode === 'topdown') {
+      desiredPos.set(
+        carState.position.x,
+        TOPDOWN_HEIGHT,
+        carState.position.z + TOPDOWN_HEIGHT * TOPDOWN_TILT,
+      )
+      lookTarget.set(carState.position.x, TOPDOWN_LOOK_HEIGHT, carState.position.z)
+    }
+
     if (!initialized.current) {
       camera.position.copy(desiredPos)
       currentLookAt.current.copy(lookTarget)
       initialized.current = true
+    } else if (cameraModeState.snapPending) {
+      // An explicit mode change (reset, top-down toggle) should feel
+      // instant, not eased over the default cam's damping window — the
+      // ordinary per-frame follow below stays fully damped either way.
+      camera.position.copy(desiredPos)
+      currentLookAt.current.copy(lookTarget)
+      cameraModeState.snapPending = false
     } else {
       camera.position.lerp(desiredPos, 1 - Math.exp(-POS_DAMP * delta))
       currentLookAt.current.lerp(lookTarget, 1 - Math.exp(-LOOK_DAMP * delta))

@@ -4,6 +4,7 @@ import { ContentPanel } from '../ui/ContentPanel'
 import { HiddenNav } from '../ui/HiddenNav'
 import { TouchControls } from '../ui/TouchControls'
 import { Minimap } from '../ui/Minimap'
+import { CameraModeControls } from '../ui/CameraModeControls'
 import { OnboardingHint } from '../ui/OnboardingHint'
 import { AudioControl } from '../ui/AudioControl'
 import { CompletionToast } from '../ui/CompletionToast'
@@ -29,6 +30,7 @@ export function NightIslandWorld() {
       <HiddenNav />
       <TouchControls />
       <Minimap />
+      <CameraModeControls />
       <OnboardingHint />
       <AudioControl />
       <CompletionToast />

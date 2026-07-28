@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { carState, SPAWN_YAW } from '../scene/carState'
 import { buildings } from '../scene/buildings/buildingLayout'
 import { startAutopilot } from '../scene/autopilot'
 import { ISLAND_RADIUS } from '../scene/Car'
 import { useGameStore } from '../store/useGameStore'
+import { isTouchDevice } from '../input/touchState'
 
 const MAP_SIZE = 300
 const MAP_RADIUS = 82
@@ -54,11 +55,23 @@ const LABEL_LAYOUT: Record<
   contact: { dx: 16, dy: -10, anchor: 'start', short: 'Contact' },
 }
 
+// A first pass tried to keep the minimap on touch by dropping its text
+// labels and cropping tight to a small "radar" — but without labels the
+// only thing left to identify a building was color, and the island is
+// small enough to just drive around and read the in-world signposts
+// instead of consulting a map at all. Touch drops the whole minimap now
+// (including its own rAF loop below, not just its render output) rather
+// than ship a map that no longer actually identifies anything.
 export function Minimap() {
   const carMarkerRef = useRef<SVGGElement>(null)
   const visited = useGameStore((s) => s.visitedSectionIds)
   const nearBuildingId = useGameStore((s) => s.nearBuildingId)
   const nearBuilding = buildings.find((b) => b.id === nearBuildingId)
+  const [touch, setTouch] = useState(false)
+
+  useEffect(() => {
+    setTouch(isTouchDevice())
+  }, [])
 
   function handleBuildingClick(id: string) {
     // Blocked mid-panel or mid-intro (controlsEnabled false either way) —
@@ -70,6 +83,7 @@ export function Minimap() {
   }
 
   useEffect(() => {
+    if (touch) return
     let raf: number
     function tick() {
       if (carMarkerRef.current) {
@@ -84,7 +98,9 @@ export function Minimap() {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [])
+  }, [touch])
+
+  if (touch) return null
 
   return (
     <div className="minimap">
@@ -101,11 +117,7 @@ export function Minimap() {
         </div>
       )}
 
-      <svg
-        width={MAP_SIZE}
-        height={VIEW_HEIGHT}
-        viewBox={`0 ${VIEW_Y_MIN} ${MAP_SIZE} ${VIEW_HEIGHT}`}
-      >
+      <svg width={MAP_SIZE} height={VIEW_HEIGHT} viewBox={`0 ${VIEW_Y_MIN} ${MAP_SIZE} ${VIEW_HEIGHT}`}>
         <circle cx={CENTER} cy={CENTER} r={MAP_RADIUS} className="minimap-bounds" />
         <circle cx={CENTER} cy={CENTER} r={MAP_RADIUS * 0.8} className="minimap-road" />
         <circle cx={CENTER} cy={CENTER} r={3} className="minimap-plaza" />
@@ -169,14 +181,21 @@ export function Minimap() {
                 />
               )}
 
-              {/* A generous invisible hit target over the (visually much
-                  smaller) dot — clicking it sends the car there on its
-                  own, a shortcut for "I know where I want to go" without
-                  making driving there yourself feel mandatory. */}
+              {/* An invisible hit target over the (visually much smaller)
+                  dot — clicking it sends the car there on its own, a
+                  shortcut for "I know where I want to go" without making
+                  driving there yourself feel mandatory. r=14 (28px), not a
+                  full 44px touch minimum: LABEL_LAYOUT's dx/dy offsets
+                  above are only 16-18px, so a 44px-radius hit circle would
+                  start swallowing where each building's own label begins —
+                  this is as large as it gets without also resizing
+                  MAP_SIZE/LABEL_LAYOUT to make room. Desktop/mouse only
+                  anyway (see the touch check above), so a 28px target
+                  aimed by a cursor is plenty. */}
               <circle
                 cx={p.x}
                 cy={p.y}
-                r={10}
+                r={14}
                 fill="transparent"
                 className="minimap-dot-hit"
                 onClick={() => handleBuildingClick(b.id)}

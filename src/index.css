@@ -75,10 +75,12 @@ canvas {
 
 .world-back-button {
   position: fixed;
-  top: 16px;
-  left: 16px;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: calc(env(safe-area-inset-left, 0px) + 16px);
   z-index: 110;
   padding: 8px 16px;
+  min-height: 44px;
+  box-sizing: border-box;
   border-radius: 10px;
   background: rgba(6, 9, 17, 0.75);
   border: 1px solid rgba(59, 130, 246, 0.5);
@@ -89,8 +91,13 @@ canvas {
   cursor: pointer;
 }
 
-.world-back-button:hover,
-.world-back-button:focus-visible {
+@media (hover: hover) and (pointer: fine) {
+  .world-back-button:hover {
+    border-color: #22d3c8;
+  }
+}
+.world-back-button:focus-visible,
+.world-back-button:active {
   border-color: #22d3c8;
 }
 
@@ -196,6 +203,9 @@ canvas {
   width: 100%;
 }
 
+/* Reachable only via keyboard focus (see .hidden-nav:focus-within above),
+   so :hover here is a real mouse-after-tab affordance, not a touch one —
+   no @media(hover:hover) gate or :active equivalent needed. */
 .hidden-nav button:hover {
   background: rgba(139, 124, 246, 0.15);
 }
@@ -205,12 +215,24 @@ canvas {
   outline-offset: 2px;
 }
 
+/* Fixed 2D UI, not a 3D-projected world-space label (see ProximityPrompt.tsx
+   for why) — positioned high enough above the bottom edge to clear the
+   touch joystick's full circle (bottom 24px, 120px tall) regardless of
+   screen width, since this sits horizontally centered and could otherwise
+   overlap the joystick's right edge on a narrow phone. */
 .enter-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 156px);
+  z-index: 95;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
   padding: 6px 14px;
+  min-height: 44px;
+  box-sizing: border-box;
   border-radius: 8px;
   background: rgba(6, 9, 17, 0.75);
   border: 1px solid rgba(59, 130, 246, 0.6);
@@ -223,8 +245,13 @@ canvas {
   animation: prompt-bob 1.6s ease-in-out infinite;
 }
 
-.enter-prompt:hover,
-.enter-prompt:focus-visible {
+@media (hover: hover) and (pointer: fine) {
+  .enter-prompt:hover {
+    border-color: #22d3c8;
+  }
+}
+.enter-prompt:focus-visible,
+.enter-prompt:active {
   border-color: #22d3c8;
 }
 
@@ -240,10 +267,10 @@ canvas {
 @keyframes prompt-bob {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateX(-50%) translateY(0);
   }
   50% {
-    transform: translateY(-4px);
+    transform: translateX(-50%) translateY(-4px);
   }
 }
 
@@ -284,7 +311,12 @@ canvas {
   cursor: pointer;
 }
 
-.panel-close:hover {
+@media (hover: hover) and (pointer: fine) {
+  .panel-close:hover {
+    background: rgba(139, 124, 246, 0.2);
+  }
+}
+.panel-close:active {
   background: rgba(139, 124, 246, 0.2);
 }
 
@@ -344,7 +376,29 @@ canvas {
     transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.project-entry:hover {
+@media (hover: hover) and (pointer: fine) {
+  .project-entry:hover {
+    background:
+      rgba(59, 130, 246, 0.08) padding-box,
+      linear-gradient(
+          135deg,
+          rgba(140, 195, 255, 0.65) 0%,
+          rgba(175, 145, 255, 0.38) 20%,
+          rgba(255, 255, 255, 0.06) 48%,
+          rgba(255, 255, 255, 0.06) 52%,
+          rgba(255, 165, 195, 0.3) 80%,
+          rgba(255, 195, 130, 0.6) 100%
+        )
+        border-box;
+    transform: translateY(-3px);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.06),
+      0 12px 24px rgba(0, 0, 0, 0.35),
+      -6px -6px 18px -14px rgba(140, 195, 255, 0.6),
+      8px 10px 20px -14px rgba(255, 175, 130, 0.45);
+  }
+}
+.project-entry:active {
   background:
     rgba(59, 130, 246, 0.08) padding-box,
     linear-gradient(
@@ -433,7 +487,12 @@ canvas {
   width: fit-content;
 }
 
-.link-row a:hover {
+@media (hover: hover) and (pointer: fine) {
+  .link-row a:hover {
+    border-color: #3b82f6;
+  }
+}
+.link-row a:active {
   border-color: #3b82f6;
 }
 
@@ -520,7 +579,29 @@ canvas {
     transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.timeline-entry:hover {
+@media (hover: hover) and (pointer: fine) {
+  .timeline-entry:hover {
+    background:
+      rgba(59, 130, 246, 0.08) padding-box,
+      linear-gradient(
+          135deg,
+          rgba(140, 195, 255, 0.65) 0%,
+          rgba(175, 145, 255, 0.38) 20%,
+          rgba(255, 255, 255, 0.06) 48%,
+          rgba(255, 255, 255, 0.06) 52%,
+          rgba(255, 165, 195, 0.3) 80%,
+          rgba(255, 195, 130, 0.6) 100%
+        )
+        border-box;
+    transform: translateY(-3px);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.06),
+      0 12px 24px rgba(0, 0, 0, 0.35),
+      -6px -6px 18px -14px rgba(140, 195, 255, 0.6),
+      8px 10px 20px -14px rgba(255, 175, 130, 0.45);
+  }
+}
+.timeline-entry:active {
   background:
     rgba(59, 130, 246, 0.08) padding-box,
     linear-gradient(
@@ -609,74 +690,45 @@ canvas {
   text-shadow: 0 0 10px rgba(139, 124, 246, 0.65);
 }
 
-.touch-controls {
+/* Replaced the old D-pad + separate drift button with a single drag
+   surface (TouchControls.tsx) — a dynamic-origin joystick: touch down
+   anywhere in this circle and the nub jumps to that point and tracks the
+   drag from there, rather than needing to hit one of four small fixed
+   button hitboxes. Drift was dropped for touch entirely (it's a
+   style/cornering-boost mechanic, not required to get around — desktop
+   keyboard still has it via its own key), so this corner only needs one
+   control now instead of two stacked ones. */
+.touch-joystick-base {
   position: fixed;
-  left: 20px;
-  bottom: 20px;
+  left: calc(env(safe-area-inset-left, 0px) + 24px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
   z-index: 60;
-  touch-action: none;
-}
-
-.touch-dpad {
-  position: relative;
-  width: 168px;
-  height: 168px;
-}
-
-.touch-btn {
-  position: absolute;
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
-  background: rgba(6, 9, 17, 0.6);
-  border: 1px solid rgba(59, 130, 246, 0.5);
-  color: #e8ecff;
-  font-size: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(6, 9, 17, 0.45);
+  border: 1px solid rgba(59, 130, 246, 0.4);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.touch-btn:active {
-  background: rgba(59, 130, 246, 0.4);
-  border-color: #22d3c8;
-}
-
-.touch-btn-up {
-  top: 0;
-  left: 58px;
-}
-
-.touch-btn-left {
-  top: 58px;
-  left: 0;
-}
-
-.touch-btn-right {
-  top: 58px;
-  left: 116px;
-}
-
-.touch-btn-down {
-  top: 116px;
-  left: 58px;
-}
-
-.touch-btn-drift {
-  /* Sits above the audio control, which claims this same corner. */
-  position: fixed;
-  right: 20px;
-  bottom: 92px;
-  z-index: 60;
-  width: 68px;
-  height: 68px;
+.touch-joystick-nub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  background: rgba(59, 130, 246, 0.45);
+  border: 1px solid rgba(139, 124, 246, 0.65);
+  transform: translate(-50%, -50%);
+  /* Short and linear, not eased — long enough to smooth out jitter, short
+     enough not to read as lag while actively dragging, and doubles as the
+     snap-back animation on release without needing separate JS-driven
+     timing for the two cases. */
+  transition: transform 0.08s linear;
+  pointer-events: none;
 }
 
 .onboarding-hint {
@@ -758,8 +810,8 @@ canvas {
 
 .minimap {
   position: fixed;
-  top: 16px;
-  right: 16px;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  right: calc(env(safe-area-inset-right, 0px) + 16px);
   z-index: 60;
   display: flex;
   flex-direction: column;
@@ -851,6 +903,66 @@ canvas {
   color: #eafcff;
 }
 
+/* Touch's replacement for the minimap (CompassArrow.tsx) — same corner,
+   mutually exclusive with it (only one of the two ever renders, gated on
+   isTouchDevice()). A real <button>, not just a display: the tap-to-drive
+   shortcut the minimap's dots used to offer lives here now, for whichever
+   single building is currently the target. */
+.compass-arrow {
+  all: unset;
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  right: calc(env(safe-area-inset-right, 0px) + 16px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: rgba(6, 9, 17, 0.94);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  border-radius: 14px;
+  padding: 10px 14px;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.compass-arrow:focus-visible {
+  outline: 2px solid #22d3c8;
+  outline-offset: 2px;
+}
+
+.compass-arrow:active {
+  border-color: #22d3c8;
+}
+
+.compass-arrow-icon {
+  width: 28px;
+  height: 28px;
+  /* Short transition smooths the rAF-driven rotation between frames
+     without reading as lag — same reasoning as the touch joystick nub's
+     transform transition. */
+  transition: transform 0.12s linear;
+}
+
+.compass-arrow-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: #22d3c8;
+  filter: drop-shadow(0 0 6px rgba(34, 211, 200, 0.6));
+}
+
+.compass-arrow-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #e8ecff;
+  white-space: nowrap;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .sign-label {
   display: flex;
   align-items: center;
@@ -885,10 +997,20 @@ canvas {
 
 .audio-control {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 70;
+  right: calc(env(safe-area-inset-right, 0px) + 20px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  /* Above .content-panel's 100 — that panel is fixed, full-height and
+     right-anchored, so without this the mute toggle (which lives in the
+     same bottom-right corner) sits visually behind it, unreachable, any
+     time a section panel is open. */
+  z-index: 105;
   padding: 8px 14px;
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 10px;
   background: rgba(6, 9, 17, 0.6);
   border: 1px solid rgba(59, 130, 246, 0.5);
@@ -900,7 +1022,12 @@ canvas {
   cursor: pointer;
 }
 
-.audio-control:hover {
+@media (hover: hover) and (pointer: fine) {
+  .audio-control:hover {
+    border-color: #22d3c8;
+  }
+}
+.audio-control:active {
   border-color: #22d3c8;
 }
 

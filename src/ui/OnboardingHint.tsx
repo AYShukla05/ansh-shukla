@@ -32,7 +32,7 @@ export function OnboardingHint() {
     // Touch input doesn't fire keydown events, so poll the shared touch
     // state briefly instead.
     const pollId = setInterval(() => {
-      if (touchInput.forward || touchInput.back || touchInput.left || touchInput.right) {
+      if (touchInput.throttle !== 0 || touchInput.steer !== 0) {
         setVisible(false)
       }
     }, 150)
@@ -48,8 +48,7 @@ export function OnboardingHint() {
     <div className={`onboarding-hint${visible ? '' : ' onboarding-hint-hidden'}`}>
       {touch ? (
         <p>
-          Use the <strong>D-pad</strong> to drive &middot; tap <strong>ENTER</strong> to open a
-          section
+          <strong>Drag</strong> to drive &middot; tap <strong>ENTER</strong> to open a section
         </p>
       ) : (
         <p>

@@ -4,7 +4,9 @@ import { ContentPanel } from '../ui/ContentPanel'
 import { HiddenNav } from '../ui/HiddenNav'
 import { TouchControls } from '../ui/TouchControls'
 import { Minimap } from '../ui/Minimap'
+import { CompassArrow } from '../ui/CompassArrow'
 import { CameraModeControls } from '../ui/CameraModeControls'
+import { ProximityPrompt } from '../scene/buildings/ProximityPrompt'
 import { OnboardingHint } from '../ui/OnboardingHint'
 import { AudioControl } from '../ui/AudioControl'
 import { CompletionToast } from '../ui/CompletionToast'
@@ -30,7 +32,9 @@ export function NightIslandWorld() {
       <HiddenNav />
       <TouchControls />
       <Minimap />
+      <CompassArrow />
       <CameraModeControls />
+      <ProximityPrompt />
       <OnboardingHint />
       <AudioControl />
       <CompletionToast />

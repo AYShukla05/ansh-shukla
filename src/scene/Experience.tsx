@@ -4,7 +4,6 @@ import { CameraRig } from './CameraRig'
 import { EngineSound } from './EngineSound'
 import { Building } from './buildings/Building'
 import { ProximityManager } from './buildings/ProximityManager'
-import { ProximityPrompt } from './buildings/ProximityPrompt'
 import { buildings } from './buildings/buildingLayout'
 import { RoadLoop } from './RoadLoop'
 import { Plaza } from './Plaza'
@@ -116,7 +115,6 @@ export function Experience() {
       <EngineSound />
       <AutoPilotController />
       <ProximityManager />
-      <ProximityPrompt />
       <ReadySignal />
     </>
   )

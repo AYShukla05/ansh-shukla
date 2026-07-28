@@ -23,6 +23,10 @@ import { buildings } from './buildings/buildingLayout'
 // target instead of arriving.
 export const MAX_SPEED = 21
 const MAX_REVERSE_SPEED = 4
+// Joystick's full-deflection throttle caps below keyboard's, so touch top
+// speed reads as a notch under desktop's rather than identical.
+const JOYSTICK_MAX_SPEED = 15
+const JOYSTICK_THROTTLE_SCALE = JOYSTICK_MAX_SPEED / MAX_SPEED
 // "Maximum acceleration," by direct request — reaches MAX_SPEED from a
 // standstill in ~0.3s instead of ~1.75s. Deliberately not literally
 // instantaneous (which would read as a teleport/snap rather than an
@@ -109,34 +113,56 @@ export function Car() {
     if (!group.current) return
     const delta = Math.min(rawDelta, 1 / 30)
     const keys = getKeys()
-    const forward = keys.forward || touchInput.forward || autopilotInput.forward
-    const back = keys.back || touchInput.back || autopilotInput.back
-    const left = keys.left || touchInput.left || autopilotInput.left
-    const right = keys.right || touchInput.right || autopilotInput.right
+    // Keyboard and autopilot are inherently boolean (a key is either down or
+    // not), so they contribute a full ±1 same as before — only touch is
+    // genuinely analog (see touchState.ts), scaled by how far the joystick
+    // nub is actually dragged. Summing rather than picking one source is
+    // harmless since realistically only one is ever active at a time; the
+    // clamp just guards the (never expected) case of two at once.
+    const kbThrottle = keys.forward ? 1 : keys.back ? -1 : 0
+    const apThrottle = autopilotInput.forward ? 1 : autopilotInput.back ? -1 : 0
+    const throttle = THREE.MathUtils.clamp(
+      kbThrottle + touchInput.throttle * JOYSTICK_THROTTLE_SCALE + apThrottle,
+      -1,
+      1,
+    )
+
+    const kbSteer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0)
+    const apSteer = (autopilotInput.left ? 1 : 0) - (autopilotInput.right ? 1 : 0)
+    const steer = THREE.MathUtils.clamp(kbSteer + touchInput.steer + apSteer, -1, 1)
+
     const driftKey = keys.drift || touchInput.drift
 
     if (!controlsEnabled) {
       carState.speed = THREE.MathUtils.damp(carState.speed, 0, FRICTION, delta)
       carState.drifting = false
     } else {
-      if (forward) {
-        carState.speed = Math.min(MAX_SPEED, carState.speed + ACCEL * delta)
-      } else if (back) {
-        carState.speed = Math.max(-MAX_REVERSE_SPEED, carState.speed - BRAKE * delta)
+      if (throttle > 0.02 || throttle < -0.02) {
+        // Analog target: partial throttle plateaus at a proportionally
+        // lower top speed, not just a slower climb to the same MAX_SPEED —
+        // otherwise a gentle touch drag held long enough would still creep
+        // all the way up to full speed, defeating the point of analog
+        // control. Comparing against the target (rather than always
+        // adding ACCEL and clamping) avoids an instant snap-down on the
+        // frame the target drops below the current speed — e.g. easing off
+        // a full-throttle drag to a light one decelerates at BRAKE's rate
+        // like a real lift-off, not a teleport.
+        const targetSpeed = throttle >= 0 ? MAX_SPEED * throttle : -MAX_REVERSE_SPEED * -throttle
+        carState.speed =
+          carState.speed < targetSpeed
+            ? Math.min(targetSpeed, carState.speed + ACCEL * delta)
+            : Math.max(targetSpeed, carState.speed - BRAKE * delta)
       } else {
         carState.speed = THREE.MathUtils.damp(carState.speed, 0, FRICTION, delta)
       }
 
-      const steering = left !== right
+      const steering = Math.abs(steer) > 0.15
       carState.drifting = driftKey && steering && Math.abs(carState.speed) > DRIFT_MIN_SPEED
 
       if (Math.abs(carState.speed) > 0.05) {
         const speedFactor = THREE.MathUtils.clamp(Math.abs(carState.speed) / MAX_SPEED, 0, 1)
         let turnRate = BASE_TURN_RATE * (1 - speedFactor * TURN_FALLOFF)
         if (carState.drifting) turnRate *= DRIFT_TURN_BOOST
-        let steer = 0
-        if (left) steer += 1
-        if (right) steer -= 1
         // The nose direction (yaw) has to swing opposite ways for forward
         // vs. reverse to make the car's actual on-screen PATH curve the
         // same direction for the same key. Position updates by
@@ -207,6 +233,20 @@ export function Car() {
         <meshStandardMaterial color="#22d3c8" flatShading metalness={0.6} roughness={0.25} />
       </mesh>
 
+      {/* Roof arrow — a supplement to the red/white lights below (see
+          Taillights), specifically for straight-down top-down framing:
+          from directly above, both light pairs sit at nearly the same
+          screen position and don't read as clearly as they do from a
+          level chase/orbit angle. A 3-sided cone lying on its side, apex
+          toward +z, silhouettes as an unambiguous triangle from above —
+          though from directly behind/ahead (looking straight down its own
+          axis, e.g. the default chase view) it foreshortens to a blob,
+          which is exactly why this isn't the only cue. */}
+      <mesh position={[0, 0.64, 0.15]} rotation={[Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[0.16, 0.42, 3]} />
+        <meshStandardMaterial color="#eafcff" emissive="#eafcff" emissiveIntensity={1.6} flatShading />
+      </mesh>
+
       {/* Windshield, raked back so the cabin doesn't read as a flat box —
           glassier than the body (higher metalness, lower roughness) */}
       <mesh position={[0, 0.36, 0.42]} rotation={[-0.5, 0, 0]}>
@@ -237,14 +277,22 @@ export function Car() {
         <meshStandardMaterial color="#eafcff" emissive="#eafcff" emissiveIntensity={2} />
       </mesh>
 
-      {/* Taillights */}
+      {/* Taillights — red, not this scene's usual cool blue/purple palette,
+          on purpose: the roof arrow only reads as directional from above,
+          and headlights-vs-taillights in matched pale colors (white vs. the
+          old #8b7cf6 lavender) didn't read as "front vs. back" at a glance
+          from the default chase view, where you're looking straight down
+          the car's own axis at whichever end faces you. Red rear lights are
+          a convention every driver already has memorized, so it works from
+          any angle — chase, orbit, or top-down — without relying on shape
+          or viewing direction at all. */}
       <mesh position={[0.32, 0.16, -1.11]}>
         <boxGeometry args={[0.16, 0.1, 0.04]} />
-        <meshStandardMaterial color="#8b7cf6" emissive="#8b7cf6" emissiveIntensity={2} />
+        <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={2} />
       </mesh>
       <mesh position={[-0.32, 0.16, -1.11]}>
         <boxGeometry args={[0.16, 0.1, 0.04]} />
-        <meshStandardMaterial color="#8b7cf6" emissive="#8b7cf6" emissiveIntensity={2} />
+        <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={2} />
       </mesh>
     </group>
   )

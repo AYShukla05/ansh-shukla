@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import gsap from 'gsap'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
+import { COMPACT_LAYOUT_BREAKPOINT } from '../../hooks/useViewportBreakpoint'
 
 // Must match .orbit-anchor / .orbit-widget's own width/height in landing.css
 // — the docked size (and therefore the scale factor) is computed from it,
@@ -65,7 +66,7 @@ const STOPS = [
   },
   {
     id: 'project',
-    label: 'Project',
+    label: 'Projects',
     color: '#d9b970',
     radius: 32,
     size: 15,
@@ -100,7 +101,25 @@ const STOPS = [
 
 const DOCK_MARGIN = 16
 const DOCK_GAP = 16
-const DOCK_BREAKPOINT = 900
+// Shared with LandingPage.tsx's OrbitMap/CometTrail swap and landing.css's
+// own @media (max-width: 900px) rules — one source of truth instead of the
+// same number duplicated across files.
+const DOCK_BREAKPOINT = COMPACT_LAYOUT_BREAKPOINT
+
+// Below DOCK_BREAKPOINT the widget never docks (see the resize/compact
+// logic further down) and just sits at its natural EXPANDED_SIZE inline —
+// fine down to tablet widths, but on an actual phone 460px alone is wider
+// than the viewport, which is what was forcing the whole page into
+// horizontal scroll. HERO_MARGIN mirrors .hero-bento's own side padding
+// (56px 24px 24px in landing.css), so the scaled widget lines up with the
+// same edges as everything else in the hero row instead of guessing at a
+// separate figure.
+const HERO_MARGIN = 24
+
+function getInlineScale() {
+  const available = window.innerWidth - HERO_MARGIN * 2
+  return Math.min(1, available / EXPANDED_SIZE)
+}
 
 // Must mirror .resume-bento's padding-right in landing.css
 // (clamp(270px, calc(20vw + 40px), 355px)) — that padding exists
@@ -190,6 +209,24 @@ export function OrbitMap() {
     return () => observer.disconnect()
   }, [])
 
+  // Keeps the widget's real rendered size (via a scale transform, same
+  // technique the docked case below uses) matched to what getInlineScale()
+  // says will actually fit beside the current viewport's edges — 1 on
+  // anything wide enough for the natural EXPANDED_SIZE, shrinking below
+  // that on phones. Also resizes the anchor box itself to match: scaling
+  // only the widget would leave the anchor's own layout box at a full
+  // 460px regardless, which is what was pushing the page into horizontal
+  // scroll in the first place.
+  function applyInlineScale() {
+    const widget = widgetRef.current
+    const anchor = anchorRef.current
+    if (!widget || !anchor) return
+    const scale = getInlineScale()
+    anchor.style.width = `${EXPANDED_SIZE * scale}px`
+    anchor.style.height = `${EXPANDED_SIZE * scale}px`
+    widget.style.transform = `scale(${scale})`
+  }
+
   // The actual dock/undock motion: a measure-then-transition handoff, not a
   // straight CSS class swap, because position: absolute -> fixed (or back)
   // can't be interpolated by a transition on its own — the browser needs an
@@ -222,20 +259,22 @@ export function OrbitMap() {
     const rect = anchor.getBoundingClientRect()
     widget.style.top = `${rect.top}px`
     widget.style.left = `${rect.left}px`
-    widget.style.transform = 'scale(1)'
     widget.classList.remove('orbit-docked')
+    applyInlineScale()
     const timeout = setTimeout(() => {
       widget.style.position = ''
       widget.style.top = ''
       widget.style.left = ''
-      widget.style.transform = ''
     }, 500)
     return () => clearTimeout(timeout)
   }, [compact])
 
   useEffect(() => {
     function handleResize() {
-      if (!compact) return
+      if (!compact) {
+        applyInlineScale()
+        return
+      }
       const widget = widgetRef.current
       if (!widget) return
       if (window.innerWidth <= DOCK_BREAKPOINT) {

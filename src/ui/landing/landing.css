@@ -134,8 +134,20 @@
     0 20px 40px rgba(0, 0, 0, 0.45);
 }
 
-.hero-cta:hover,
-.hero-cta:focus-visible {
+/* :hover gated to devices that can actually hover — on touch, an
+   un-gated :hover rule either never fires or "sticks" after a tap until the
+   next tap elsewhere. :active gives touch its own equivalent feedback
+   instead; :focus-visible stays ungated since it doesn't reliably fire on
+   touch tap either and keyboard nav still needs it. Same three-part pattern
+   repeats for every other hover-only rule below. */
+@media (hover: hover) and (pointer: fine) {
+  .hero-cta:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+}
+.hero-cta:focus-visible,
+.hero-cta:active {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.3);
 }
@@ -517,6 +529,141 @@
   }
 }
 
+/* CometTrail (CometTrail.tsx) — OrbitMap's mobile-native replacement below
+   COMPACT_LAYOUT_BREAKPOINT (900px, see useViewportBreakpoint.ts), not a
+   shrunk copy of it. A fixed vertical rail with the same 5 stops, tapped
+   instead of a circle you'd have to dock/undock. Sits at the viewport's
+   right edge, clear of the custom scrollbar (10px, true edge) and clear of
+   `.resume-bento`'s content column. `.orbit-node-planet`/`.orbit-node-*`
+   texture classes are reused directly from OrbitMap above — same visual
+   vocabulary, smaller scale, so the rail reads as a relative of the desktop
+   orbit rather than an unrelated widget. */
+.comet-trail {
+  position: fixed;
+  right: calc(env(safe-area-inset-right, 0px) + 14px);
+  top: 50%;
+  transform: translateY(-50%);
+  height: min(56vh, 420px);
+  width: 44px;
+  z-index: 45;
+  pointer-events: none;
+  animation: comet-trail-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes comet-trail-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+.comet-trail-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.comet-trail-line path {
+  fill: none;
+  stroke: rgba(150, 140, 255, 0.35);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.comet-trail-stops {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* A real 44x44px tap target around a much smaller (16px) visible planet —
+   the same "generous invisible hit area, small visible mark" idea as the
+   in-world Minimap's building dots, just sized to actually clear the touch
+   minimum here since there's no label-collision constraint forcing it
+   smaller (see Minimap.tsx for that trade-off). */
+.comet-trail-stop {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.comet-trail-stop:focus-visible {
+  outline: 2px solid var(--landing-fg);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+.comet-trail-stop .orbit-node-planet {
+  width: 16px;
+  height: 16px;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.comet-trail-stop:active .orbit-node-planet {
+  transform: scale(1.2);
+}
+
+.comet-trail-stop-active .orbit-node-planet {
+  transform: scale(1.35);
+}
+
+.comet-trail-stop-label {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--landing-fg);
+  white-space: nowrap;
+  background: rgba(6, 9, 17, 0.75);
+  padding: 3px 8px;
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.comet-trail-stop-active .comet-trail-stop-label {
+  opacity: 1;
+}
+
+@media (min-width: 901px) {
+  /* Defensive backstop, matching the equivalent rule for OrbitMap's docked
+     state above — LandingPage.tsx already gates which of the two mounts at
+     all via the same COMPACT_LAYOUT_BREAKPOINT, so this should never
+     actually be needed. */
+  .comet-trail {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comet-trail {
+    animation: none;
+  }
+  .comet-trail-stop .orbit-node-planet {
+    transition: none;
+  }
+}
+
 /* The actual bento grid: About full-width on its own row (it's the
    introduction, reads oddly squeezed into a column), then Skills/Project/
    Experience share one row as three columns — an asymmetric dashboard read
@@ -733,7 +880,12 @@
   color: var(--landing-fg);
 }
 
-.landing-page .link-row a:hover {
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .link-row a:hover {
+    border-color: var(--landing-fg);
+  }
+}
+.landing-page .link-row a:active {
   border-color: var(--landing-fg);
 }
 
@@ -762,8 +914,25 @@
       )
       border-box;
 }
-.landing-page .project-entry:hover,
-.landing-page .timeline-entry:hover {
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .project-entry:hover,
+  .landing-page .timeline-entry:hover {
+    background:
+      var(--landing-glass-bg-strong) padding-box,
+      linear-gradient(
+          135deg,
+          rgba(140, 195, 255, 0.65) 0%,
+          rgba(175, 145, 255, 0.38) 20%,
+          rgba(255, 255, 255, 0.06) 48%,
+          rgba(255, 255, 255, 0.06) 52%,
+          rgba(255, 165, 195, 0.3) 80%,
+          rgba(255, 195, 130, 0.6) 100%
+        )
+        border-box;
+  }
+}
+.landing-page .project-entry:active,
+.landing-page .timeline-entry:active {
   background:
     var(--landing-glass-bg-strong) padding-box,
     linear-gradient(
@@ -800,8 +969,14 @@
   backdrop-filter: blur(8px);
 }
 
-.contact-link-button:hover,
-.contact-link-button:focus-visible {
+@media (hover: hover) and (pointer: fine) {
+  .contact-link-button:hover {
+    border-color: rgba(255, 255, 255, 0.35);
+    background: var(--landing-glass-bg-strong);
+  }
+}
+.contact-link-button:focus-visible,
+.contact-link-button:active {
   border-color: rgba(255, 255, 255, 0.35);
   background: var(--landing-glass-bg-strong);
 }
@@ -823,8 +998,13 @@
   text-underline-offset: 3px;
 }
 
-.footer-worlds-link:hover,
-.footer-worlds-link:focus-visible {
+@media (hover: hover) and (pointer: fine) {
+  .footer-worlds-link:hover {
+    color: var(--landing-fg);
+  }
+}
+.footer-worlds-link:focus-visible,
+.footer-worlds-link:active {
   color: var(--landing-fg);
 }
 
@@ -834,7 +1014,13 @@
 
 .world-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  /* min(340px, 100%), not a flat 340px floor — the flat version forced
+     every card to at least 340px regardless of viewport, which is what was
+     pushing the whole page into horizontal scroll below ~388px (340px +
+     .landing-section's 24px side padding). This keeps the 340px floor
+     whenever there's room for it and lets it shrink to the actual
+     available width when there isn't. */
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
   gap: 20px;
   margin-top: 24px;
 }
@@ -860,8 +1046,14 @@
   backdrop-filter: blur(8px);
 }
 
-.world-card:hover,
-.world-card:focus-visible {
+@media (hover: hover) and (pointer: fine) {
+  .world-card:hover {
+    border-color: var(--world-accent);
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+.world-card:focus-visible,
+.world-card:active {
   border-color: var(--world-accent);
   background: rgba(255, 255, 255, 0.06);
 }
@@ -874,8 +1066,13 @@
 .world-card-preview {
   position: relative;
   display: block;
-  width: 260px;
-  height: 260px;
+  /* min(260px, 100%) + aspect-ratio, not a flat 260px square — the flat
+     version didn't shrink below 260px regardless of card width, compounding
+     the .world-grid overflow above. .world-card-preview-clip (inset: 0) and
+     GlassSphere.tsx's <Canvas> (no explicit width/height, fills its parent
+     via Fiber's own ResizeObserver) already scale with this fine. */
+  width: min(260px, 100%);
+  aspect-ratio: 1 / 1;
   border-radius: 50%;
   background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.06), transparent 70%);
 }
@@ -1004,7 +1201,18 @@
    revealed (see Reveal.tsx's gsap stagger), and pick up a small "catching
    the light" response on hover, tying them back to the space backdrop's
    own material language instead of sitting inertly on top of it. */
-.landing-page .landing-card:hover {
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .landing-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      inset 0 1px 0 var(--landing-sheen),
+      0 14px 28px rgba(0, 0, 0, 0.45),
+      0 44px 80px -12px rgba(0, 0, 0, 0.55),
+      -12px -12px 36px -20px rgba(140, 195, 255, 0.85),
+      14px 18px 40px -20px rgba(255, 175, 130, 0.65);
+  }
+}
+.landing-page .landing-card:active {
   transform: translateY(-4px);
   box-shadow:
     inset 0 1px 0 var(--landing-sheen),
@@ -1020,7 +1228,14 @@
     border-color 0.2s ease,
     background-color 0.2s ease;
 }
-.landing-page .tag-chip:hover {
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .tag-chip:hover {
+    transform: translateY(-2px);
+    border-color: var(--landing-fg);
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+.landing-page .tag-chip:active {
   transform: translateY(-2px);
   border-color: var(--landing-fg);
   background: rgba(255, 255, 255, 0.06);
@@ -1032,7 +1247,16 @@
     border-color 0.2s ease,
     box-shadow 0.2s ease;
 }
-.landing-page .stat-tile:hover {
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .stat-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--landing-border);
+    box-shadow:
+      0 8px 18px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 var(--landing-sheen);
+  }
+}
+.landing-page .stat-tile:active {
   transform: translateY(-2px);
   border-color: var(--landing-border);
   box-shadow:
@@ -1043,10 +1267,18 @@
 .landing-page .highlight-list li {
   transition: color 0.2s ease;
 }
-.landing-page .highlight-list li:hover {
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .highlight-list li:hover {
+    color: var(--landing-fg);
+  }
+  .landing-page .highlight-list li:hover::before {
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+  }
+}
+.landing-page .highlight-list li:active {
   color: var(--landing-fg);
 }
-.landing-page .highlight-list li:hover::before {
+.landing-page .highlight-list li:active::before {
   box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
 }
 

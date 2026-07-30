@@ -1,5 +1,6 @@
 import { Hero } from './Hero'
 import { OrbitMap } from './OrbitMap'
+import { CometTrail } from './CometTrail'
 import { AboutSection } from './AboutSection'
 import { SkillsSection } from './SkillsSection'
 import { ProjectSection } from './ProjectSection'
@@ -11,6 +12,7 @@ import { Reveal } from './Reveal'
 import { CustomCursor } from './CustomCursor'
 import { SpaceBackground } from './SpaceBackground'
 import { GrainOverlay } from './GrainOverlay'
+import { COMPACT_LAYOUT_BREAKPOINT, useIsViewportBelow } from '../../hooks/useViewportBreakpoint'
 import './landing.css'
 
 interface LandingPageProps {
@@ -18,6 +20,13 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ onEnterWorld }: LandingPageProps) {
+  // Below the breakpoint, OrbitMap is swapped out for CometTrail entirely —
+  // a real conditional mount, not a CSS display:none, so OrbitMap's rAF
+  // orbital-motion loop and its two IntersectionObservers actually tear
+  // down instead of running hidden. See CometTrail.tsx for why mobile gets
+  // its own nav rather than a shrunk copy of the circular widget.
+  const isCompact = useIsViewportBelow(COMPACT_LAYOUT_BREAKPOINT)
+
   return (
     <div className="landing-page">
       <SpaceBackground />
@@ -26,11 +35,14 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
       {/* Hero + OrbitMap share one bento row at the top — Orbit is its own
           tile (top-right), not a column that reserves space down the whole
           page; it docks itself as a small fixed widget once scrolled past
-          (see landing.css / OrbitMap.tsx). */}
+          (see landing.css / OrbitMap.tsx). Below COMPACT_LAYOUT_BREAKPOINT,
+          OrbitMap is replaced by CometTrail, a fixed overlay rendered
+          outside this row entirely (see below). */}
       <div className="hero-bento">
         <Hero />
-        <OrbitMap />
+        {!isCompact && <OrbitMap />}
       </div>
+      {isCompact && <CometTrail />}
       {/* The resume content itself is an actual grid, not a stack of
           full-width cards one below another — About full-width up top (the
           introduction reads oddly squeezed into a column), then Skills/

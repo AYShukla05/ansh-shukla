@@ -18,7 +18,9 @@ import { isTouchDevice } from '../../input/touchState'
 export function ProximityPrompt() {
   const nearBuildingId = useGameStore((s) => s.nearBuildingId)
   const openSectionId = useGameStore((s) => s.openSectionId)
+  const garagePortalOpen = useGameStore((s) => s.garagePortalOpen)
   const openPanel = useGameStore((s) => s.openPanel)
+  const openGaragePortal = useGameStore((s) => s.openGaragePortal)
   const building = buildings.find((b) => b.id === nearBuildingId)
   const [touch, setTouch] = useState(false)
 
@@ -26,12 +28,14 @@ export function ProximityPrompt() {
     setTouch(isTouchDevice())
   }, [])
 
-  if (!building || openSectionId) return null
+  if (!building || openSectionId || garagePortalOpen) return null
+
+  const handleEnter = () => (building.id === 'garage' ? openGaragePortal() : openPanel(building.id))
 
   return (
-    <button type="button" className="enter-prompt" onClick={() => openPanel(building.id)}>
+    <button type="button" className="enter-prompt" onClick={handleEnter}>
       <span>{building.label}</span>
-      <strong>{touch ? 'Tap to enter' : 'ENTER ↵'}</strong>
+      <strong>{touch ? 'Tap to enter' : 'Press E to enter ↵'}</strong>
     </button>
   )
 }

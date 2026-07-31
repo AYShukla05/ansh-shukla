@@ -22,16 +22,26 @@ export function useInteractionKeys() {
         return
       }
 
-      const { nearBuildingId, openSectionId, openPanel, closePanel } = useGameStore.getState()
+      const {
+        nearBuildingId,
+        openSectionId,
+        openPanel,
+        closePanel,
+        garagePortalOpen,
+        openGaragePortal,
+        closeGaragePortal,
+      } = useGameStore.getState()
 
       if (e.code === 'Escape') {
         if (openSectionId) closePanel()
+        else if (garagePortalOpen) closeGaragePortal()
         return
       }
 
       if (e.code === 'Enter' || e.code === 'KeyE') {
-        if (openSectionId) return
-        if (nearBuildingId) openPanel(nearBuildingId)
+        if (openSectionId || garagePortalOpen) return
+        if (nearBuildingId === 'garage') openGaragePortal()
+        else if (nearBuildingId) openPanel(nearBuildingId)
       }
     }
 

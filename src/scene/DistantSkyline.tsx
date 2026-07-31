@@ -5,14 +5,21 @@ const SKYLINE_COUNT = 26
 // only about the fog's own falloff (17-29 from the *camera*) and missing
 // that the camera itself can end up much farther from the origin than the
 // car ever does — chase distance (5) times max zoom-out (2.2) trailing
-// behind a car already out at the drivable edge (13) adds up to a camera
-// radius of ~24. At skyline radius 23, the camera could end up almost on
+// behind a car already out at the drivable edge adds up to a real margin
+// past that edge. At skyline radius 23, the camera could end up almost on
 // top of these boxes: unfogged, flat-faced, and looming — exactly the
 // "wall enclosing the scene" bug this was supposed to avoid. Pushed out
-// so that even in that worst case (camera at ~24, skyline at 48) the
-// closest box is still a good way into the fog's falloff band, softened
-// rather than crisp.
-const SKYLINE_RADIUS = 48
+// so that even in the worst case the closest box is still a good way into
+// the fog's falloff band, softened rather than crisp.
+//
+// Raised again from 48 to 54 alongside Car.tsx's ISLAND_RADIUS going from
+// 19 to 22 (see that file's comment) — worst-case camera radius from the
+// origin is ISLAND_RADIUS + CAM_DISTANCE*MAX_ZOOM (22 + 5*2.2 = 33), and
+// the fog needs to fully engage (near-plane 17, see Sky.tsx) before
+// reaching this radius: 54 - 33 = 21, comfortably past 17 with margin to
+// spare — a bit more than the previous pairing (48/19) had, not just
+// matching it.
+const SKYLINE_RADIUS = 54
 const SKYLINE_SPREAD = 12
 
 // A stable pseudo-random sequence rather than Math.random() at render

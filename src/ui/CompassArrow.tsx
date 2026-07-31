@@ -4,6 +4,7 @@ import { buildings, type BuildingConfig } from '../scene/buildings/buildingLayou
 import { startAutopilot } from '../scene/autopilot'
 import { useGameStore } from '../store/useGameStore'
 import { isTouchDevice } from '../input/touchState'
+import { getSection } from '../content/sections'
 
 // Touch's replacement for the minimap it lost (see Minimap.tsx) — rather
 // than a spatial overview (which stopped working once it lost its per-
@@ -39,6 +40,11 @@ export function CompassArrow() {
       let nearest: BuildingConfig | null = null
       let nearestDistSq = Infinity
       for (const b of buildings) {
+        // The Garage isn't a section (see buildingLayout.ts) — it never
+        // enters visitedSectionIds, so without this it'd sit here forever
+        // as a permanently "unvisited" candidate, occasionally winning
+        // "nearest" against a real section still left to see.
+        if (!getSection(b.id)) continue
         if (visited.includes(b.id)) continue
         const dx = b.position[0] - carState.position.x
         const dz = b.position[2] - carState.position.z

@@ -74,7 +74,7 @@ function App() {
   }
 
   if (activeWorldId) {
-    return <WorldManager worldId={activeWorldId} onExit={exitWorld} />
+    return <WorldManager worldId={activeWorldId} onExit={exitWorld} onEnterWorld={enterWorld} />
   }
 
   return <LandingPage onEnterWorld={enterWorld} />

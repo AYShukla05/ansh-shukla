@@ -3,6 +3,7 @@ import { getWorld } from '../config/worldRegistry'
 interface WorldManagerProps {
   worldId: string
   onExit: () => void
+  onEnterWorld: (worldId: string) => void
 }
 
 // Mounts a single world by id from the registry, plus the one bit of UI
@@ -10,7 +11,7 @@ interface WorldManagerProps {
 // parent clearing activeWorldId) tears down the whole world subtree,
 // including its <Canvas>, so there's never more than one WebGL context
 // alive at a time.
-export function WorldManager({ worldId, onExit }: WorldManagerProps) {
+export function WorldManager({ worldId, onExit, onEnterWorld }: WorldManagerProps) {
   const world = getWorld(worldId)
   if (!world) return null
 
@@ -18,7 +19,7 @@ export function WorldManager({ worldId, onExit }: WorldManagerProps) {
 
   return (
     <>
-      <World />
+      <World onExitWorld={onExit} onEnterWorld={onEnterWorld} />
       <button className="world-back-button" onClick={onExit}>
         ← Back to overview
       </button>

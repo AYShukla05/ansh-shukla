@@ -11,6 +11,7 @@ import { useGameStore } from '../store/useGameStore'
 import { buildings } from './buildings/buildingLayout'
 import { SPRAY_HIGHLIGHT, SPRAY_ORANGE, SPRAY_YELLOW, SPRAY_CYAN, SPRAY_SKY, SPRAY_GOLD } from './decals/graffitiTexture'
 import { LiveryArtDecal } from './decals/LiveryArtDecal'
+import { applyGarageWallCollision } from './buildings/garageShutter'
 
 // 9 -> 12 -> 14 -> now 21, by direct request: this is meant to feel like a
 // racing game's top end, not a speed-limited street — building up to a
@@ -41,12 +42,19 @@ const TURN_FALLOFF = 0.65 // fraction turn rate drops by at max speed
 // Grown alongside buildingLayout.ts's 1.6x spacing pass (buildings now sit
 // at radius ~15.3) so the push-back boundary still clears every building's
 // outer collision edge with the same kind of margin the old 13 gave the
-// old ~9.5 radius layout. Kept under ~20 rather than scaled a full 1.6x
-// itself (13*1.6=20.8) — see buildingLayout.ts's comment on why 1.6x
-// spacing already spends most of the safe margin between the drivable
-// edge and DistantSkyline.tsx's fog-safety budget; pushing this any
-// further starts eating into that.
-export const ISLAND_RADIUS = 19
+// old ~9.5 radius layout.
+//
+// Raised again from 19 to 22, by direct request, specifically so the car
+// can get behind the Garage: that building's depth (GARAGE_DEPTH, ~7.7 —
+// far deeper than any other building's footprint) puts its back wall's
+// outer face at ~19.94 from the origin, just past the old boundary — the
+// one spot on the island a car could never quite reach. 22 clears that
+// with a real ~2-unit margin instead of grazing it. Pushing this out
+// shifts the chase camera's own worst-case reach out too (see
+// DistantSkyline.tsx's SKYLINE_RADIUS, raised from 48 to 54 alongside this
+// change to keep the fog fully engaging before the skyline — the
+// "unfogged, looming skyline" bug that pairing guards against).
+export const ISLAND_RADIUS = 22
 
 // Holding drift while turning at real speed doesn't change the physics
 // model much (still no lateral slip) — it snaps the turn rate up and
@@ -410,8 +418,16 @@ export function Car() {
 
     // Solid (not soft) collision with buildings — without this the car can
     // drive straight into the mesh, leaving the camera pressed against a
-    // flat wall with no context for what it's even looking at.
+    // flat wall with no context for what it's even looking at. The Garage
+    // is excluded here: this generic circle treats the whole building as
+    // solid out to collisionRadius, which is correct for the other 5 (the
+    // car should never get closer than that to their centers) but wrong
+    // for the Garage now that it's a hollow, walk-in-able box — the car is
+    // SUPPOSED to get well inside collisionRadius of its center once it's
+    // parked or driving around inside. applyGarageWallCollision() below
+    // already does the Garage's own (interior-aware) collision instead.
     for (const building of buildings) {
+      if (building.id === 'garage') continue
       const dx = carState.position.x - building.position[0]
       const dz = carState.position.z - building.position[2]
       const dist = Math.hypot(dx, dz)
@@ -422,6 +438,12 @@ export function Car() {
         carState.speed *= 0.8
       }
     }
+
+    // Keeps the car inside the Garage's three solid walls, and additionally
+    // blocks the shutter opening while it's still closed/lifting — see
+    // garageShutter.ts for why this is a spatial clamp rather than a
+    // controlsEnabled gate.
+    applyGarageWallCollision()
 
     group.current.position.set(carState.position.x, CAR_RIDE_HEIGHT, carState.position.z)
     group.current.rotation.y = carState.yaw
@@ -471,9 +493,10 @@ export function Car() {
           forward past it while the tail deck sits flush behind it. Every
           panel below is scaled ~0.875x lengthwise from the first pass of
           this redesign — that pass's silhouette read right but ran the
-          car's overall length past the original stacked-box car's 2.2.
-          This keeps the same taper/step shape, just compressed back inside
-          that original footprint. */}
+          car's overall length past the original stacked-box car's 2.2,
+          which is what the garage doorway clearance (garageShutter.ts's
+          CAR_CLEARANCE) was sized against. This keeps the same taper/step
+          shape, just compressed back inside that original footprint. */}
       <RoundedBox castShadow args={[1, 0.26, 1.31]} radius={0.06} smoothness={2} position={[0, 0.14, -0.04]}>
         <meshPhysicalMaterial {...CAR_BODY_MATERIAL} />
       </RoundedBox>

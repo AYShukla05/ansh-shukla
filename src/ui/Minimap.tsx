@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { carState, SPAWN_YAW } from '../scene/carState'
-import { buildings } from '../scene/buildings/buildingLayout'
+import { buildings, type BuildingConfig } from '../scene/buildings/buildingLayout'
 import { startAutopilot } from '../scene/autopilot'
 import { ISLAND_RADIUS } from '../scene/Car'
 import { useGameStore } from '../store/useGameStore'
 import { isTouchDevice } from '../input/touchState'
+import { sections } from '../content/sections'
 
 const MAP_SIZE = 300
 const MAP_RADIUS = 82
@@ -40,19 +41,36 @@ function worldToMap(x: number, z: number) {
   return { x: CENTER - rx * SCALE, y: CENTER - rz * SCALE }
 }
 
-// With 5 evenly-spaced buildings (down from 7, no more tight clustering),
-// each label can just radiate outward from its own dot — anchor toward
-// whichever side of center it's on, offset up/down to match which half of
-// the circle it falls in.
-const LABEL_LAYOUT: Record<
-  string,
-  { dx: number; dy: number; anchor: 'start' | 'middle' | 'end'; short: string }
-> = {
-  about: { dx: -16, dy: -10, anchor: 'end', short: 'About' },
-  skills: { dx: -18, dy: 0, anchor: 'end', short: 'Skills' },
-  project: { dx: -16, dy: 10, anchor: 'end', short: 'Projects' },
-  experience: { dx: 16, dy: 10, anchor: 'start', short: 'Experience' },
-  contact: { dx: 16, dy: -10, anchor: 'start', short: 'Contact' },
+// Short label text only — position used to be a hand-tuned per-id table
+// too, but that broke the moment a 6th building (Garage) showed up with no
+// entry in it, and would have needed re-tuning anyway: SPAWN_YAW rotating
+// this map's whole orientation to match wherever the car now actually
+// starts facing (see carState.ts) moves every building's screen position
+// regardless of any of this. Computed below instead, from each building's
+// own rotated bearing, so it stays correct for however many buildings exist
+// or however SPAWN_YAW is set.
+const SHORT_LABELS: Record<string, string> = {
+  about: 'About',
+  skills: 'Skills',
+  project: 'Projects',
+  experience: 'Experience',
+  contact: 'Contact',
+  garage: 'Garage',
+}
+
+// Each label radiates outward from its own dot, in the direction that dot
+// actually lands on screen post-rotation — not a fixed per-id offset.
+const LABEL_RADIUS = 16
+
+function labelLayoutFor(b: BuildingConfig): { dx: number; dy: number; anchor: 'start' | 'middle' | 'end' } {
+  const p = worldToMap(b.position[0], b.position[2])
+  const ux = p.x - CENTER
+  const uy = p.y - CENTER
+  const len = Math.hypot(ux, uy) || 1
+  const dx = (ux / len) * LABEL_RADIUS
+  const dy = (uy / len) * LABEL_RADIUS
+  const anchor: 'start' | 'middle' | 'end' = dx > 4 ? 'start' : dx < -4 ? 'end' : 'middle'
+  return { dx, dy, anchor }
 }
 
 // A first pass tried to keep the minimap on touch by dropping its text
@@ -124,7 +142,7 @@ export function Minimap() {
 
         {buildings.map((b) => {
           const p = worldToMap(b.position[0], b.position[2])
-          const layout = LABEL_LAYOUT[b.id]
+          const layout = labelLayoutFor(b)
           const labelX = p.x + layout.dx
           const labelY = p.y + layout.dy
           const isVisited = visited.includes(b.id)
@@ -185,13 +203,13 @@ export function Minimap() {
                   dot — clicking it sends the car there on its own, a
                   shortcut for "I know where I want to go" without making
                   driving there yourself feel mandatory. r=14 (28px), not a
-                  full 44px touch minimum: LABEL_LAYOUT's dx/dy offsets
-                  above are only 16-18px, so a 44px-radius hit circle would
-                  start swallowing where each building's own label begins —
-                  this is as large as it gets without also resizing
-                  MAP_SIZE/LABEL_LAYOUT to make room. Desktop/mouse only
-                  anyway (see the touch check above), so a 28px target
-                  aimed by a cursor is plenty. */}
+                  full 44px touch minimum: labelLayoutFor's offsets above
+                  are only LABEL_RADIUS (16px), so a 44px-radius hit circle
+                  would start swallowing where each building's own label
+                  begins — this is as large as it gets without also
+                  resizing MAP_SIZE/LABEL_RADIUS to make room. Desktop/
+                  mouse only anyway (see the touch check above), so a 28px
+                  target aimed by a cursor is plenty. */}
               <circle
                 cx={p.x}
                 cy={p.y}
@@ -217,7 +235,7 @@ export function Minimap() {
                   }}
                   onClick={() => handleBuildingClick(b.id)}
                 >
-                  {layout.short}
+                  {SHORT_LABELS[b.id] ?? b.label}
                   {isVisited && <span className="minimap-label-check">✓</span>}
                 </div>
               </foreignObject>
@@ -231,7 +249,10 @@ export function Minimap() {
       </svg>
 
       <div className="minimap-progress">
-        {visited.length}/{buildings.length} visited
+        {/* Sections, not buildings.length — the Garage isn't a content
+            stop (see buildingLayout.ts), so it never enters visited and
+            would otherwise cap this at 5/6 forever. */}
+        {visited.length}/{sections.length} visited
       </div>
     </div>
   )

@@ -200,12 +200,38 @@ function MiniLighthouse({ color, height }: { color: string; height: number }) {
   )
 }
 
+// A simplified open-carport stand-in — two side walls, a roof, and a
+// glowing lintel — echoing Building.tsx's GarageBuilding silhouette at
+// diorama scale, same as every other Mini* stand-in here.
+function MiniGarage({ color, height }: { color: string; height: number }) {
+  const halfWidth = 0.16
+  return (
+    <>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * halfWidth, height / 2, 0]}>
+          <boxGeometry args={[0.03, height, 0.34]} />
+          <meshStandardMaterial color={color} flatShading />
+        </mesh>
+      ))}
+      <mesh position={[0, height + 0.02, 0]}>
+        <boxGeometry args={[halfWidth * 2 + 0.08, 0.03, 0.4]} />
+        <meshStandardMaterial color={color} flatShading />
+      </mesh>
+      <mesh position={[0, height - 0.02, 0.17]}>
+        <boxGeometry args={[halfWidth * 2, 0.03, 0.02]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.6} />
+      </mesh>
+    </>
+  )
+}
+
 const KIND_RENDERERS: Record<string, ComponentType<{ color: string; height: number }>> = {
   house: MiniHouse,
   workshop: MiniWorkshop,
   pavilion: MiniPavilion,
   tower: MiniTower,
   lighthouse: MiniLighthouse,
+  garage: MiniGarage,
 }
 
 // A tiny version of the actual Car (src/scene/Car.tsx) — same blue

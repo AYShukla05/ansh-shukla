@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Scene } from '../scene/Scene'
 import { ContentPanel } from '../ui/ContentPanel'
+import { GaragePortal } from '../ui/GaragePortal'
 import { HiddenNav } from '../ui/HiddenNav'
 import { TouchControls } from '../ui/TouchControls'
 import { Minimap } from '../ui/Minimap'
@@ -15,9 +16,13 @@ import { HtmlPortalContext } from '../ui/htmlPortalContext'
 import { useInteractionKeys } from '../interaction/useInteractionKeys'
 import { useAudioInit } from '../audio/useAudioInit'
 import { usePanelSound } from '../audio/usePanelSound'
+import { resetCarSpawn } from '../scene/carState'
+import { stopAutopilot } from '../scene/autopilot'
+import { resetGarageShutter } from '../scene/buildings/garageShutter'
 import { useGameStore } from '../store/useGameStore'
+import type { WorldComponentProps } from '../config/worldRegistry'
 
-export function NightIslandWorld() {
+export function NightIslandWorld({ onExitWorld, onEnterWorld }: WorldComponentProps) {
   const htmlPortalRef = useRef<HTMLDivElement>(null)
   useInteractionKeys()
   useAudioInit()
@@ -37,6 +42,22 @@ export function NightIslandWorld() {
     useGameStore.getState().setAppReady(false)
   }, [])
 
+  // The car always starts parked in the Garage, whichever way this mount
+  // happened (fresh load or returning from WorldHub) — carState/
+  // autopilotState are both module-level singletons that otherwise carry
+  // over from before this world was last exited (see WorldManager.tsx), so
+  // every mount re-parks explicitly instead of trusting wherever they were
+  // left, and cancels any in-flight autopilot route that would otherwise
+  // immediately drive the car away from that spawn point. The shutter
+  // (garageShutter.ts) is the same kind of module-level singleton and gets
+  // the same re-arm treatment, so it's freshly closed on every entry
+  // instead of still "open" from a previous visit this session.
+  useEffect(() => {
+    stopAutopilot()
+    resetCarSpawn()
+    resetGarageShutter()
+  }, [])
+
   return (
     <>
       <LoadingScreen />
@@ -44,6 +65,7 @@ export function NightIslandWorld() {
         <Scene />
       </HtmlPortalContext.Provider>
       <ContentPanel />
+      <GaragePortal onExitWorld={onExitWorld} onEnterWorld={onEnterWorld} />
       <HiddenNav />
       <TouchControls />
       <Minimap />

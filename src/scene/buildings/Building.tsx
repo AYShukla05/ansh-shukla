@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
 import type { Group, Mesh, MeshStandardMaterial } from 'three'
@@ -6,11 +6,13 @@ import type { BuildingConfig } from './buildingLayout'
 import { HoloIcosahedron } from './HoloIcosahedron'
 import { GraffitiDecal } from '../decals/GraffitiDecal'
 import {
+  SPRAY_BLUE,
   SPRAY_CYAN,
   SPRAY_GOLD,
   SPRAY_GREEN,
   SPRAY_HIGHLIGHT,
   SPRAY_LIME,
+  SPRAY_MAGENTA,
   SPRAY_MINT,
   SPRAY_ORANGE,
   SPRAY_PURPLE,
@@ -21,6 +23,20 @@ import {
 import { useGameStore } from '../../store/useGameStore'
 import { DistanceFadeLabel } from '../DistanceFadeLabel'
 import { carState } from '../carState'
+import { isTouchDevice } from '../../input/touchState'
+import { GARAGE_BACK_Z, GARAGE_DEPTH, GARAGE_FRONT_Z, GARAGE_HALF_WIDTH, GARAGE_MID_Z, GARAGE_WALL_THICKNESS } from './garageGeometry'
+import { garageShutterState, tickGarageShutter } from './garageShutter'
+
+// Same two phrasings as the HUD's own control hint (ProximityPrompt.tsx /
+// OnboardingHint.tsx) — the wall art is atmospheric reinforcement of that
+// same instruction, not a second, independently-worded source of it.
+// Module-level constants so identity stays stable across renders (see
+// GraffitiDecal's `text` prop comment — a fresh array literal every render
+// would rebuild the canvas texture every render too).
+const DRIVE_LINES_KEYBOARD = ['WASD', 'TO DRIVE']
+const DRIVE_LINES_TOUCH = ['DRAG', 'TO DRIVE']
+const ENTER_LINES_KEYBOARD = ['PRESS E', 'TO ENTER']
+const ENTER_LINES_TOUCH = ['TAP', 'TO ENTER']
 
 // Chasing the true rooftop on tall buildings (the tower, the lighthouse)
 // doesn't work: the chase camera looks down at the car, not up, so an
@@ -191,7 +207,7 @@ function ChimneySmoke({ position }: { position: [number, number, number] }) {
 // every other part of this file already reads from — never a separately
 // hardcoded theme value (see graffitiTexture.ts's SPRAY_YELLOW block for
 // the rule). About's amber is already warm/bright on its own, so unlike the
-// cool-toned buildings (Skills/Experience, which pair with warm
+// cool-toned buildings (Garage/Skills/Experience, which pair with warm
 // yellow/orange/lime) it pairs with a genuinely contrasting cool/bright
 // tone instead of defaulting to yellow-on-everything.
 function HouseBuilding({ config }: { config: BuildingConfig }) {
@@ -208,7 +224,9 @@ function HouseBuilding({ config }: { config: BuildingConfig }) {
       </mesh>
       <WindowStrip y={config.height * 0.7} color={config.color} />
       {/* Front-wall graffiti — a single-subject stencil piece (see
-          graffitiTexture.ts's drawIconTag). Sized to the wall's own bounds
+          graffitiTexture.ts's drawIconTag), not another copy of the
+          Garage's own "ANSH" signature tag, so the island doesn't read as
+          one tag pasted on every building. Sized to the wall's own bounds
           and offset just enough in front of it (z=1.505) to sit ahead of
           the box's own 1.5 face while staying behind the door/window strip
           (both z=1.51) so those keep reading as solid objects mounted on
@@ -307,9 +325,10 @@ function WorkshopBuilding({ config }: { config: BuildingConfig }) {
       </mesh>
       <WindowStrip y={config.height * 0.55} color={config.color} />
       {/* Front-wall graffiti — see HouseBuilding's own comment for the
-          icon/z-offset/coverage reasoning; teal is a cool base, so orange
-          leads here instead of yellow purely for variety across buildings
-          (both are valid warm contrasts per graffitiTexture.ts). */}
+          icon/z-offset/coverage reasoning; teal is a cool base like the
+          Garage's violet, so orange leads here instead of yellow purely for
+          variety across buildings (both are valid warm contrasts per
+          graffitiTexture.ts). */}
       <GraffitiDecal
         kind="icon"
         variant="bolt"
@@ -543,8 +562,8 @@ function Tower({ config }: { config: BuildingConfig }) {
       {/* Lower-tier front graffiti — see HouseBuilding's comment for the
           icon/z-offset reasoning (here matched to this tier's own 1.4
           face); lime leads against Experience's blue base so the tower
-          doesn't just repeat the Skills yellow-orange pairing a second
-          time. */}
+          doesn't just repeat the Garage/Skills yellow-orange pairing a
+          third time. */}
       <GraffitiDecal
         kind="icon"
         variant="crown"
@@ -816,6 +835,293 @@ function Lighthouse({ config }: { config: BuildingConfig }) {
   )
 }
 
+// A fully enclosed box — three solid walls plus a shutter door (see
+// GarageShutterDoor below) filling what used to be an open hub-facing end.
+// It used to be an open-ended carport (two side walls, no back wall, open
+// at both ends). The car spawns facing the back wall (see carState.ts's
+// computeGarageSpawn) so the mural there is what the driver actually sees
+// once the shutter opens, with the shutter itself behind them. The
+// shutter stays pinned at the door node (same spot every other building's
+// door sits on the ring road, not pushed toward the plaza — see
+// garageGeometry.ts's GARAGE_FRONT_Z), so the chase camera — which needs
+// room behind the car on that side — ends up resting just outside the
+// building while the shutter's closed, rather than the garage being
+// stretched out to fit the camera inside it. See garageGeometry.ts for
+// the full reasoning.
+// A paneled roller door filling the hub-facing opening — starts fully
+// lowered (spanning floor to lintel) and rolls up into the lintel as
+// garageShutterState.openness climbs to 1. Pinned at the TOP: the group
+// sits at a fixed world height (just under the lintel) and scales its
+// slats down toward that same local origin, so the door's top edge never
+// moves and only the visible height shrinks — the same read as a real
+// roller shutter retracting into its housing, rather than the whole door
+// sliding upward through the roof. Owns the shutter animation tick itself
+// (see garageShutter.ts's tickGarageShutter comment for why nothing else
+// needs to call it) — Car.tsx only reads the resulting state.
+const SHUTTER_SLAT_COUNT = 6
+
+function GarageShutterDoor({ color, h }: { color: string; h: number }) {
+  const groupRef = useRef<Group>(null)
+  const doorWidth = GARAGE_HALF_WIDTH * 2 - 0.14
+  const slatHeight = h / SHUTTER_SLAT_COUNT
+
+  useFrame((_, delta) => {
+    tickGarageShutter(delta)
+    const group = groupRef.current
+    if (!group) return
+    group.scale.y = Math.max(1 - garageShutterState.openness, 0.001)
+  })
+
+  return (
+    <group ref={groupRef} position={[0, h - 0.02, GARAGE_FRONT_Z]}>
+      {Array.from({ length: SHUTTER_SLAT_COUNT }, (_, i) => (
+        <mesh key={i} position={[0, -slatHeight / 2 - i * slatHeight, 0]} castShadow receiveShadow>
+          <boxGeometry args={[doorWidth, slatHeight * 0.86, 0.1]} />
+          <meshStandardMaterial color="#161a26" flatShading roughness={0.55} metalness={0.35} />
+        </mesh>
+      ))}
+      {/* Leading-edge trim in the building's own color, echoing the lintel
+          it rolls up into. */}
+      <mesh position={[0, -h + 0.05, 0.03]}>
+        <boxGeometry args={[doorWidth, 0.08, 0.04]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.4} flatShading />
+      </mesh>
+    </group>
+  )
+}
+
+function GarageBuilding({ config }: { config: BuildingConfig }) {
+  const h = config.height
+
+  // Same detection ProximityPrompt/OnboardingHint already use for the HUD's
+  // own control hint — starts false and flips after mount (see
+  // isTouchDevice's callers elsewhere) rather than reading it straight in
+  // render, so this matches their behavior instead of introducing a second,
+  // differently-timed way of answering the same question.
+  const [touch, setTouch] = useState(false)
+  useEffect(() => {
+    setTouch(isTouchDevice())
+  }, [])
+  const driveLines = touch ? DRIVE_LINES_TOUCH : DRIVE_LINES_KEYBOARD
+  const enterLines = touch ? ENTER_LINES_TOUCH : ENTER_LINES_KEYBOARD
+
+  // Centered on the wall's own geometric middle (not the doorway-adjacent
+  // spot the single small tag used to sit at) — now that each side decal
+  // spans ~90% of the full wall depth for coverage, centering on
+  // GARAGE_MID_Z is what keeps it symmetric and inside the wall's actual
+  // physical bounds; the old off-center position (biased toward the
+  // doorway, for visibility from the chase camera resting just outside the
+  // closed shutter) would run the now much-wider plane past GARAGE_FRONT_Z
+  // and out past the doorway into open air.
+  const SIDE_DECAL_Z = GARAGE_MID_Z
+
+  // Dominant-contrast convention (see graffitiTexture.ts's SPRAY_YELLOW/
+  // SPRAY_ORANGE block): `colors[0]` (primary) is the color that should
+  // DOMINATE the paint — main lettering fill, major icon fills, the bulk of
+  // the splatter/fill layer — and `colors[1]` (secondary) is the wall's own
+  // base tone, painted in as the shadow/outline layer underneath rather than
+  // the star of the piece. The Garage's own violet (config.color) is a cool
+  // tone close to the scene's ambient purple backdrop, so yellow/orange
+  // lead here (per direct feedback that treating warm tones as a minor
+  // accent against a cool base read as washed out); config.color anchors
+  // each piece as the shadow layer instead. `accent`/`highlight` stay
+  // teal/blue/magenta/white for variety in the fill and gloss, same as
+  // before. Memoized (not an inline literal) so GraffitiDecal's texture
+  // memo, which depends on array identity, doesn't rebuild the canvas every
+  // render.
+  const driveTagColors = useMemo(() => [SPRAY_YELLOW, config.color, SPRAY_TEAL, SPRAY_HIGHLIGHT], [config.color])
+  const enterTagColors = useMemo(() => [SPRAY_ORANGE, config.color, SPRAY_BLUE, SPRAY_HIGHLIGHT], [config.color])
+  const muralColors = useMemo(() => [SPRAY_YELLOW, config.color, SPRAY_MAGENTA, SPRAY_HIGHLIGHT], [config.color])
+  // The 3 interior walls above are the ones the driver actually sees once
+  // inside — but approaching from the ring road before the shutter ever
+  // opens, all that's visible is the building's own OUTER faces, which had
+  // no art at all. Same dominant-contrast convention, just their outward-
+  // facing sides. All 3 walls, including the back one: the Garage's depth
+  // (GARAGE_DEPTH, ~7.7 — far deeper than any other building's footprint)
+  // puts its back wall's exterior face at ~19.9 units from the island's
+  // center, which used to sit just past ISLAND_RADIUS (then 19) — the one
+  // spot on the island a car could never quite reach. Car.tsx's
+  // ISLAND_RADIUS is now 22 specifically so this wall is reachable (see
+  // that file's comment), so the back exterior gets its own piece too.
+  const exteriorLeftColors = useMemo(() => [SPRAY_GOLD, config.color, SPRAY_ORANGE, SPRAY_HIGHLIGHT], [config.color])
+  const exteriorRightColors = useMemo(() => [SPRAY_ORANGE, config.color, SPRAY_GOLD, SPRAY_HIGHLIGHT], [config.color])
+  const exteriorBackColors = useMemo(() => [SPRAY_LIME, config.color, SPRAY_YELLOW, SPRAY_HIGHLIGHT], [config.color])
+
+  return (
+    <>
+      {/* Interior floor glow spanning the whole footprint — the shared
+          LandingPad ring (see Building() below) is centered on this
+          building's own position, well short of where the car actually
+          spawns under the front canopy. */}
+      <mesh position={[0, 0.025, GARAGE_MID_Z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[GARAGE_HALF_WIDTH * 2 - 0.1, GARAGE_DEPTH - 0.1]} />
+        <meshStandardMaterial
+          color={config.color}
+          emissive={config.color}
+          emissiveIntensity={0.35}
+          transparent
+          opacity={0.3}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Side walls, spanning the full enclosed length */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * GARAGE_HALF_WIDTH, h / 2, GARAGE_MID_Z]} castShadow receiveShadow>
+          <boxGeometry args={[GARAGE_WALL_THICKNESS, h, GARAGE_DEPTH]} />
+          <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
+        </mesh>
+      ))}
+
+      {/* Back wall — the third solid wall that closes the box off on the
+          end away from the hub. The mural decal (below) goes here. */}
+      <mesh position={[0, h / 2, GARAGE_BACK_Z]} castShadow receiveShadow>
+        <boxGeometry args={[GARAGE_HALF_WIDTH * 2, h, GARAGE_WALL_THICKNESS]} />
+        <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
+      </mesh>
+
+      {/* Roof, overhanging the walls on every side like the house/pavilion's
+          own roofs do */}
+      <mesh position={[0, h + 0.1, GARAGE_MID_Z]} castShadow receiveShadow>
+        <boxGeometry args={[GARAGE_HALF_WIDTH * 2 + 0.6, 0.2, GARAGE_DEPTH + 0.6]} />
+        <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
+      </mesh>
+
+      {/* Ceiling strip light down the centerline — a real garage's own
+          interior light, and the thing that's still lit even in the corner
+          of the frame once the car has driven a little past the doorway. */}
+      <mesh position={[0, h - 0.06, GARAGE_MID_Z]}>
+        <boxGeometry args={[0.14, 0.05, GARAGE_DEPTH * 0.65]} />
+        <meshStandardMaterial color="#eafcff" emissive="#eafcff" emissiveIntensity={1.6} />
+      </mesh>
+
+      {/* Corner posts at both open ends, holding the roof up the same way
+          Pavilion's four corner posts do */}
+      {[GARAGE_BACK_Z, GARAGE_FRONT_Z].map((z) =>
+        [-1, 1].map((side) => (
+          <mesh key={`${z}-${side}`} position={[side * GARAGE_HALF_WIDTH, h / 2, z]} castShadow>
+            <cylinderGeometry args={[0.12, 0.12, h, 8]} />
+            <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
+          </mesh>
+        )),
+      )}
+
+      {/* Glowing lintel framing the hub-facing opening — the housing the
+          shutter door (below) rolls up into once it opens. */}
+      <mesh position={[0, h - 0.15, GARAGE_FRONT_Z]} castShadow>
+        <boxGeometry args={[GARAGE_HALF_WIDTH * 2, 0.3, 0.15]} />
+        <meshStandardMaterial color={config.color} emissive={config.color} emissiveIntensity={1.6} flatShading />
+      </mesh>
+
+      {/* The shutter door itself — closed on spawn, auto-lifts a beat later
+          (see garageShutter.ts) with sound, then keeps reacting to the
+          car's distance from the doorway afterward: it closes again once
+          the car is parked deeper inside or has driven off, and reopens
+          when the car comes back near the threshold. Car.tsx separately
+          blocks the car from driving through it whenever it isn't fully
+          open. */}
+      <GarageShutterDoor color={config.color} h={h} />
+
+      {/* Instructional wall art, in place of literal text (see
+          decals/GraffitiDecal.tsx) — a full "WASD TO DRIVE"/"DRAG TO
+          DRIVE" phrase tag on the left wall, a full "PRESS E TO ENTER"/
+          "TAP TO ENTER" phrase tag on the right (device-aware, matching
+          whichever phrasing the HUD's own control hint — ProximityPrompt/
+          OnboardingHint — is showing), and the bigger "ANSH" burner on the
+          wall opposite the doorway tying the two together into one
+          composition. Each plane now spans most of its wall (not just a
+          small centered pocket) and the generation functions themselves
+          scatter a dense secondary layer of smaller tags/splatter/stencil
+          marks across the rest of the canvas (see graffitiTexture.ts's
+          scatterSecondaryFill), so all three read as one continuously
+          "bombed" wall rather than a few isolated pieces on empty
+          wall — while staying clear of the primary word/logo itself so
+          the hierarchy (logo > phrase > fill texture) survives the added
+          density. The functional HUD control hint is still the actual
+          accessibility fallback — this is atmosphere on top of it. */}
+      <GraffitiDecal
+        kind="arrow"
+        colors={driveTagColors}
+        seed={11}
+        text={driveLines}
+        size={512}
+        position={[-GARAGE_HALF_WIDTH + 0.09, h * 0.5, SIDE_DECAL_Z]}
+        rotation={[0, Math.PI / 2, 0]}
+        width={GARAGE_DEPTH * 0.9}
+        height={h * 0.9}
+      />
+      <GraffitiDecal
+        kind="portal"
+        colors={enterTagColors}
+        seed={27}
+        text={enterLines}
+        size={512}
+        position={[GARAGE_HALF_WIDTH - 0.09, h * 0.5, SIDE_DECAL_Z]}
+        rotation={[0, -Math.PI / 2, 0]}
+        width={GARAGE_DEPTH * 0.9}
+        height={h * 0.9}
+      />
+      {/* The floating GaragePortal panel (see ui/GaragePortal.tsx) is a
+          fixed-position 2D overlay with its own opaque background, not a
+          3D object anchored to this wall's UV space — it fully occludes
+          whatever's behind it on open regardless of camera angle, so
+          there's no wall-texture "footprint" to specifically carve out
+          for it here the way the ANSH clear zone is carved out for the
+          logo. Its own legibility comes from that opaque background, not
+          from this texture staying sparse underneath it. */}
+      <GraffitiDecal
+        kind="mural"
+        colors={muralColors}
+        seed={43}
+        size={512}
+        position={[0, h * 0.52, GARAGE_BACK_Z + 0.09]}
+        rotation={[0, 0, 0]}
+        width={GARAGE_HALF_WIDTH * 2 * 0.9}
+        height={h * 0.9}
+      />
+
+      {/* Exterior graffiti — all 3 solid walls' OUTWARD faces, seen by a
+          car approaching on the ring road before the shutter ever opens.
+          Each sits just outside its wall (mirroring the +0.09 inset the
+          interior decals use inward) with a unique icon, distinct from
+          every interior piece and every other building's. */}
+      <GraffitiDecal
+        kind="icon"
+        variant="umbrella"
+        colors={exteriorLeftColors}
+        seed={1011}
+        size={512}
+        position={[-GARAGE_HALF_WIDTH - 0.09, h * 0.5, SIDE_DECAL_Z]}
+        rotation={[0, -Math.PI / 2, 0]}
+        width={GARAGE_DEPTH * 0.9}
+        height={h * 0.9}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="mushroom"
+        colors={exteriorRightColors}
+        seed={1027}
+        size={512}
+        position={[GARAGE_HALF_WIDTH + 0.09, h * 0.5, SIDE_DECAL_Z]}
+        rotation={[0, Math.PI / 2, 0]}
+        width={GARAGE_DEPTH * 0.9}
+        height={h * 0.9}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="palmTree"
+        colors={exteriorBackColors}
+        seed={1043}
+        size={512}
+        position={[0, h * 0.52, GARAGE_BACK_Z - 0.09]}
+        rotation={[0, Math.PI, 0]}
+        width={GARAGE_HALF_WIDTH * 2 * 0.9}
+        height={h * 0.9}
+      />
+    </>
+  )
+}
+
 // How close the car needs to be for a building's own lights to sit at
 // full brightness, and how far out they've fully dimmed back down. Used
 // to deliberately mirror the name label's fade range so the two read as
@@ -925,6 +1231,7 @@ export function Building({ config }: { config: BuildingConfig }) {
         {config.kind === 'pavilion' && <Pavilion config={config} />}
         {config.kind === 'tower' && <Tower config={config} />}
         {config.kind === 'lighthouse' && <Lighthouse config={config} />}
+        {config.kind === 'garage' && <GarageBuilding config={config} />}
       </group>
       <BuildingNameLabel config={config} />
     </group>

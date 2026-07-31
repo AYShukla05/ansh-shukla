@@ -10,6 +10,10 @@ interface GameState {
   openSectionId: string | null
   openPanel: (id: string) => void
   closePanel: () => void
+  /** true while the Garage's portal-hub overlay (GaragePortal.tsx) is open */
+  garagePortalOpen: boolean
+  openGaragePortal: () => void
+  closeGaragePortal: () => void
   /** ids of sections the visitor has opened at least once, for minimap progress */
   visitedSectionIds: string[]
   /** flips true once the canvas has actually rendered a frame — see ReadySignal */
@@ -32,6 +36,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         : [...get().visitedSectionIds, id],
     }),
   closePanel: () => set({ openSectionId: null, controlsEnabled: true }),
+  garagePortalOpen: false,
+  openGaragePortal: () => set({ garagePortalOpen: true, controlsEnabled: false }),
+  closeGaragePortal: () => set({ garagePortalOpen: false, controlsEnabled: true }),
   visitedSectionIds: [],
   appReady: false,
   setAppReady: (ready) => set({ appReady: ready }),

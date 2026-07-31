@@ -333,6 +333,46 @@ canvas {
   margin: 0;
 }
 
+/* GaragePortal embeds WorldHub verbatim (see its own comment for why) —
+   WorldHub's markup carries the landing page's own section
+   padding/max-width, which just doubles up awkwardly on top of
+   .content-panel's already-generous padding at this panel's narrower
+   width. Only these two box-model properties get overridden; the glass-card
+   styling underneath is left alone; it reads fine nested inside another
+   panel, the same way .project-entry/.timeline-entry already nest inside
+   this panel elsewhere. */
+.garage-portal .landing-section {
+  padding: 0;
+  max-width: none;
+  margin: 8px 0 0;
+}
+
+.garage-return-button {
+  margin-top: 24px;
+  padding: 10px 18px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(139, 124, 246, 0.5);
+  background: rgba(139, 124, 246, 0.08);
+  color: #e8ecff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .garage-return-button:hover {
+    background: rgba(139, 124, 246, 0.2);
+    border-color: #22d3c8;
+  }
+}
+.garage-return-button:focus-visible,
+.garage-return-button:active {
+  background: rgba(139, 124, 246, 0.2);
+  border-color: #22d3c8;
+}
+
 /* Individual project write-ups (SectionBody.tsx) — the Projects section
    itself is generic ("selected work"), each project gets its own title
    here so more can be added later without the section's own identity

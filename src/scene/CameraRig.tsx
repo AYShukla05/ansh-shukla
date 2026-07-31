@@ -7,6 +7,7 @@ import { cameraZoomState, initCameraZoomControls } from './cameraZoom'
 import { cameraModeState, initCameraModeControls, resetCameraMode, setDefaultPitch } from './cameraMode'
 import { useGameStore } from '../store/useGameStore'
 import { buildings } from './buildings/buildingLayout'
+import { clampCameraOutOfGarage } from './buildings/garageShutter'
 
 // Scaled down with the ~0.63x world resize (buildings went from ~15 to
 // ~9.5 units out) — left at the old distances, the camera sat proportionally
@@ -167,8 +168,19 @@ export function CameraRig() {
     // Same radial push-out Car.tsx uses to keep the car itself out of a
     // building, applied to the camera's own (x, z) instead — see
     // CAMERA_BUILDING_CLEARANCE above for why the car's own collision
-    // isn't enough on its own.
+    // isn't enough on its own. The Garage is excluded from this generic
+    // circle (it's a hollow, walk-in-able box now, not solid out to
+    // collisionRadius, so the camera is supposed to be able to follow the
+    // car around well inside that radius once it's actually inside) but
+    // gets its own box-shaped clearance below instead of no protection at
+    // all — see clampCameraOutOfGarage's own comment for why skipping it
+    // outright let the camera clip through the box's outer walls while
+    // just driving past outside.
     for (const building of buildings) {
+      if (building.id === 'garage') {
+        clampCameraOutOfGarage(desiredPos)
+        continue
+      }
       const dx = desiredPos.x - building.position[0]
       const dz = desiredPos.z - building.position[2]
       const dist = Math.hypot(dx, dz)

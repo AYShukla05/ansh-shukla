@@ -5,6 +5,7 @@ import { useGameStore } from '../store/useGameStore'
 // open any section's content panel without driving to it.
 export function HiddenNav() {
   const openPanel = useGameStore((s) => s.openPanel)
+  const openGaragePortal = useGameStore((s) => s.openGaragePortal)
 
   return (
     <nav aria-label="Portfolio sections" className="hidden-nav">
@@ -17,6 +18,11 @@ export function HiddenNav() {
             </button>
           </li>
         ))}
+        <li>
+          <button type="button" onClick={openGaragePortal}>
+            Open Garage portal
+          </button>
+        </li>
       </ul>
     </nav>
   )

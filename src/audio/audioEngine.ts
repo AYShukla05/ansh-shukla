@@ -106,6 +106,44 @@ export function playPanelOpenSound(sectionId?: string) {
   osc.stop(now + 0.22)
 }
 
+// The Garage's shutter door lift (see scene/buildings/garageShutter.ts) —
+// a sustained "motor whir" rather than a quick blip, since it has to span
+// the whole ~1.3s lift instead of marking an instant like the panel sound
+// above. A sawtooth (richer harmonics than the panel blips' sine/triangle)
+// through a lowpass filter reads as a mechanical motor rather than a tone;
+// the frequency ramp (spin-up, then a slight settle) and the gain's
+// attack/sustain/release shape it into one continuous mechanical gesture
+// instead of a held drone.
+const SHUTTER_SOUND_DURATION = 1.3
+
+export function playGarageShutterSound() {
+  if (!audioCtx || !masterGain) return
+  const now = audioCtx.currentTime
+  const osc = audioCtx.createOscillator()
+  const filter = audioCtx.createBiquadFilter()
+  const gain = audioCtx.createGain()
+
+  osc.type = 'sawtooth'
+  filter.type = 'lowpass'
+  filter.frequency.value = 450
+  filter.Q.value = 1.2
+
+  osc.frequency.setValueAtTime(65, now)
+  osc.frequency.linearRampToValueAtTime(135, now + 0.35)
+  osc.frequency.linearRampToValueAtTime(115, now + SHUTTER_SOUND_DURATION - 0.25)
+
+  gain.gain.setValueAtTime(0.0001, now)
+  gain.gain.exponentialRampToValueAtTime(0.22, now + 0.18)
+  gain.gain.setValueAtTime(0.22, now + SHUTTER_SOUND_DURATION - 0.3)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + SHUTTER_SOUND_DURATION)
+
+  osc.connect(filter)
+  filter.connect(gain)
+  gain.connect(masterGain)
+  osc.start(now)
+  osc.stop(now + SHUTTER_SOUND_DURATION + 0.05)
+}
+
 export function setMuted(next: boolean) {
   muted = next
   if (masterGain && audioCtx) {

@@ -1,4 +1,4 @@
-export type BuildingKind = 'house' | 'workshop' | 'pavilion' | 'tower' | 'lighthouse'
+export type BuildingKind = 'house' | 'workshop' | 'pavilion' | 'tower' | 'lighthouse' | 'garage'
 
 export interface BuildingConfig {
   /** Matches a SectionContent id in src/content/sections.ts */
@@ -19,16 +19,13 @@ export interface BuildingConfig {
 // with it (see Car.tsx's ISLAND_RADIUS), and that radius sets how far the
 // chase camera can ever get from the origin at full zoom-out
 // (ISLAND_RADIUS + CAM_DISTANCE*MAX_ZOOM). DistantSkyline.tsx's fog-safety
-// margin — camera reach must stay far enough inside SKYLINE_RADIUS (48)
-// that the fog's own near-plane (17, see Sky.tsx) still fully engages
-// before the skyline — was tuned tightly enough at the old scale that a
-// full 2x here would push worst-case camera reach past that near-plane,
-// reintroducing the "unfogged, looming skyline" bug DistantSkyline.tsx's
-// own comment describes fixing. 1.6x is the largest multiple that keeps a
-// real margin inside that budget without touching the skyline/fog tuning
-// itself. Kind/color/height/trigger/collision radii are all
-// building-local footprint sizes, not distances between buildings, so
-// none of them scale with this.
+// margin — camera reach must stay far enough inside SKYLINE_RADIUS (54,
+// raised alongside ISLAND_RADIUS's own 19->22 bump — see Car.tsx and
+// DistantSkyline.tsx) that the fog's own near-plane (17, see Sky.tsx)
+// still fully engages before the skyline, avoiding the "unfogged, looming
+// skyline" bug DistantSkyline.tsx's own comment describes fixing. Kind/
+// color/height/trigger/collision radii are all building-local footprint
+// sizes, not distances between buildings, so none of them scale with this.
 export const buildings: BuildingConfig[] = [
   {
     id: 'about',
@@ -85,5 +82,23 @@ export const buildings: BuildingConfig[] = [
     collisionRadius: 2.2,
     color: '#ef4444',
     height: 7,
+  },
+  // The 6th stop, not a 6th evenly-spaced slice — dropped into the one gap
+  // between contact and about (the 5 originals are all true 72° apart, see
+  // the comment above), splitting it roughly in half rather than
+  // renumbering the other 5. Also the spawn point and portal hub (see
+  // carState.ts, GaragePortal.tsx) — not a section, so it has no matching
+  // entry in content/sections.ts and is deliberately excluded from the
+  // section-completion tracking that reads that list instead of this one
+  // (CompletionToast.tsx, CompassArrow.tsx, Minimap.tsx's progress count).
+  {
+    id: 'garage',
+    label: 'Garage',
+    kind: 'garage',
+    position: [-1.55, 0, 15.17],
+    triggerRadius: 3.6,
+    collisionRadius: 2.4,
+    color: '#8b5cf6',
+    height: 3,
   },
 ]

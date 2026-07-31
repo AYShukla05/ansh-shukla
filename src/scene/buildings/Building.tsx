@@ -1,9 +1,23 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils } from 'three'
 import type { Group, Mesh, MeshStandardMaterial } from 'three'
 import type { BuildingConfig } from './buildingLayout'
 import { HoloIcosahedron } from './HoloIcosahedron'
+import { GraffitiDecal } from '../decals/GraffitiDecal'
+import {
+  SPRAY_CYAN,
+  SPRAY_GOLD,
+  SPRAY_GREEN,
+  SPRAY_HIGHLIGHT,
+  SPRAY_LIME,
+  SPRAY_MINT,
+  SPRAY_ORANGE,
+  SPRAY_PURPLE,
+  SPRAY_SKY,
+  SPRAY_TEAL,
+  SPRAY_YELLOW,
+} from '../decals/graffitiTexture'
 import { useGameStore } from '../../store/useGameStore'
 import { DistanceFadeLabel } from '../DistanceFadeLabel'
 import { carState } from '../carState'
@@ -171,7 +185,21 @@ function ChimneySmoke({ position }: { position: [number, number, number] }) {
 // different material from the walls beneath them. A contrasting roof
 // color plus a chimney are what actually make this silhouette parse as a
 // house from any angle, not just the one facing the door.
+//
+// Dominant-contrast colors per building (here and in every other building
+// function below), pulled from the same buildingLayout.ts config.color
+// every other part of this file already reads from — never a separately
+// hardcoded theme value (see graffitiTexture.ts's SPRAY_YELLOW block for
+// the rule). About's amber is already warm/bright on its own, so unlike the
+// cool-toned buildings (Skills/Experience, which pair with warm
+// yellow/orange/lime) it pairs with a genuinely contrasting cool/bright
+// tone instead of defaulting to yellow-on-everything.
 function HouseBuilding({ config }: { config: BuildingConfig }) {
+  const frontColors = useMemo(() => [SPRAY_SKY, config.color, SPRAY_CYAN, SPRAY_HIGHLIGHT], [config.color])
+  const leftColors = useMemo(() => [SPRAY_PURPLE, config.color, SPRAY_SKY, SPRAY_HIGHLIGHT], [config.color])
+  const backColors = useMemo(() => [SPRAY_CYAN, config.color, SPRAY_PURPLE, SPRAY_HIGHLIGHT], [config.color])
+  const rightColors = useMemo(() => [SPRAY_MINT, config.color, SPRAY_PURPLE, SPRAY_HIGHLIGHT], [config.color])
+
   return (
     <>
       <mesh position={[0, config.height / 2, 0]} castShadow receiveShadow>
@@ -179,6 +207,58 @@ function HouseBuilding({ config }: { config: BuildingConfig }) {
         <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
       </mesh>
       <WindowStrip y={config.height * 0.7} color={config.color} />
+      {/* Front-wall graffiti — a single-subject stencil piece (see
+          graffitiTexture.ts's drawIconTag). Sized to the wall's own bounds
+          and offset just enough in front of it (z=1.505) to sit ahead of
+          the box's own 1.5 face while staying behind the door/window strip
+          (both z=1.51) so those keep reading as solid objects mounted on
+          the painted wall rather than floating in front of a blank one. */}
+      <GraffitiDecal
+        kind="icon"
+        variant="bird"
+        colors={frontColors}
+        seed={61}
+        size={512}
+        position={[0, config.height * 0.52, 1.505]}
+        rotation={[0, 0, 0]}
+        width={2.7}
+        height={config.height * 0.85}
+      />
+      {/* Every wall gets its own (different) piece — left, back, and right,
+          none repeating a variant the others (or any other building) use. */}
+      <GraffitiDecal
+        kind="icon"
+        variant="moon"
+        colors={leftColors}
+        seed={161}
+        size={512}
+        position={[-1.505, config.height * 0.5, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        width={2.7}
+        height={config.height * 0.8}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="heart"
+        colors={backColors}
+        seed={261}
+        size={512}
+        position={[0, config.height * 0.5, -1.505]}
+        rotation={[0, Math.PI, 0]}
+        width={2.7}
+        height={config.height * 0.8}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="sun"
+        colors={rightColors}
+        seed={461}
+        size={512}
+        position={[1.505, config.height * 0.5, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+        width={2.7}
+        height={config.height * 0.8}
+      />
       <mesh position={[0, 0.55, 1.51]}>
         <boxGeometry args={[0.7, 1.1, 0.03]} />
         <meshStandardMaterial color="#1a2340" flatShading />
@@ -214,6 +294,10 @@ function WorkshopBuilding({ config }: { config: BuildingConfig }) {
   // instead of the dome covering the whole footprint. 2.3 matches the
   // margin the house's roof already uses over the same 3x3 box.
   const domeRadius = 2.3
+  const frontColors = useMemo(() => [SPRAY_ORANGE, config.color, SPRAY_YELLOW, SPRAY_HIGHLIGHT], [config.color])
+  const rightColors = useMemo(() => [SPRAY_YELLOW, config.color, SPRAY_GOLD, SPRAY_HIGHLIGHT], [config.color])
+  const backColors = useMemo(() => [SPRAY_GOLD, config.color, SPRAY_ORANGE, SPRAY_HIGHLIGHT], [config.color])
+  const leftColors = useMemo(() => [SPRAY_LIME, config.color, SPRAY_YELLOW, SPRAY_HIGHLIGHT], [config.color])
 
   return (
     <>
@@ -222,6 +306,55 @@ function WorkshopBuilding({ config }: { config: BuildingConfig }) {
         <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
       </mesh>
       <WindowStrip y={config.height * 0.55} color={config.color} />
+      {/* Front-wall graffiti — see HouseBuilding's own comment for the
+          icon/z-offset/coverage reasoning; teal is a cool base, so orange
+          leads here instead of yellow purely for variety across buildings
+          (both are valid warm contrasts per graffitiTexture.ts). */}
+      <GraffitiDecal
+        kind="icon"
+        variant="bolt"
+        colors={frontColors}
+        seed={62}
+        size={512}
+        position={[0, config.height * 0.5, 1.505]}
+        rotation={[0, 0, 0]}
+        width={2.7}
+        height={config.height * 0.85}
+      />
+      {/* Right, back, and left walls, each their own piece. */}
+      <GraffitiDecal
+        kind="icon"
+        variant="paw"
+        colors={rightColors}
+        seed={162}
+        size={512}
+        position={[1.505, config.height * 0.48, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+        width={2.7}
+        height={config.height * 0.8}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="diamond"
+        colors={backColors}
+        seed={262}
+        size={512}
+        position={[0, config.height * 0.5, -1.505]}
+        rotation={[0, Math.PI, 0]}
+        width={2.7}
+        height={config.height * 0.8}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="cloud"
+        colors={leftColors}
+        seed={462}
+        size={512}
+        position={[-1.505, config.height * 0.48, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        width={2.7}
+        height={config.height * 0.8}
+      />
 
       {/* Dome ring the glass shell sits in, so the transition from box to
           dome doesn't look like the roof is just floating on top */}
@@ -256,6 +389,10 @@ function WorkshopBuilding({ config }: { config: BuildingConfig }) {
 function Pavilion({ config }: { config: BuildingConfig }) {
   const postHeight = config.height
   const postOffset = 0.48
+  const backColors = useMemo(() => [SPRAY_TEAL, config.color, SPRAY_MINT, SPRAY_HIGHLIGHT], [config.color])
+  const leftColors = useMemo(() => [SPRAY_MINT, config.color, SPRAY_TEAL, SPRAY_HIGHLIGHT], [config.color])
+  const rightColors = useMemo(() => [SPRAY_GREEN, config.color, SPRAY_MINT, SPRAY_HIGHLIGHT], [config.color])
+  const frontColors = useMemo(() => [SPRAY_CYAN, config.color, SPRAY_TEAL, SPRAY_HIGHLIGHT], [config.color])
 
   const postPositions: [number, number][] = [
     [postOffset, postOffset],
@@ -266,6 +403,79 @@ function Pavilion({ config }: { config: BuildingConfig }) {
 
   return (
     <>
+      {/* Pavilion is an open stall — no solid wall for graffiti the way the
+          other 4 buildings have, so small backing boards go on the sides
+          opposite/beside the hanging signboard (which otherwise sits
+          directly in front of, and would occlude, anything painted on the
+          front face). Rose is already a warm/bright tone, so teal (its
+          wheel-opposite) leads instead of yellow/orange. */}
+      <mesh position={[0, postHeight * 0.42, -0.55]} castShadow receiveShadow>
+        <boxGeometry args={[0.92, postHeight * 0.8, 0.05]} />
+        <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
+      </mesh>
+      <GraffitiDecal
+        kind="icon"
+        variant="flower"
+        colors={backColors}
+        seed={63}
+        size={512}
+        position={[0, postHeight * 0.42, -0.58]}
+        rotation={[0, Math.PI, 0]}
+        width={0.82}
+        height={postHeight * 0.74}
+      />
+      {/* Second and third, smaller boards on the left/right sides — each a
+          different piece from the back panel above and from each other. */}
+      <mesh position={[-0.55, postHeight * 0.4, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.05, postHeight * 0.72, 0.85]} />
+        <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
+      </mesh>
+      <GraffitiDecal
+        kind="icon"
+        variant="wave"
+        colors={leftColors}
+        seed={163}
+        size={512}
+        position={[-0.58, postHeight * 0.4, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        width={0.75}
+        height={postHeight * 0.66}
+      />
+      <mesh position={[0.55, postHeight * 0.4, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.05, postHeight * 0.72, 0.85]} />
+        <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
+      </mesh>
+      <GraffitiDecal
+        kind="icon"
+        variant="skull"
+        colors={rightColors}
+        seed={363}
+        size={512}
+        position={[0.58, postHeight * 0.4, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+        width={0.75}
+        height={postHeight * 0.66}
+      />
+      {/* Fourth board, mirroring the back one — sits just behind the
+          hanging signboard (which floats further out at z=0.72-0.76), the
+          same "object mounted in front of painted wall" layering the other
+          buildings' doors/window strips already use. */}
+      <mesh position={[0, postHeight * 0.42, 0.55]} castShadow receiveShadow>
+        <boxGeometry args={[0.92, postHeight * 0.8, 0.05]} />
+        <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
+      </mesh>
+      <GraffitiDecal
+        kind="icon"
+        variant="shell"
+        colors={frontColors}
+        seed={563}
+        size={512}
+        position={[0, postHeight * 0.42, 0.58]}
+        rotation={[0, 0, 0]}
+        width={0.82}
+        height={postHeight * 0.74}
+      />
+
       <mesh position={[0, 0.12, 0]} receiveShadow castShadow>
         <boxGeometry args={[1.4, 0.24, 1.4]} />
         <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
@@ -312,6 +522,14 @@ function Tower({ config }: { config: BuildingConfig }) {
   const tier1Height = config.height * 0.52
   const tier2Height = config.height * 0.48
   const beltY = tier1Height
+  const frontColors = useMemo(() => [SPRAY_LIME, config.color, SPRAY_CYAN, SPRAY_HIGHLIGHT], [config.color])
+  const tier1SideColors = useMemo(() => [SPRAY_CYAN, config.color, SPRAY_LIME, SPRAY_HIGHLIGHT], [config.color])
+  const tier1BackColors = useMemo(() => [SPRAY_MINT, config.color, SPRAY_CYAN, SPRAY_HIGHLIGHT], [config.color])
+  const tier1Side2Colors = useMemo(() => [SPRAY_GOLD, config.color, SPRAY_LIME, SPRAY_HIGHLIGHT], [config.color])
+  const upperColors = useMemo(() => [SPRAY_GOLD, config.color, SPRAY_LIME, SPRAY_HIGHLIGHT], [config.color])
+  const tier2BackColors = useMemo(() => [SPRAY_ORANGE, config.color, SPRAY_GOLD, SPRAY_HIGHLIGHT], [config.color])
+  const tier2Side1Colors = useMemo(() => [SPRAY_CYAN, config.color, SPRAY_ORANGE, SPRAY_HIGHLIGHT], [config.color])
+  const tier2Side2Colors = useMemo(() => [SPRAY_LIME, config.color, SPRAY_GOLD, SPRAY_HIGHLIGHT], [config.color])
 
   return (
     <>
@@ -322,6 +540,56 @@ function Tower({ config }: { config: BuildingConfig }) {
       </mesh>
       <WindowStrip y={tier1Height * 0.32} color={config.color} z={1.41} />
       <WindowStrip y={tier1Height * 0.68} color={config.color} z={1.41} />
+      {/* Lower-tier front graffiti — see HouseBuilding's comment for the
+          icon/z-offset reasoning (here matched to this tier's own 1.4
+          face); lime leads against Experience's blue base so the tower
+          doesn't just repeat the Skills yellow-orange pairing a second
+          time. */}
+      <GraffitiDecal
+        kind="icon"
+        variant="crown"
+        colors={frontColors}
+        seed={64}
+        size={512}
+        position={[0, tier1Height * 0.5, 1.405]}
+        rotation={[0, 0, 0]}
+        width={2.5}
+        height={tier1Height * 0.8}
+      />
+      {/* Lower tier's other 3 walls, each their own piece. */}
+      <GraffitiDecal
+        kind="icon"
+        variant="star"
+        colors={tier1SideColors}
+        seed={164}
+        size={512}
+        position={[1.405, tier1Height * 0.48, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+        width={2.5}
+        height={tier1Height * 0.75}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="rocket"
+        colors={tier1BackColors}
+        seed={464}
+        size={512}
+        position={[0, tier1Height * 0.48, -1.405]}
+        rotation={[0, Math.PI, 0]}
+        width={2.5}
+        height={tier1Height * 0.75}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="anchor"
+        colors={tier1Side2Colors}
+        seed={564}
+        size={512}
+        position={[-1.405, tier1Height * 0.48, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        width={2.5}
+        height={tier1Height * 0.75}
+      />
 
       {/* Belt marking the division between the two tiers */}
       <mesh position={[0, beltY, 0]} castShadow>
@@ -341,6 +609,53 @@ function Tower({ config }: { config: BuildingConfig }) {
       </mesh>
       <WindowStrip y={beltY + tier2Height * 0.35} color={config.color} z={1.21} width={1.7} />
       <WindowStrip y={beltY + tier2Height * 0.72} color={config.color} z={1.21} width={1.7} />
+      {/* Upper-tier front graffiti — a third piece, on the narrower tier's
+          own 1.2 face. */}
+      <GraffitiDecal
+        kind="icon"
+        variant="musicNote"
+        colors={upperColors}
+        seed={364}
+        size={512}
+        position={[0, beltY + tier2Height * 0.5, 1.205]}
+        rotation={[0, 0, 0]}
+        width={2.1}
+        height={tier2Height * 0.8}
+      />
+      {/* Upper tier's other 3 walls, each their own piece. */}
+      <GraffitiDecal
+        kind="icon"
+        variant="ghost"
+        colors={tier2BackColors}
+        seed={664}
+        size={512}
+        position={[0, beltY + tier2Height * 0.48, -1.205]}
+        rotation={[0, Math.PI, 0]}
+        width={2.1}
+        height={tier2Height * 0.75}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="planet"
+        colors={tier2Side1Colors}
+        seed={764}
+        size={512}
+        position={[1.205, beltY + tier2Height * 0.48, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+        width={2.1}
+        height={tier2Height * 0.75}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="speechBubble"
+        colors={tier2Side2Colors}
+        seed={864}
+        size={512}
+        position={[-1.205, beltY + tier2Height * 0.48, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        width={2.1}
+        height={tier2Height * 0.75}
+      />
 
       <mesh position={[0, config.height + 0.3, 0]} castShadow>
         <cylinderGeometry args={[0.15, 0.15, 0.6, 6]} />
@@ -368,6 +683,26 @@ function Tower({ config }: { config: BuildingConfig }) {
 function Lighthouse({ config }: { config: BuildingConfig }) {
   const shaftHeight = config.height * 0.82
   const lanternY = shaftHeight + 0.3
+  const frontColors = useMemo(() => [SPRAY_GREEN, config.color, SPRAY_CYAN, SPRAY_HIGHLIGHT], [config.color])
+  const rightColors = useMemo(() => [SPRAY_CYAN, config.color, SPRAY_GREEN, SPRAY_HIGHLIGHT], [config.color])
+  const backColors = useMemo(() => [SPRAY_GOLD, config.color, SPRAY_MINT, SPRAY_HIGHLIGHT], [config.color])
+  const leftColors = useMemo(() => [SPRAY_SKY, config.color, SPRAY_CYAN, SPRAY_HIGHLIGHT], [config.color])
+  // The shaft is a true taper (0.85 top / 1.4 base radius, see the
+  // cylinderGeometry below), so a flat plane decal visibly floated off the
+  // curve — gaps at the edges instead of reading as paint on the surface.
+  // GraffitiDecal's `curve` prop bends the decal into a partial cylinder
+  // instead, matching the shaft's own local radius at the top/bottom of
+  // whatever height band the decal spans (radius(y) interpolates the same
+  // 0.85/1.4 the shaft mesh uses). All 4 pieces here share one band
+  // (y: 0.04-0.44 of shaftHeight) so they use the same radiusTop/Bottom;
+  // `rotation`'s Y becomes the arc's center angle around the shaft's axis
+  // (0 = plaza-facing, matching the flat decals' own theta=0 convention).
+  // 4 evenly-spaced quarter-turns (0/90/180/270°) wrap the whole shaft
+  // instead of leaving one big unpainted gap — each arc is sized to ~75°
+  // wide (see GraffitiDecal's thetaLength math), leaving a small ~15° seam
+  // between pieces rather than overlapping.
+  const bandRadiusBottom = 1.4 - 0.55 * 0.04
+  const bandRadiusTop = 1.4 - 0.55 * 0.44
 
   return (
     <>
@@ -375,6 +710,58 @@ function Lighthouse({ config }: { config: BuildingConfig }) {
         <cylinderGeometry args={[0.85, 1.4, shaftHeight, 10]} />
         <meshStandardMaterial color={config.color} flatShading roughness={0.65} metalness={0.12} />
       </mesh>
+      {/* Placed low, near the base, where the taper is at its widest —
+          keeps the arc's own vertical curvature gentle over this band.
+          Green leads against the lighthouse's red, its strongest available
+          complement. */}
+      <GraffitiDecal
+        kind="icon"
+        variant="fish"
+        colors={frontColors}
+        seed={65}
+        size={512}
+        position={[0, shaftHeight * 0.24, 0]}
+        rotation={[0, 0, 0]}
+        width={1.6}
+        height={shaftHeight * 0.4}
+        curve={{ radiusTop: bandRadiusTop, radiusBottom: bandRadiusBottom }}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="camera"
+        colors={rightColors}
+        seed={165}
+        size={512}
+        position={[0, shaftHeight * 0.24, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+        width={1.6}
+        height={shaftHeight * 0.4}
+        curve={{ radiusTop: bandRadiusTop, radiusBottom: bandRadiusBottom }}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="peace"
+        colors={backColors}
+        seed={365}
+        size={512}
+        position={[0, shaftHeight * 0.24, 0]}
+        rotation={[0, Math.PI, 0]}
+        width={1.6}
+        height={shaftHeight * 0.4}
+        curve={{ radiusTop: bandRadiusTop, radiusBottom: bandRadiusBottom }}
+      />
+      <GraffitiDecal
+        kind="icon"
+        variant="cassette"
+        colors={leftColors}
+        seed={965}
+        size={512}
+        position={[0, shaftHeight * 0.24, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        width={1.6}
+        height={shaftHeight * 0.4}
+        curve={{ radiusTop: bandRadiusTop, radiusBottom: bandRadiusBottom }}
+      />
       {/* Stripe bands, a lighthouse's most recognizable trait */}
       <mesh position={[0, shaftHeight * 0.35, 0]}>
         <cylinderGeometry args={[1.08, 1.14, shaftHeight * 0.16, 10]} />

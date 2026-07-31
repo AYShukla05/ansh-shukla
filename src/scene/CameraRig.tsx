@@ -186,6 +186,23 @@ export function CameraRig() {
       .add(new THREE.Vector3(0, LOOK_HEIGHT, 0))
 
     if (introActive.current) {
+      // Held at the intro's static starting pose (not ticking introElapsed)
+      // until the store's own appReady flag flips — that flag now waits on
+      // every building's graffiti decal finishing its bake, not just the
+      // first WebGL frame (see ReadySignal.tsx/decalLoadTracker.ts). Without
+      // this, the sweep's clock ran the instant this component mounted, the
+      // same moment LoadingScreen appeared — so by the time decals finished
+      // loading and LoadingScreen actually lifted, the sweep had already
+      // played out (fully, on a slow machine) behind it, and the reveal
+      // showed the chase cam already parked in its resting position instead
+      // of the intended cinematic sweep down to it.
+      if (!useGameStore.getState().appReady) {
+        camera.position.copy(INTRO_START_POS)
+        currentLookAt.current.copy(INTRO_START_LOOK)
+        camera.lookAt(currentLookAt.current)
+        return
+      }
+
       // Clamped delta, not rawDelta — the first frame after WebGL/shader
       // init can easily report a huge rawDelta (real browsers stall on
       // this too, not just this sandbox), which would otherwise let a

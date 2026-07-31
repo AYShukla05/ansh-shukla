@@ -7,11 +7,16 @@
     <title>Ansh Shukla — Full-Stack Developer</title>
     <!-- Landing page only (see .landing-page in landing.css) — the in-world
          HUD keeps its own system-font stack, this is scoped so it never
-         touches it. -->
+         touches it. Permanent Marker is the one exception: it's used by
+         graffitiTexture.ts's spray-painted wall tags (a real marker/tag
+         typeface reads as hand-sprayed, not the ruled/printed look a
+         bold system font like Arial Black gave it) — requested here so
+         it's already downloading well before the player ever reaches a
+         wall decal. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=Permanent+Marker&display=swap"
       rel="stylesheet"
     />
   </head>

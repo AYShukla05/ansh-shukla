@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
-import { NightIslandWorld } from '../world/NightIslandWorld'
-import { NightIslandPreview } from '../scene/preview/NightIslandPreview'
+import { NightIslandWorld } from '../worlds/nightIsland/NightIslandWorld'
+import { NightIslandPreview } from '../worlds/nightIsland/preview/NightIslandPreview'
 
 // Every world component gets both callbacks, not just onExitWorld — a world
 // can offer its own in-scene way to jump straight to another world (Night

@@ -10,7 +10,7 @@ const STOP_IDS = SECTION_STOPS.map((stop) => stop.id)
 // a circular orbit doesn't fit a narrow, tall screen, and cramming five tiny
 // orbiting planets into it would trade away exactly the "read the résumé by
 // scrolling" flow the mobile pass is supposed to protect. This is a fixed
-// vertical rail instead: same 5 stops, same planet identity (texture/color
+// vertical rail instead: same stops, same planet identity (texture/color
 // classes borrowed straight from OrbitMap.tsx), but a step-indicator you tap
 // to jump, not a widget you have to dock/undock — there's no hero-row tile
 // to convert out of, so none of OrbitMap's measure-then-transition machinery

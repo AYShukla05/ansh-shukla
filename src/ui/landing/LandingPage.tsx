@@ -5,6 +5,7 @@ import { AboutSection } from './AboutSection'
 import { SkillsSection } from './SkillsSection'
 import { ProjectSection } from './ProjectSection'
 import { ExperienceSection } from './ExperienceSection'
+import { EducationSection } from './EducationSection'
 import { WorldHub } from './WorldHub'
 import { ContactSection } from './ContactSection'
 import { Footer } from './Footer'
@@ -67,6 +68,9 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
             <ExperienceSection />
           </Reveal>
         </div>
+        <Reveal>
+          <EducationSection />
+        </Reveal>
       </div>
       <Reveal>
         <WorldHub onEnterWorld={onEnterWorld} />

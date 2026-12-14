@@ -531,7 +531,7 @@
 
 /* CometTrail (CometTrail.tsx) — OrbitMap's mobile-native replacement below
    COMPACT_LAYOUT_BREAKPOINT (900px, see useViewportBreakpoint.ts), not a
-   shrunk copy of it. A fixed vertical rail with the same 5 stops, tapped
+   shrunk copy of it. A fixed vertical rail with the same stops, tapped
    instead of a circle you'd have to dock/undock. Sits at the viewport's
    right edge, clear of the custom scrollbar (10px, true edge) and clear of
    `.resume-bento`'s content column. `.orbit-node-planet`/`.orbit-node-*`

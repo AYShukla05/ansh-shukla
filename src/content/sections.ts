@@ -1,3 +1,5 @@
+import { projects } from './projects'
+
 export interface ContentLink {
   label: string
   href: string
@@ -77,7 +79,6 @@ export const sections: SectionContent[] = [
       { label: 'Experience', value: '3+ yrs', heroVisible: true },
       { label: 'Mentored', value: '4+', heroVisible: true },
       { label: 'GATE 2025 (CS & DA)', value: 'Qualified', heroVisible: true },
-      { label: 'CGPA', value: '8.81/10' },
       { label: 'Tests Written', value: '179' },
     ],
     links: [
@@ -138,30 +139,7 @@ export const sections: SectionContent[] = [
     description: '',
     tags: [],
     links: [],
-    projects: [
-      {
-        title: 'SmartKart',
-        description: 'A full-stack, multi-role e-commerce platform built on Django and Angular 20.',
-        highlights: [
-          'Multi-role access for Buyer, Seller, and Admin across 6 Django apps and 20+ REST endpoints, with role-aware API responses',
-          'Concurrency-safe checkout using transaction.atomic() and select_for_update(), with price snapshotted at purchase time and 404 (not 403) responses preserving ownership isolation',
-          'Presigned S3 uploads with client-side WebP conversion',
-          'JWT-claim-based RBAC with isolated data access per role',
-          '100% standalone Angular components with OnPush change detection and lazy loading, an auth interceptor queuing concurrent 401s during token refresh, and signal-based cart rollback on error',
-          'LLM-powered description generation with streaming responses',
-          'Semantic search via Voyage embeddings and pgvector HNSW indexing, tuned against a 15-case eval harness',
-          'Agentic seller assistant with 11 read tools and propose-confirm mutations',
-          'Multi-turn buyer assistant composing RAG, tool-calling, and conversation memory',
-          'Verified against 179 tests (138 backend, 41 frontend), covering auth, concurrency, role isolation, tool-calling loops, and multi-turn conversation integrity',
-        ],
-        tags: ['Django', 'Angular 20', 'PostgreSQL', 'JWT / RBAC', 'Voyage Embeddings', 'pgvector', 'Agentic AI'],
-        links: [
-          { label: 'Live Site', href: 'https://smartkart-frontend.pages.dev' },
-          { label: 'Frontend Repo', href: 'https://github.com/AYShukla05/smartkart-frontend' },
-          { label: 'Backend Repo', href: 'https://github.com/AYShukla05/smartkart-backend' },
-        ],
-      },
-    ],
+    projects,
   },
   {
     id: 'experience',
@@ -196,6 +174,25 @@ export const sections: SectionContent[] = [
       },
     ],
     links: [],
+  },
+  {
+    id: 'education',
+    title: 'Education & Achievements',
+    description: '',
+    tags: [],
+    links: [],
+    timeline: [
+      {
+        period: '2018 to 2022',
+        title: 'B.Tech Computer Engineering, CGPIT — Uka Tarsadia University',
+        description: '',
+        highlights: ['CGPA 8.81/10'],
+      },
+    ],
+    stats: [
+      { label: 'CGPA', value: '8.81/10' },
+      { label: 'GATE 2025 (CS & Data Analytics)', value: 'Qualified' },
+    ],
   },
   {
     id: 'contact',

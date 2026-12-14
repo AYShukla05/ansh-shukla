@@ -16,5 +16,6 @@ export const SECTION_STOPS: SectionStop[] = [
   { id: 'skills', label: 'Skills', color: '#3f9fae', texture: 'mottled', ringed: false },
   { id: 'project', label: 'Project', color: '#d9b970', texture: 'banded', ringed: true },
   { id: 'experience', label: 'Experience', color: '#d99450', texture: 'banded-spotted', ringed: false },
+  { id: 'education', label: 'Education', color: '#8a6fd6', texture: 'smooth', ringed: true },
   { id: 'contact', label: 'Contact', color: '#3f5fd6', texture: 'smooth', ringed: false },
 ]

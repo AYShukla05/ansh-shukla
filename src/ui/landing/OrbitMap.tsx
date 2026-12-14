@@ -13,9 +13,9 @@ import { COMPACT_LAYOUT_BREAKPOINT } from '../../hooks/useViewportBreakpoint'
 // the planets in real pixel terms rather than gambling on tighter spacing.
 const EXPANDED_SIZE = 460
 
-// Same 5 stops Night Island's own ProximityManager tracks (about, skills,
-// project, experience, contact) — Worlds isn't here on purpose, it's the
-// payoff you launch into, not a resume stop you read.
+// Same 6 resume sections (about, skills, project, experience, education,
+// contact) — Worlds isn't here on purpose, it's the payoff you launch into,
+// not a resume stop you read.
 //
 // radius/size are both percent-of-stage, chosen together rather than
 // independently: fitting 5 genuinely distinct, minimally-overlapping
@@ -46,7 +46,7 @@ const STOPS = [
     id: 'about',
     label: 'About',
     color: '#c1592e',
-    radius: 16,
+    radius: 14,
     size: 12.5,
     duration: 70,
     texture: 'mottled',
@@ -57,7 +57,7 @@ const STOPS = [
     id: 'skills',
     label: 'Skills',
     color: '#3f9fae',
-    radius: 24,
+    radius: 21,
     size: 13.5,
     duration: 100,
     texture: 'mottled',
@@ -68,7 +68,7 @@ const STOPS = [
     id: 'project',
     label: 'Projects',
     color: '#d9b970',
-    radius: 32,
+    radius: 28,
     size: 15,
     duration: 135,
     texture: 'banded',
@@ -79,11 +79,22 @@ const STOPS = [
     id: 'experience',
     label: 'Experience',
     color: '#d99450',
-    radius: 40,
+    radius: 35,
     size: 18.5,
     duration: 175,
     texture: 'banded-spotted',
     ringed: false,
+    moon: false,
+  },
+  {
+    id: 'education',
+    label: 'Education',
+    color: '#8a6fd6',
+    radius: 41,
+    size: 14,
+    duration: 200,
+    texture: 'smooth',
+    ringed: true,
     moon: false,
   },
   {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { WorldManager } from './world/WorldManager'
+import { WorldManager } from './worlds/WorldManager'
 import { LandingPage } from './ui/landing/LandingPage'
 import { getWorld } from './config/worldRegistry'
 

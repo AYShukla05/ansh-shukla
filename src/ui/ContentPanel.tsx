@@ -4,7 +4,15 @@ import { useGameStore } from '../store/useGameStore'
 import { getSection } from '../content/sections'
 import { SectionBody } from './SectionBody'
 
-export function ContentPanel() {
+// Optional per-world visual theme, applied as an extra `content-panel--x`
+// class — purely additive, the shared component/logic below is otherwise
+// untouched. Added so Choco Island's own dreamy candy-world palette can
+// override the panel's default dark/night look (still used as-is by
+// nightIsland and GaragePortal) without forking this shared component or
+// globally retinting every world's panel — the same "split shared tokens,
+// don't flatten" approach this codebase already uses elsewhere (see
+// index.css's .garage-portal .landing-section override).
+export function ContentPanel({ theme }: { theme?: string } = {}) {
   const openSectionId = useGameStore((s) => s.openSectionId)
   const closePanel = useGameStore((s) => s.closePanel)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -37,7 +45,7 @@ export function ContentPanel() {
       <div ref={backdropRef} className="panel-backdrop" onClick={closePanel} />
       <div
         ref={panelRef}
-        className="content-panel"
+        className={theme ? `content-panel content-panel--${theme}` : 'content-panel'}
         role="dialog"
         aria-modal="true"
         aria-hidden={!openSectionId}

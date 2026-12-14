@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react'
 import { NightIslandWorld } from '../worlds/nightIsland/NightIslandWorld'
 import { NightIslandPreview } from '../worlds/nightIsland/preview/NightIslandPreview'
+import { ChocoIslandWorld } from '../worlds/chocoIsland/ChocoIslandWorld'
+import { ChocoIslandPreview } from '../worlds/chocoIsland/preview/ChocoIslandPreview'
 
 // Every world component gets both callbacks, not just onExitWorld — a world
 // can offer its own in-scene way to jump straight to another world (Night
@@ -32,6 +34,15 @@ export const worldRegistry: WorldEntry[] = [
     featured: true,
     component: NightIslandWorld,
     previewComponent: NightIslandPreview,
+  },
+  {
+    id: 'choco-island',
+    name: 'Bonbon Isle',
+    tagline: 'Step off the train and wander an isle of sweets — a portfolio to explore',
+    accentColor: '#c47a3a',
+    featured: true,
+    component: ChocoIslandWorld,
+    previewComponent: ChocoIslandPreview,
   },
 ]
 

@@ -688,6 +688,167 @@ canvas {
   margin: 0;
 }
 
+/* Choco Island's own content-panel theme (see ContentPanel.tsx's `theme`
+   prop) — direct user feedback on the shared panel's default dark/night
+   look: "it's not looking like it belongs here... not the dreamy fun
+   place." Retints the same structure/technique every rule above already
+   uses (the padding-box/border-box gradient-border card trick, the same
+   hover-lift transitions) rather than inventing a new visual language —
+   only the color values change, reusing this world's own candy palette
+   hex values (materials/candyPalette.ts) so the 2D panel and the 3D world
+   read as the same place. nightIsland/GaragePortal are untouched — this
+   only ever applies under the extra `content-panel--choco` class. */
+.content-panel--choco {
+  background: linear-gradient(165deg, #fff8ec 0%, #fbe9d0 55%, #f7dfc0 100%);
+  border-left: 2px solid rgba(226, 97, 142, 0.55);
+  box-shadow: -24px 0 60px rgba(74, 36, 16, 0.35);
+  color: #5a3018;
+}
+
+.content-panel--choco h2 {
+  color: #e2618e;
+  text-shadow: 0 0 20px rgba(242, 143, 176, 0.45);
+}
+
+.content-panel--choco p {
+  color: #6b4220;
+}
+
+.content-panel--choco .panel-close {
+  border-color: rgba(224, 72, 63, 0.55);
+  background: rgba(224, 72, 63, 0.1);
+  color: #4a2410;
+}
+@media (hover: hover) and (pointer: fine) {
+  .content-panel--choco .panel-close:hover {
+    background: rgba(224, 72, 63, 0.22);
+  }
+}
+.content-panel--choco .panel-close:active {
+  background: rgba(224, 72, 63, 0.22);
+}
+
+.content-panel--choco .project-entry,
+.content-panel--choco .timeline-entry {
+  background:
+    rgba(255, 248, 236, 0.65) padding-box,
+    linear-gradient(
+        135deg,
+        rgba(242, 143, 176, 0.55) 0%,
+        rgba(189, 234, 221, 0.4) 25%,
+        rgba(255, 255, 255, 0.15) 50%,
+        rgba(201, 138, 60, 0.35) 75%,
+        rgba(242, 143, 176, 0.5) 100%
+      )
+      border-box;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5),
+    0 6px 14px rgba(74, 36, 16, 0.18);
+}
+@media (hover: hover) and (pointer: fine) {
+  .content-panel--choco .project-entry:hover,
+  .content-panel--choco .timeline-entry:hover {
+    background:
+      rgba(255, 248, 236, 0.85) padding-box,
+      linear-gradient(
+          135deg,
+          rgba(242, 143, 176, 0.75) 0%,
+          rgba(189, 234, 221, 0.55) 25%,
+          rgba(255, 255, 255, 0.2) 50%,
+          rgba(201, 138, 60, 0.5) 75%,
+          rgba(242, 143, 176, 0.7) 100%
+        )
+        border-box;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.6),
+      0 12px 24px rgba(74, 36, 16, 0.25);
+  }
+}
+.content-panel--choco .project-entry:active,
+.content-panel--choco .timeline-entry:active {
+  background:
+    rgba(255, 248, 236, 0.85) padding-box,
+    linear-gradient(
+        135deg,
+        rgba(242, 143, 176, 0.75) 0%,
+        rgba(189, 234, 221, 0.55) 25%,
+        rgba(255, 255, 255, 0.2) 50%,
+        rgba(201, 138, 60, 0.5) 75%,
+        rgba(242, 143, 176, 0.7) 100%
+      )
+      border-box;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6),
+    0 12px 24px rgba(74, 36, 16, 0.25);
+}
+
+.content-panel--choco .project-title,
+.content-panel--choco .timeline-title {
+  color: #e2618e;
+}
+
+/* A small "Project" eyebrow above each card's title — direct user
+   feedback: "not intuitively understandable that these are the projects."
+   CSS-only (::before content, not a SectionBody.tsx change) so it applies
+   to every entry automatically as projects.ts grows, with zero risk to the
+   shared component's own markup/logic. */
+.content-panel--choco .project-title::before {
+  content: 'Project';
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2fb6a8;
+  margin-bottom: 4px;
+}
+
+.content-panel--choco .highlight-list li {
+  color: #6b4220;
+}
+.content-panel--choco .highlight-list li::before {
+  background: #f28fb0;
+  box-shadow: 0 0 6px rgba(242, 143, 176, 0.6);
+}
+
+.content-panel--choco .tag-chip {
+  border-color: rgba(201, 138, 60, 0.55);
+  background: rgba(201, 138, 60, 0.12);
+  color: #8a5a2e;
+}
+
+.content-panel--choco .tag-group-label {
+  color: #2fb6a8;
+}
+
+.content-panel--choco .link-row a {
+  color: #e2618e;
+}
+@media (hover: hover) and (pointer: fine) {
+  .content-panel--choco .link-row a:hover {
+    border-color: #e2618e;
+  }
+}
+.content-panel--choco .link-row a:active {
+  border-color: #e2618e;
+}
+
+.content-panel--choco .stat-tile {
+  background: rgba(201, 138, 60, 0.1);
+  border-color: rgba(201, 138, 60, 0.35);
+}
+.content-panel--choco .stat-value {
+  color: #e2618e;
+}
+.content-panel--choco .stat-label {
+  color: #8a5a2e;
+}
+
+.content-panel--choco .timeline-period {
+  color: #2fb6a8;
+  background: rgba(47, 182, 168, 0.12);
+}
+
 .plaza-sign {
   display: flex;
   flex-direction: column;
@@ -943,6 +1104,81 @@ canvas {
   color: #eafcff;
 }
 
+/* Choco Island's minimap skin — a hand-drawn candy STORYBOOK map (not a
+   schematic), applied as the extra `minimap--choco` class (mirrors the
+   `.content-panel--choco` approach). Night Island's minimap is untouched. */
+.minimap--choco {
+  background: radial-gradient(120% 82% at 50% 0%, #fff8ec 0%, #fbeed6 55%, #f3e0be 100%);
+  border: 2px solid #f2ddb4;
+  border-radius: 16px;
+  padding: 9px 9px 7px;
+  box-shadow: 0 10px 26px rgba(74, 36, 16, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+.minimap--choco::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(201, 138, 60, 0.5);
+  border-radius: 11px;
+  pointer-events: none;
+}
+.minimap--choco .minimap-car {
+  fill: #4a2410;
+  stroke: #fff6ec;
+  stroke-width: 1.2;
+}
+.minimap--choco .minimap-progress {
+  color: #9a6231;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.minimap--choco .minimap-current {
+  text-shadow: 0 1px 2px rgba(255, 248, 236, 0.9);
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  letter-spacing: 0.04em;
+}
+.minimap--choco .minimap-label {
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: 9px;
+  cursor: default;
+  text-shadow: 0 0 4px rgba(255, 248, 236, 0.95), 0 1px 1px rgba(255, 248, 236, 0.9);
+}
+.minimap--choco .minimap-label-check {
+  color: #3bb59c;
+}
+.choco-map-title {
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  fill: #fff8ec;
+}
+.choco-map-compass-label {
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: 8px;
+  font-weight: 700;
+  fill: #e14a41;
+}
+.choco-map-twinkle {
+  animation: choco-map-twinkle 2.6s ease-in-out infinite;
+  transform-origin: center;
+}
+@keyframes choco-map-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choco-map-twinkle {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
 /* Touch's replacement for the minimap (CompassArrow.tsx) — same corner,
    mutually exclusive with it (only one of the two ever renders, gated on
    isTouchDevice()). A real <button>, not just a display: the tap-to-drive
@@ -1139,4 +1375,40 @@ canvas {
   font-size: 12px;
   letter-spacing: 0.04em;
   color: #9aa3c2;
+}
+
+/* Choco Island's camera-mode buttons — warm candy palette rather than Night
+ * Island's cyberpunk teal, since this world's whole chrome should read as
+ * part of the same dessert-bright world, not a reused dark HUD skin. */
+.choco-camera-controls {
+  position: fixed;
+  /* Lifted clear of .audio-control, which sits fixed at right:20px/
+     bottom:20px in the same corner — at the old bottom:28px the two
+     overlapped (its 44px-tall pill visually collided with "Reset Cam"). */
+  right: 16px;
+  bottom: 84px;
+  z-index: 70;
+  display: flex;
+  gap: 8px;
+}
+
+.choco-camera-controls button {
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 245, 234, 0.7);
+  background: rgba(74, 39, 18, 0.72);
+  color: #fff5ea;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.choco-camera-controls button:hover,
+.choco-camera-controls button:focus-visible {
+  background: rgba(255, 138, 91, 0.85);
+  transform: translateY(-1px);
 }

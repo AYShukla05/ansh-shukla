@@ -1,8 +1,9 @@
 import type { ProjectEntry } from './sections'
 
-// The array Choco Island's Projects landmark (Caramel Archway) loops over
-// to spawn one archway per entry — SmartKart is the only one today, but
-// adding a second project later means appending here, nothing else.
+// The array Choco Island's Project Harbour loops over to moor one candy ship
+// per entry (each at its own numbered berth, name on the hull) — SmartKart is
+// the only one today, but adding a second project later means appending here,
+// nothing else. The harbour also keeps a couple of empty berths visible.
 export const projects: ProjectEntry[] = [
   {
     title: 'SmartKart',

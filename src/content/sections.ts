@@ -8,10 +8,7 @@ export interface ContentLink {
 export interface Stat {
   label: string
   value: string
-  /** Also surfaced in the Hero's compact credibility strip, not just the
-   * fuller stat grid (SectionBody / in-world panel) — only the
-   * highest-signal facts belong right under the name, not every resume
-   * detail. */
+  /** Surfaced in Hero's compact credibility strip */
   heroVisible?: boolean
 }
 
@@ -24,7 +21,6 @@ export interface TimelineEntry {
   period: string
   title: string
   description: string
-  /** Bullet points with the specific, scannable detail, kept separate from `description` so a role reads as a short line plus a real list, not one dense paragraph. */
   highlights?: string[]
 }
 
@@ -42,36 +38,28 @@ export interface SectionContent {
   description: string
   tags: string[]
   links: ContentLink[]
-  /** A few label/value facts, used on About. */
   stats?: Stat[]
-  /** Grouped tags with a label per group, used on Skills instead of the flat `tags` list. */
   tagGroups?: TagGroup[]
-  /** Period/title/description entries, used on Experience instead of a single description. */
   timeline?: TimelineEntry[]
-  /** Bullet points expanding on `description`, same reasoning as TimelineEntry.highlights. */
   highlights?: string[]
-  /** Individual project write-ups, used on the Projects section instead of
-   * treating the section itself as one project — SmartKart is the first
-   * entry, not the section's own identity, so more can be added later
-   * without renaming anything. */
   projects?: ProjectEntry[]
 }
 
-// This is the single source of truth for both the 3D content panels and
-// the accessible fallback page. Do not duplicate this data elsewhere.
+// Single source of truth for landing page and all 3D worlds.
 export const siteMeta = {
   name: 'Ansh Shukla',
-  tagline: 'Full-stack developer: Angular depth, Django backend, LLM-powered features',
+  tagline: 'Full-stack developer: Angular depth, Django/FastAPI backends, and agentic AI systems',
 }
 
 export const sections: SectionContent[] = [
   {
     id: 'about',
     title: 'About',
-    description: 'Full-stack developer with frontend depth, based in Gujarat, India.',
+    description: 'Full-stack developer with frontend depth and production AI engineering, based in Gujarat, India.',
     highlights: [
-      '3+ years shipping production Angular across defense, automotive, healthcare, and e-commerce',
-      'Designed and deployed a live full-stack e-commerce platform with a four-phase AI feature set: semantic search, agentic tool-calling, and multi-turn conversation memory',
+      '3+ years shipping production Angular across defense, automotive, healthcare, and multi-tenant SaaS',
+      'Built and deployed SmartKart (Django + Angular 20) and LoreTrace (async FastAPI + Angular 21) with pgvector RAG, agentic tool-calling, and 380+ automated tests',
+      'Hands-on AI orchestration architecture covering MCP integrations, context engineering, retrieval evals, and n8n workflow automation',
       'Open to relocation',
     ],
     tags: [],
@@ -79,7 +67,7 @@ export const sections: SectionContent[] = [
       { label: 'Experience', value: '3+ yrs', heroVisible: true },
       { label: 'Mentored', value: '4+', heroVisible: true },
       { label: 'GATE 2025 (CS & DA)', value: 'Qualified', heroVisible: true },
-      { label: 'Tests Written', value: '179' },
+      { label: 'Tests Written', value: '380+' },
     ],
     links: [
       { label: 'LinkedIn', href: 'https://linkedin.com/in/ansh-shukla05' },
@@ -90,13 +78,13 @@ export const sections: SectionContent[] = [
     id: 'skills',
     title: 'Skills',
     description:
-      'A frontend-leaning full-stack toolkit, spanning Angular UI architecture and state management through Django REST APIs to LLM-powered features.',
+      'A frontend-leaning full-stack toolkit spanning Angular UI architecture, Django/FastAPI backends, vector search, and multi-agent AI orchestration.',
     tags: [],
     tagGroups: [
       {
         label: 'Frontend',
         tags: [
-          'Angular v8-20',
+          'Angular v8-21',
           'TypeScript',
           'JavaScript',
           'RxJS',
@@ -106,28 +94,40 @@ export const sections: SectionContent[] = [
           'SCSS',
           'Tailwind CSS',
           'Cesium.js',
+          'Three.js',
         ],
       },
       {
         label: 'Backend',
-        tags: ['Python', 'Django', 'Django REST Framework', 'JWT', 'PostgreSQL', 'REST API Design', 'RBAC'],
-      },
-      {
-        label: 'AI',
         tags: [
-          'Voyage Embeddings',
-          'pgvector',
-          'HNSW Indexing',
-          'RAG Pipelines',
-          'LLM API Integration',
-          'Function Calling',
-          'Agentic Tool Loops',
-          'Multi-Turn Conversation Memory',
-          'Streaming',
+          'Python',
+          'Django',
+          'Django REST Framework',
+          'FastAPI',
+          'SQLAlchemy',
+          'Alembic',
+          'PostgreSQL',
+          'JWT & RBAC',
+          'REST API Design',
         ],
       },
       {
-        label: 'Cloud',
+        label: 'AI & Orchestration',
+        tags: [
+          'RAG Pipelines',
+          'Voyage & BGE Embeddings',
+          'pgvector (HNSW)',
+          'LLM APIs (Claude, Groq)',
+          'Multi-Agent Orchestration',
+          'Context Engineering',
+          'Model Context Protocol (MCP)',
+          'Retrieval & Grounding Evals',
+          'n8n Workflow Automation',
+          'Conversational Voice Agents',
+        ],
+      },
+      {
+        label: 'Cloud & Tooling',
         tags: ['AWS S3', 'Cloudflare Pages', 'Render', 'Neon', 'Git/GitHub'],
       },
     ],

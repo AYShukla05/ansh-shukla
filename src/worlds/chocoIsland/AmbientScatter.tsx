@@ -47,21 +47,15 @@ function density(x: number, z: number): number {
   for (const e of EXCLUDE) if (Math.hypot(x - e.x, z - e.z) < e.r) return 0
 
   const pathD = getPathDistance(x, z)
-  // Keep a wide corridor around the trail — deck + kerb + a clear verge —
-  // completely empty. A prop (or its overhanging canopy) landing on the deck
-  // was the "stuff in the middle of the path" complaint.
-  if (pathD < PATH_HALF_WIDTH + 11) return 0
-  const nearPath = 1 - Math.min(1, Math.max(0, (pathD - (PATH_HALF_WIDTH + 11)) / 26))
+  if (pathD < PATH_HALF_WIDTH + 8.5) return 0
+  const nearPath = 1 - Math.min(1, Math.max(0, (pathD - (PATH_HALF_WIDTH + 8.5)) / 26))
   let nearLandmark = 0
   for (const d of districts) {
     const dd = Math.hypot(x - d.position[0], z - d.position[1])
     nearLandmark = Math.max(nearLandmark, 1 - Math.min(1, Math.max(0, (dd - d.triggerRadius - 16) / 42)))
   }
-  // Keeps a fuller carpet further out — the drop-off starts later and bottoms
-  // out higher, so the open N / SW / SE meadows read as planted country, not
-  // bare ground.
   const core = 1 - Math.min(1, Math.max(0, (ed - 0.7) / 0.52))
-  return Math.min(1, 0.54 + 0.42 * nearPath + 0.42 * nearLandmark) * (0.62 + 0.38 * core)
+  return Math.min(1, 0.58 + 0.42 * nearPath + 0.42 * nearLandmark) * (0.65 + 0.35 * core)
 }
 
 type P = {
@@ -75,6 +69,8 @@ type P = {
   phase: number
   /** 0..1 style roll — trees below CONIFER_CUT render as green spruces. */
   form: number
+  canopyW: number
+  canopyH: number
 }
 const CONIFER_CUT = 0.42
 const isConifer = (p: P) => p.form < CONIFER_CUT
@@ -96,23 +92,21 @@ function buildPlacements(count: number): P[] {
     const d = density(x, z)
     if (d <= 0 || rand(i, 3) > d) continue
     const r = rand(i, 4)
-    // Fewer trees, more glossy ground candy (gumball bushes, boulders) — the
-    // reference foreground is full of shiny spheres, not a tree carpet.
     const kind = r < 0.4 ? TREE : r < 0.64 ? BUSH : r < 0.78 ? LOLLI : r < 0.9 ? FLOWER : BOULDER
+    const s = 0.68 + rand(i, 5) ** 1.7 * 0.78
+    const phase = rand(i, 8) * Math.PI * 2
     out.push({
       x,
       z,
       y: getTerrainHeight(x, z),
-      // Skew small with a SHORT tail. The world's "oversized candy" motif is
-      // carried by the landmarks and the hand-placed feature trees; the
-      // scatter field itself stays in a tight character-adjacent band so no
-      // single bush/boulder balloons out of scale with everything around it.
-      s: 0.6 + rand(i, 5) ** 2 * 0.62,
+      s,
       rot: rand(i, 6) * Math.PI * 2,
       kind,
       tint: Math.floor(rand(i, 7) * 4),
-      phase: rand(i, 8) * Math.PI * 2,
+      phase,
       form: rand(i, 9),
+      canopyW: (1.5 + rand(phase, 2) * 1.0) * s,
+      canopyH: (1.4 + rand(phase, 5) * 1.2) * s,
     })
   }
   return out
@@ -178,6 +172,8 @@ function buildRiverStones(): P[] {
             tint: Math.floor(rand(i * 2 + k + side + zi, 46) * STONE_C.length),
             phase: 0,
             form: 1,
+            canopyW: 1,
+            canopyH: 1,
           })
         }
       }
@@ -213,6 +209,8 @@ function buildWaterfallRocks(): P[] {
       tint: Math.floor(rand(i, 65) * STONE_C.length),
       phase: 0,
       form: 1,
+      canopyW: 1,
+      canopyH: 1,
     })
   }
   return out
@@ -248,14 +246,18 @@ function Field({
   receiveShadow?: boolean
 }) {
   const ref = useRef<InstancedMesh>(null)
+  const accRef = useRef(0)
   const onRef = (mesh: InstancedMesh | null) => {
     ref.current = mesh
     if (!mesh || items.length === 0) return
     items.forEach((p, i) => fill(mesh, p, i))
     mesh.instanceMatrix.needsUpdate = true
   }
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     if (!animate || !ref.current || items.length === 0) return
+    accRef.current += Math.min(delta, 0.05)
+    if (accRef.current < 1 / 30) return
+    accRef.current = 0
     const t = clock.elapsedTime
     items.forEach((p, i) => animate(ref.current!, p, i, t))
     ref.current.instanceMatrix.needsUpdate = true
@@ -284,7 +286,7 @@ function fillStatic(mesh: InstancedMesh, p: P, i: number, yOff: number, scl: num
   mesh.setMatrixAt(i, _m)
 }
 
-export function AmbientScatter({ count = 1020 }: { count?: number }) {
+export function AmbientScatter({ count = 1380 }: { count?: number }) {
   const items = useMemo(() => buildPlacements(count), [count])
   const riverStones = useMemo<P[]>(() => [...buildRiverStones(), ...buildWaterfallRocks()], [])
   const byKindTint = useMemo(() => {
@@ -320,24 +322,20 @@ export function AmbientScatter({ count = 1020 }: { count?: number }) {
           roughness={0.72}
           geometry={<icosahedronGeometry args={[1, 3]} />}
           fill={(mesh, p, i) => {
-            const w = (1.5 + rand(p.phase, 2) * 1.0) * p.s
-            const h = (1.4 + rand(p.phase, 5) * 1.2) * p.s
-            _p.set(p.x, p.y + (2.9 + h) * 0.55, p.z)
+            _p.set(p.x, p.y + (2.9 + p.canopyH) * 0.55, p.z)
             _q.setFromAxisAngle(UP, p.rot)
-            _sc.set(w, h, w)
+            _sc.set(p.canopyW, p.canopyH, p.canopyW)
             _m.compose(_p, _q, _sc)
             mesh.setMatrixAt(i, _m)
           }}
           animate={(mesh, p, i, t) => {
-            const w = (1.5 + rand(p.phase, 2) * 1.0) * p.s
-            const h = (1.4 + rand(p.phase, 5) * 1.2) * p.s
             _p.set(
               p.x + Math.sin(t * 1.2 + p.phase) * 0.14,
-              p.y + (2.9 + h) * 0.55,
+              p.y + (2.9 + p.canopyH) * 0.55,
               p.z + Math.cos(t + p.phase) * 0.12,
             )
             _q.setFromAxisAngle(UP, p.rot + Math.sin(t + p.phase) * 0.05)
-            _sc.set(w, h, w)
+            _sc.set(p.canopyW, p.canopyH, p.canopyW)
             _m.compose(_p, _q, _sc)
             mesh.setMatrixAt(i, _m)
           }}

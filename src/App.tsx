@@ -8,7 +8,8 @@ const WORLD_PATH_PREFIX = '/worlds/'
 function worldIdFromPath(pathname: string): string | null {
   if (!pathname.startsWith(WORLD_PATH_PREFIX)) return null
   const id = pathname.slice(WORLD_PATH_PREFIX.length)
-  return getWorld(id) ? id : null
+  const world = getWorld(id)
+  return world && !world.comingSoon ? id : null
 }
 
 // Every world is entered from the Worlds section (WorldHub) and nothing
@@ -63,6 +64,8 @@ function App() {
   }, [])
 
   const enterWorld = (worldId: string) => {
+    const world = getWorld(worldId)
+    if (!world || world.comingSoon) return
     window.history.pushState(null, '', `${WORLD_PATH_PREFIX}${worldId}`)
     setActiveWorldId(worldId)
   }

@@ -10,6 +10,9 @@ export const characterState = {
   position: new Vector3(SPAWN_POINT[0], 0, SPAWN_POINT[1]),
   yaw: SPAWN_YAW,
   speed: 0,
+  /** Vertical hop/bounce-pad velocity and height offset above ground. */
+  velocityY: 0,
+  airHeight: 0,
   /** 0 = walking on solid ground, 1 = fully wading/swimming. Eased by
    *  Character.tsx; read by ChocoSprite.tsx to blend the bounce/swim. */
   swim: 0,
@@ -21,6 +24,8 @@ export function resetCharacterSpawn(): void {
   characterState.position.set(SPAWN_POINT[0], 0, SPAWN_POINT[1])
   characterState.yaw = SPAWN_YAW
   characterState.speed = 0
+  characterState.velocityY = 0
+  characterState.airHeight = 0
   characterState.swim = 0
   characterState.surface = 'ground'
 }

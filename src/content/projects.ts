@@ -1,30 +1,61 @@
 import type { ProjectEntry } from './sections'
 
-// The array Choco Island's Project Harbour loops over to moor one candy ship
-// per entry (each at its own numbered berth, name on the hull) — SmartKart is
-// the only one today, but adding a second project later means appending here,
-// nothing else. The harbour also keeps a couple of empty berths visible.
+// Single source of truth for Projects across the landing page, Night Island,
+// and Choco Island's Project Port (one ship spawns dynamically per entry).
 export const projects: ProjectEntry[] = [
   {
     title: 'SmartKart',
-    description: 'A full-stack, multi-role e-commerce platform built on Django and Angular 20.',
+    description:
+      'A full-stack, multi-role e-commerce platform built on Django and Angular 20 with semantic search, agentic seller workflows, and a multi-turn buyer assistant.',
     highlights: [
-      'Multi-role access for Buyer, Seller, and Admin across 6 Django apps and 20+ REST endpoints, with role-aware API responses',
-      'Concurrency-safe checkout using transaction.atomic() and select_for_update(), with price snapshotted at purchase time and 404 (not 403) responses preserving ownership isolation',
-      'Presigned S3 uploads with client-side WebP conversion',
-      'JWT-claim-based RBAC with isolated data access per role',
-      '100% standalone Angular components with OnPush change detection and lazy loading, an auth interceptor queuing concurrent 401s during token refresh, and signal-based cart rollback on error',
-      'LLM-powered description generation with streaming responses',
-      'Semantic search via Voyage embeddings and pgvector HNSW indexing, tuned against a 15-case eval harness',
-      'Agentic seller assistant with 11 read tools and propose-confirm mutations',
-      'Multi-turn buyer assistant composing RAG, tool-calling, and conversation memory',
-      'Verified against 179 tests (138 backend, 41 frontend), covering auth, concurrency, role isolation, tool-calling loops, and multi-turn conversation integrity',
+      'Multi-role access for Buyer, Seller, and Admin across 6 Django apps and 20+ REST endpoints, with role-aware API responses and JWT RBAC',
+      'Concurrency-safe checkout using transaction.atomic() and select_for_update(), price snapshotting at purchase time, and multi-currency INR display conversion',
+      'Presigned AWS S3 uploads with client-side WebP conversion and 100% standalone OnPush Angular 20 components with signal-based cart rollback',
+      'Semantic search via Voyage embeddings and pgvector HNSW indexing tuned against a 15-case eval harness',
+      'Agentic seller assistant (Claude Haiku 4.5, 11 read tools + propose-confirm mutations) and multi-turn buyer assistant combining RAG, tool calling, and conversation memory',
+      'Verified by 208 automated tests (167 backend, 41 frontend) covering auth, concurrency, role isolation, and tool loops',
     ],
-    tags: ['Django', 'Angular 20', 'PostgreSQL', 'JWT / RBAC', 'Voyage Embeddings', 'pgvector', 'Agentic AI'],
+    tags: [
+      'Django',
+      'Angular 20',
+      'PostgreSQL',
+      'pgvector',
+      'Voyage Embeddings',
+      'Claude Haiku 4.5',
+      'Agentic AI',
+    ],
     links: [
-      { label: 'Live Site', href: 'https://smartkart-frontend.pages.dev' },
+      { label: 'Live Site', href: 'https://smartkart.pages.dev' },
+      { label: 'API Docs', href: 'https://smartkart-backend-p74d.onrender.com/api/docs/' },
       { label: 'Frontend Repo', href: 'https://github.com/AYShukla05/smartkart-frontend' },
       { label: 'Backend Repo', href: 'https://github.com/AYShukla05/smartkart-backend' },
+    ],
+  },
+  {
+    title: 'LoreTrace',
+    description:
+      'An async worldbuilding & story-lore consistency platform powered by FastAPI, PostgreSQL + pgvector, and Angular 21 with grounded RAG Q&A and contradiction detection.',
+    highlights: [
+      'Async FastAPI + SQLAlchemy 2.0 + Alembic backend with background worker queue using PostgreSQL SELECT ... FOR UPDATE SKIP LOCKED',
+      'Hybrid lore indexing and semantic retrieval with BGE-small embeddings and pgvector HNSW similarity search',
+      'Grounded Q&A and automated lore contradiction detection powered by Groq LLM inference with strict source citations',
+      'Modular standalone Angular 21 frontend with universe/timeline workspaces, character & faction graphs, and live ingestion status',
+      '180+ automated backend tests validating ingestion pipelines, queue locking semantics, and retrieval grounding',
+    ],
+    tags: [
+      'FastAPI',
+      'Angular 21',
+      'SQLAlchemy',
+      'Alembic',
+      'PostgreSQL',
+      'pgvector',
+      'BGE Embeddings',
+      'Groq',
+    ],
+    links: [
+      { label: 'Live Site', href: 'https://loretrace.pages.dev' },
+      { label: 'Frontend Repo', href: 'https://github.com/AYShukla05/loretrace-frontend' },
+      { label: 'Backend Repo', href: 'https://github.com/AYShukla05/loretrace-backend' },
     ],
   },
 ]

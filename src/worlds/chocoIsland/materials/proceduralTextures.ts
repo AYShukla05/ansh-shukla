@@ -556,12 +556,13 @@ export function createCookiePathTextures(bakeTint?: string): { map: CanvasTextur
  * "PROJECTS" entrance board — the only baked text in the world. */
 export function createSignTexture(
   text: string,
-  opts: { bg?: string; fg?: string; width?: number; height?: number } = {},
+  opts: { bg?: string; fg?: string; borderColor?: string; subtitle?: string; width?: number; height?: number } = {},
 ): CanvasTexture {
   const w = opts.width ?? 512
   const h = opts.height ?? 176
   const bg = opts.bg ?? '#f3e0be'
   const fg = opts.fg ?? '#5a3018'
+  const borderColor = opts.borderColor ?? fg
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
@@ -569,7 +570,7 @@ export function createSignTexture(
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, w, h)
   // faint grain streaks so it reads as a carved board, not a flat card
-  ctx.strokeStyle = 'rgba(90,48,24,0.14)'
+  ctx.strokeStyle = 'rgba(90,48,24,0.12)'
   ctx.lineWidth = 3
   for (let i = 0; i < 6; i++) {
     const y = ((i + 0.5) / 6) * h
@@ -578,20 +579,31 @@ export function createSignTexture(
     ctx.bezierCurveTo(w * 0.3, y - 8, w * 0.6, y + 8, w, y)
     ctx.stroke()
   }
-  ctx.strokeStyle = fg
+  ctx.strokeStyle = borderColor
   ctx.lineWidth = Math.max(8, h * 0.05)
   ctx.strokeRect(ctx.lineWidth, ctx.lineWidth, w - ctx.lineWidth * 2, h - ctx.lineWidth * 2)
   ctx.fillStyle = fg
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  let fontSize = Math.round(h * 0.5)
+  const hasSubtitle = Boolean(opts.subtitle)
+  let fontSize = Math.round(h * (hasSubtitle ? 0.39 : 0.5))
   const maxTextW = w * 0.82
   do {
     ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`
     if (ctx.measureText(text).width <= maxTextW) break
     fontSize -= 4
   } while (fontSize > 14)
-  ctx.fillText(text, w / 2, h / 2 + h * 0.03)
+  ctx.fillText(text, w / 2, hasSubtitle ? h * 0.41 : h / 2 + h * 0.03)
+  if (opts.subtitle) {
+    ctx.fillStyle = borderColor === fg ? fg : borderColor
+    let subSize = Math.round(h * 0.16)
+    do {
+      ctx.font = `700 ${subSize}px Georgia, "Times New Roman", serif`
+      if (ctx.measureText(opts.subtitle).width <= maxTextW) break
+      subSize -= 2
+    } while (subSize > 11)
+    ctx.fillText(opts.subtitle, w / 2, h * 0.74)
+  }
   const tex = new CanvasTexture(canvas)
   tex.colorSpace = SRGBColorSpace
   tex.anisotropy = 4

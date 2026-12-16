@@ -698,155 +698,355 @@ canvas {
    hex values (materials/candyPalette.ts) so the 2D panel and the 3D world
    read as the same place. nightIsland/GaragePortal are untouched — this
    only ever applies under the extra `content-panel--choco` class. */
+.panel-backdrop--choco {
+  background: rgba(51, 24, 3, 0.42);
+  backdrop-filter: blur(6px);
+}
+
 .content-panel--choco {
-  background: linear-gradient(165deg, #fff8ec 0%, #fbe9d0 55%, #f7dfc0 100%);
-  border-left: 2px solid rgba(226, 97, 142, 0.55);
-  box-shadow: -24px 0 60px rgba(74, 36, 16, 0.35);
-  color: #5a3018;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  height: auto;
+  max-height: min(85vh, 780px);
+  width: min(740px, 92vw);
+  padding: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 2px solid rgba(244, 160, 189, 0.85);
+  background: linear-gradient(170deg, #fffdf8 0%, #fff6e8 60%, #fde8d6 100%);
+  box-shadow:
+    0 28px 70px rgba(74, 36, 16, 0.34),
+    0 0 0 6px rgba(255, 248, 236, 0.55),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9);
+  color: #3f1e0c;
+}
+
+.choco-folio-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(85vh, 780px);
+}
+
+.choco-folio-header {
+  position: relative;
+  padding: 20px 28px 18px;
+  background: linear-gradient(135deg, #fff0f5 0%, #ffe3ec 55%, #fff5e1 100%);
+  border-bottom: 1.5px solid rgba(224, 104, 143, 0.28);
+}
+
+.choco-folio-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-right: 44px;
+}
+
+.choco-folio-landmark {
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b8426d;
+}
+
+.choco-folio-progress {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #218574;
+}
+
+.choco-folio-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .content-panel--choco h2 {
-  color: #e2618e;
-  text-shadow: 0 0 20px rgba(242, 143, 176, 0.45);
-}
-
-.content-panel--choco p {
-  color: #6b4220;
+  margin: 0;
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #4f220d;
+  text-shadow: none;
 }
 
 .content-panel--choco .panel-close {
-  border-color: rgba(224, 72, 63, 0.55);
-  background: rgba(224, 72, 63, 0.1);
-  color: #4a2410;
+  position: static;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid rgba(207, 79, 125, 0.42);
+  background: rgba(255, 255, 255, 0.85);
+  color: #4f220d;
+  font-size: 22px;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
+
 @media (hover: hover) and (pointer: fine) {
   .content-panel--choco .panel-close:hover {
-    background: rgba(224, 72, 63, 0.22);
+    background: #ffffff;
+    border-color: #cf4f7d;
+    transform: scale(1.05);
   }
 }
-.content-panel--choco .panel-close:active {
-  background: rgba(224, 72, 63, 0.22);
+
+.content-panel--choco .panel-close:focus-visible {
+  outline: 2px solid #cf4f7d;
+  outline-offset: 2px;
+}
+
+.choco-folio-body {
+  padding: 24px 30px 26px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.content-panel--choco p {
+  font-size: 15px;
+  line-height: 1.68;
+  color: #5a321a;
+}
+
+.content-panel--choco .stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.content-panel--choco .stat-tile {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(201, 138, 60, 0.26);
+  box-shadow: 0 4px 12px rgba(90, 48, 24, 0.06);
+}
+
+.content-panel--choco .stat-value {
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: 20px;
+  color: #cf4f7d;
+}
+
+.content-panel--choco .stat-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #7c4c29;
+}
+
+.content-panel--choco .project-list,
+.content-panel--choco .timeline {
+  gap: 16px;
+  margin-top: 18px;
 }
 
 .content-panel--choco .project-entry,
 .content-panel--choco .timeline-entry {
-  background:
-    rgba(255, 248, 236, 0.65) padding-box,
-    linear-gradient(
-        135deg,
-        rgba(242, 143, 176, 0.55) 0%,
-        rgba(189, 234, 221, 0.4) 25%,
-        rgba(255, 255, 255, 0.15) 50%,
-        rgba(201, 138, 60, 0.35) 75%,
-        rgba(242, 143, 176, 0.5) 100%
-      )
-      border-box;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.5),
-    0 6px 14px rgba(74, 36, 16, 0.18);
+  border: 1px solid rgba(224, 104, 143, 0.25);
+  border-radius: 16px;
+  padding: 20px 22px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 6px 18px rgba(90, 48, 24, 0.07);
 }
+
 @media (hover: hover) and (pointer: fine) {
   .content-panel--choco .project-entry:hover,
   .content-panel--choco .timeline-entry:hover {
-    background:
-      rgba(255, 248, 236, 0.85) padding-box,
-      linear-gradient(
-          135deg,
-          rgba(242, 143, 176, 0.75) 0%,
-          rgba(189, 234, 221, 0.55) 25%,
-          rgba(255, 255, 255, 0.2) 50%,
-          rgba(201, 138, 60, 0.5) 75%,
-          rgba(242, 143, 176, 0.7) 100%
-        )
-        border-box;
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.6),
-      0 12px 24px rgba(74, 36, 16, 0.25);
+    background: #ffffff;
+    border-color: rgba(224, 104, 143, 0.55);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(90, 48, 24, 0.12);
   }
-}
-.content-panel--choco .project-entry:active,
-.content-panel--choco .timeline-entry:active {
-  background:
-    rgba(255, 248, 236, 0.85) padding-box,
-    linear-gradient(
-        135deg,
-        rgba(242, 143, 176, 0.75) 0%,
-        rgba(189, 234, 221, 0.55) 25%,
-        rgba(255, 255, 255, 0.2) 50%,
-        rgba(201, 138, 60, 0.5) 75%,
-        rgba(242, 143, 176, 0.7) 100%
-      )
-      border-box;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.6),
-    0 12px 24px rgba(74, 36, 16, 0.25);
 }
 
 .content-panel--choco .project-title,
 .content-panel--choco .timeline-title {
-  color: #e2618e;
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: 18px;
+  color: #4f220d;
 }
 
-/* A small "Project" eyebrow above each card's title — direct user
-   feedback: "not intuitively understandable that these are the projects."
-   CSS-only (::before content, not a SectionBody.tsx change) so it applies
-   to every entry automatically as projects.ts grows, with zero risk to the
-   shared component's own markup/logic. */
 .content-panel--choco .project-title::before {
-  content: 'Project';
+  content: 'Featured Project';
   display: block;
+  font-family: system-ui, -apple-system, sans-serif;
   font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #2fb6a8;
+  color: #218574;
   margin-bottom: 4px;
 }
 
-.content-panel--choco .highlight-list li {
-  color: #6b4220;
-}
-.content-panel--choco .highlight-list li::before {
-  background: #f28fb0;
-  box-shadow: 0 0 6px rgba(242, 143, 176, 0.6);
+.content-panel--choco .timeline-period {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #218574;
+  background: rgba(59, 181, 156, 0.13);
+  border-radius: 6px;
+  padding: 3px 9px;
+  margin-bottom: 8px;
 }
 
-.content-panel--choco .tag-chip {
-  border-color: rgba(201, 138, 60, 0.55);
-  background: rgba(201, 138, 60, 0.12);
-  color: #8a5a2e;
+.content-panel--choco .timeline-description {
+  color: #5a321a;
+  font-size: 14px;
+}
+
+.content-panel--choco .highlight-list li {
+  color: #5a321a;
+  font-size: 14px;
+}
+
+.content-panel--choco .highlight-list li::before {
+  background: #e0688f;
+  box-shadow: none;
+}
+
+.content-panel--choco .tag-group-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.content-panel--choco .tag-group {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(201, 138, 60, 0.22);
 }
 
 .content-panel--choco .tag-group-label {
-  color: #2fb6a8;
+  color: #cf4f7d;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+
+.content-panel--choco .tag-row {
+  gap: 6px;
+  margin: 14px 0 6px;
+}
+
+.content-panel--choco .tag-group .tag-row {
+  margin: 0;
+}
+
+.content-panel--choco .tag-chip {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(198, 127, 51, 0.24);
+  background: rgba(251, 241, 222, 0.85);
+  color: #5e3518;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.content-panel--choco .link-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
 }
 
 .content-panel--choco .link-row a {
-  color: #e2618e;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(224, 104, 143, 0.12);
+  border: 1px solid rgba(224, 104, 143, 0.35);
+  color: #a8335f;
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
+
 @media (hover: hover) and (pointer: fine) {
   .content-panel--choco .link-row a:hover {
-    border-color: #e2618e;
+    background: rgba(224, 104, 143, 0.22);
+    border-color: #cf4f7d;
   }
 }
-.content-panel--choco .link-row a:active {
-  border-color: #e2618e;
+
+.content-panel--choco .link-row a:focus-visible {
+  outline: 2px solid #cf4f7d;
+  outline-offset: 2px;
 }
 
-.content-panel--choco .stat-tile {
-  background: rgba(201, 138, 60, 0.1);
-  border-color: rgba(201, 138, 60, 0.35);
-}
-.content-panel--choco .stat-value {
-  color: #e2618e;
-}
-.content-panel--choco .stat-label {
-  color: #8a5a2e;
+.choco-folio-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 26px;
+  background: rgba(255, 244, 228, 0.92);
+  border-top: 1px solid rgba(201, 138, 60, 0.24);
 }
 
-.content-panel--choco .timeline-period {
-  color: #2fb6a8;
-  background: rgba(47, 182, 168, 0.12);
+.choco-folio-nav-btn,
+.choco-folio-done-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.15s ease;
+}
+
+.choco-folio-nav-btn {
+  border: 1px solid rgba(154, 98, 49, 0.3);
+  background: rgba(255, 255, 255, 0.85);
+  color: #5a3018;
+}
+
+.choco-folio-done-btn {
+  border: 1px solid #cf4f7d;
+  background: linear-gradient(135deg, #e0688f, #cf4f7d);
+  color: #fff8ec;
+  box-shadow: 0 4px 12px rgba(207, 79, 125, 0.28);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choco-folio-nav-btn:hover {
+    background: #ffffff;
+    transform: translateY(-1px);
+  }
+  .choco-folio-done-btn:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.choco-folio-nav-btn:focus-visible,
+.choco-folio-done-btn:focus-visible {
+  outline: 2px solid #cf4f7d;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .choco-folio-header {
+    padding: 16px 18px 14px;
+  }
+  .choco-folio-body {
+    padding: 18px 18px 20px;
+  }
+  .choco-folio-footer {
+    padding: 12px 16px;
+    justify-content: center;
+  }
 }
 
 .plaza-sign {
@@ -1389,26 +1589,355 @@ canvas {
   bottom: 84px;
   z-index: 70;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .choco-camera-controls button {
-  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
   min-height: 44px;
   border-radius: 999px;
   border: 1px solid rgba(255, 245, 234, 0.7);
-  background: rgba(74, 39, 18, 0.72);
+  background: rgba(74, 39, 18, 0.76);
   color: #fff5ea;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
   backdrop-filter: blur(4px);
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+
+.choco-camera-controls button kbd {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 248, 236, 0.18);
+  color: #ffe7c2;
+}
+
+.choco-camera-controls button.is-active {
+  background: linear-gradient(135deg, #e0688f, #c97a3a);
+  border-color: #fff8ec;
+  box-shadow: 0 4px 14px rgba(224, 104, 143, 0.45);
 }
 
 .choco-camera-controls button:hover,
 .choco-camera-controls button:focus-visible {
-  background: rgba(255, 138, 91, 0.85);
+  background: rgba(255, 138, 91, 0.88);
   transform: translateY(-1px);
+}
+
+/* Unified Bonbon Isle chrome for Back & Audio controls */
+.world-back-button--choco-island,
+.world-shell--choco-island .audio-control {
+  background: linear-gradient(135deg, rgba(255, 248, 236, 0.94), rgba(247, 223, 192, 0.94));
+  border: 1.5px solid #e0688f;
+  color: #5a3018;
+  box-shadow: 0 6px 18px rgba(74, 36, 16, 0.25);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .world-back-button--choco-island:hover,
+  .world-shell--choco-island .audio-control:hover {
+    border-color: #cf4f7d;
+    background: #fff8ec;
+  }
+}
+
+.world-back-button--choco-island:focus-visible,
+.world-shell--choco-island .audio-control:focus-visible {
+  outline: 2px solid #e0688f;
+  outline-offset: 2px;
+}
+
+.choco-map-stats {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.choco-map-waypoint-bar {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: rgba(255, 248, 236, 0.85);
+  border: 1px solid rgba(224, 104, 143, 0.38);
+  font-size: 11px;
+  font-weight: 700;
+  color: #5a3018;
+}
+
+.choco-map-waypoint-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choco-map-action-btn,
+.choco-map-clear-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.choco-map-action-btn {
+  background: #e0688f;
+  color: #fff8ec;
+}
+
+.choco-map-clear-btn {
+  background: rgba(154, 98, 49, 0.16);
+  color: #5a3018;
+}
+
+.choco-map-tip {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 10.5px;
+  color: #9a6231;
+  opacity: 0.85;
+}
+
+.minimap-label-waypoint {
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+/* Mobile candy compass & collapsible map toggle */
+.choco-mobile-compass {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  right: calc(env(safe-area-inset-right, 0px) + 16px);
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px 7px 12px;
+  min-height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 248, 236, 0.95), rgba(247, 223, 192, 0.95));
+  border: 1.5px solid #e0688f;
+  box-shadow: 0 8px 20px rgba(74, 36, 16, 0.25);
+  color: #5a3018;
+}
+
+.choco-mobile-compass-arrow {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  transition: transform 0.12s linear;
+}
+
+.choco-mobile-compass-arrow svg {
+  width: 100%;
+  height: 100%;
+  fill: #e0688f;
+}
+
+.choco-mobile-compass-label {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.choco-mobile-map-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 10px;
+  background: #e0688f;
+  color: #fff8ec;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.minimap--choco-mobile {
+  top: calc(env(safe-area-inset-top, 0px) + 70px);
+  right: calc(env(safe-area-inset-right, 0px) + 16px);
+  z-index: 80;
+  max-width: calc(100vw - 32px);
+}
+
+.choco-raft-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 156px);
+  transform: translateX(-50%);
+  z-index: 94;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 16px;
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid #e0688f;
+  background: linear-gradient(135deg, rgba(255, 248, 236, 0.96), rgba(247, 223, 192, 0.96));
+  box-shadow: 0 8px 22px rgba(74, 36, 16, 0.28);
+  color: #5a3018;
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.choco-raft-prompt.is-lifted {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 220px);
+}
+
+.choco-raft-prompt.is-riding {
+  border-color: #3bb59c;
+}
+
+.choco-raft-prompt strong {
+  color: #cf4f7d;
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+}
+
+.choco-minimap-svg {
+  width: clamp(195px, 19.5vw, 272px);
+  height: auto;
+  display: block;
+}
+
+.minimap--choco-mobile .choco-minimap-svg {
+  width: min(260px, calc(100vw - 48px));
+  height: auto;
+}
+
+.choco-star-celebration {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 28px);
+  transform: translateX(-50%);
+  z-index: 88;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px 24px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255, 248, 236, 0.96), rgba(255, 216, 234, 0.96));
+  border: 2px solid #e0688f;
+  box-shadow: 0 12px 32px rgba(224, 104, 143, 0.35), 0 4px 16px rgba(74, 36, 16, 0.2);
+  color: #5a3018;
+  text-align: center;
+  pointer-events: none;
+  animation: choco-celebrate-pop 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.choco-star-celebration-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #cf4f7d;
+  letter-spacing: 0.03em;
+}
+
+.choco-star-celebration-body {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #6b4220;
+}
+
+@keyframes choco-celebrate-pop {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-10px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+.choco-map-star-twinkle {
+  animation: choco-star-pulse 1.9s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes choco-star-pulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+.choco-map-star-clue {
+  margin-top: 3px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(244, 196, 81, 0.16);
+  border: 1px solid rgba(226, 168, 49, 0.4);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #8a5514;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Choco Island Arrival Storybook Crest (mirrors Night Island's PlazaSign) */
+.choco-plaza-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+  max-width: min(90vw, 540px);
+  box-sizing: border-box;
+  padding: 12px 24px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(255, 252, 245, 0.94), rgba(255, 232, 241, 0.92));
+  border: 2px solid rgba(224, 104, 143, 0.72);
+  box-shadow:
+    0 14px 34px rgba(74, 36, 16, 0.28),
+    0 0 0 4px rgba(255, 248, 236, 0.45);
+  transition: opacity 0.25s ease;
+}
+
+.choco-plaza-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #cf4f7d;
+}
+
+.choco-plaza-name {
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #4f220d;
+  white-space: nowrap;
+}
+
+.choco-plaza-tagline {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #734620;
+  text-align: center;
+  line-height: 1.4;
 }

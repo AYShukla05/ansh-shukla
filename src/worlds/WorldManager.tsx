@@ -18,11 +18,11 @@ export function WorldManager({ worldId, onExit, onEnterWorld }: WorldManagerProp
   const World = world.component
 
   return (
-    <>
+    <div className={`world-shell world-shell--${worldId}`}>
       <World onExitWorld={onExit} onEnterWorld={onEnterWorld} />
-      <button className="world-back-button" onClick={onExit}>
+      <button className={`world-back-button world-back-button--${worldId}`} onClick={onExit}>
         ← Back to overview
       </button>
-    </>
+    </div>
   )
 }

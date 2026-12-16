@@ -1,40 +1,36 @@
-import { useState } from 'react'
-import { cameraModeState, toggleTopDown, resetCameraMode, type CameraMode } from '../cameraMode'
+import { cameraModeState, toggleTopDown, toggleFirstPerson, resetCameraMode } from '../cameraMode'
+import { useChocoStore } from '../chocoStore'
 
-/** Camera-mode toggle buttons — styled via the already-established
- * `.choco-camera-controls` block in index.css (shared site CSS, untouched
- * by this rebuild). Reads cameraModeState directly on each click rather
- * than subscribing to it (it's a plain module singleton, not React state).
- * Free-look itself isn't a button here — like nightIsland, it's entered by
- * dragging the view directly (see cameraMode.ts's drag-to-orbit); these two
- * buttons just cover the two things a drag can't do: hop to the dedicated
- * top-down view, and snap back to the default chase cam. */
+/** Camera-mode toggle pills for Bonbon Isle (Walk/Chase, First-Person POV,
+ *  Bird's-Eye Aerial, and Reset Cam) with active state & shortcut badges. */
 export function CameraModeControls() {
-  const [, forceRender] = useState(0)
-
-  function refresh() {
-    forceRender((n) => n + 1)
-  }
-
-  const mode: CameraMode = cameraModeState.mode
+  const mode = useChocoStore((s) => s.cameraMode)
 
   return (
-    <div className="choco-camera-controls">
+    <div className="choco-camera-controls" role="group" aria-label="Camera views">
       <button
-        onClick={() => {
-          toggleTopDown()
-          refresh()
-        }}
+        type="button"
+        className={mode === 'firstperson' ? 'is-active' : undefined}
+        onClick={toggleFirstPerson}
+        title="Toggle First-Person POV (V)"
       >
-        {mode === 'topdown' ? 'Walk View' : "Bird's Eye"}
+        {mode === 'firstperson' ? 'Exit POV' : 'First Person'} <kbd>V</kbd>
       </button>
       <button
-        onClick={() => {
-          resetCameraMode()
-          refresh()
-        }}
+        type="button"
+        className={mode === 'topdown' ? 'is-active' : undefined}
+        onClick={toggleTopDown}
+        title="Toggle Bird's-Eye View (T)"
       >
-        Reset Cam
+        {mode === 'topdown' ? 'Walk View' : "Bird's Eye"} <kbd>T</kbd>
+      </button>
+      <button
+        type="button"
+        className={cameraModeState.mode === 'chase' ? 'is-active' : undefined}
+        onClick={resetCameraMode}
+        title="Reset to Follow Cam (R)"
+      >
+        Reset <kbd>R</kbd>
       </button>
     </div>
   )

@@ -29,6 +29,10 @@ import { ProjectHarbour } from './ProjectHarbour'
 import { Windmill } from './Windmill'
 import { Character } from './Character'
 import { CameraRig } from './CameraRig'
+import { SugarRushProps } from './SugarRushProps'
+import { WaferRaft } from './WaferRaft'
+import { CandyCritters } from './CandyCritters'
+import { RainbowArch } from './RainbowArch'
 import { ProximityManager, type ProximityStop } from '../../ui/shared/ProximityManager'
 import { ReadySignal } from './ReadySignal'
 import { districts } from './districtLayout'
@@ -57,6 +61,7 @@ export function Experience() {
       <fog attach="fog" args={[candy.fogSky, 440, 1750]} />
       <Sky />
       <IslandClouds />
+      <RainbowArch />
       <Balloons />
       <Lighting />
 
@@ -97,6 +102,9 @@ export function Experience() {
       <AmbientScatter />
       <AmbientDecor />
       <Bonbons />
+      <CandyCritters />
+      <WaferRaft />
+      <SugarRushProps />
       <Character />
       <CameraRig />
       <ProximityManager stops={proximityStops} getPosition={() => characterState.position} />

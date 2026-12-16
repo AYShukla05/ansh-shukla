@@ -1,7 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { ExtrudeGeometry, Shape, type Group } from 'three'
 import { getDistrict } from './districtLayout'
 import { getTerrainHeight } from './terrainHeight'
 import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
+import { CandyEntranceSign } from './CandyEntranceSign'
+import { createSwirlTexture } from './materials/proceduralTextures'
 import {
   candy,
   cookieMaterialProps,
@@ -57,6 +61,17 @@ function Cottage({
 }) {
   const eave = useMemo<[number, number][]>(() => rectPerimeterPoints(w + 0.6, d + 0.6, 0.7), [w, d])
   const ridgeH = h + Math.min(w, d) * 0.55
+  const gableGeo = useMemo(() => {
+    const s = new Shape()
+    s.moveTo(-w / 2, 0)
+    s.lineTo(w / 2, 0)
+    s.lineTo(0, ridgeH - h)
+    s.closePath()
+    const g = new ExtrudeGeometry(s, { depth: d, bevelEnabled: false })
+    g.translate(0, 0, -d / 2)
+    g.computeVertexNormals()
+    return g
+  }, [w, d, h, ridgeH])
   return (
     <group position={position} rotation={[0, rotation, 0]}>
       {/* dough body */}
@@ -64,13 +79,10 @@ function Cottage({
         <boxGeometry args={[w, h, d]} />
         <meshStandardMaterial {...cookieMaterialProps(body)} />
       </mesh>
-      {/* gable end fills — raise the end walls to meet the ridge */}
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[0, h + (ridgeH - h) / 2 - 0.3, (s * d) / 2 - s * 0.25]} castShadow>
-          <boxGeometry args={[w * 0.5, ridgeH - h, 0.5]} />
-          <meshStandardMaterial {...cookieMaterialProps(body)} />
-        </mesh>
-      ))}
+      {/* true triangular gable prism closing roof eaves seamlessly */}
+      <mesh geometry={gableGeo} position={[0, h, 0]} castShadow receiveShadow>
+        <meshStandardMaterial {...cookieMaterialProps(body)} />
+      </mesh>
       {/* two roof slabs meeting at a ridge */}
       {[-1, 1].map((s) => (
         <mesh
@@ -129,30 +141,56 @@ function Cottage({
 
 // --- the central bakery: gingerbread hall + domed brick oven + chimney -------
 function Bakery() {
+  const lollyRef = useRef<Group>(null)
+  const swirlTex = useMemo(() => createSwirlTexture(candy.strawberryRich), [])
   const w = 11
   const d = 8.5
   const h = 6.5
   const ridgeH = h + 4.2
   const eave = useMemo<[number, number][]>(() => rectPerimeterPoints(w + 0.8, d + 0.8, 0.7), [])
+  const bakeryGableGeo = useMemo(() => {
+    const s = new Shape()
+    s.moveTo(-w / 2, 0)
+    s.lineTo(w / 2, 0)
+    s.lineTo(0, ridgeH - h)
+    s.closePath()
+    const g = new ExtrudeGeometry(s, { depth: d, bevelEnabled: false })
+    g.translate(0, 0, -d / 2)
+    g.computeVertexNormals()
+    return g
+  }, [w, d, h, ridgeH])
+
+  useFrame((_, delta) => {
+    if (lollyRef.current) lollyRef.current.rotation.y += delta * 0.9
+  })
+
   return (
     <group position={[0, 0.8, -4]}>
-      {/* dough hall */}
+      {/* dough hall + chocolate half-timbered corner framing */}
       <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[w, h, d]} />
         <meshStandardMaterial {...cookieMaterialProps(candy.gingerbread)} />
       </mesh>
+      {[
+        [-w / 2 - 0.04, -d / 2 - 0.04],
+        [w / 2 + 0.04, -d / 2 - 0.04],
+        [-w / 2 - 0.04, d / 2 + 0.04],
+        [w / 2 + 0.04, d / 2 + 0.04],
+      ].map(([tx, tz], i) => (
+        <mesh key={i} position={[tx, h / 2, tz]} castShadow>
+          <boxGeometry args={[0.62, h + 0.1, 0.62]} />
+          <meshStandardMaterial {...icingMaterialProps(candy.chocolateMilk)} />
+        </mesh>
+      ))}
       {/* waffle-lattice band round the middle */}
       <mesh position={[0, h * 0.5, 0]} castShadow>
         <boxGeometry args={[w + 0.3, 1.4, d + 0.3]} />
         <meshStandardMaterial {...waffleMaterialProps(candy.graham)} />
       </mesh>
-      {/* gable fills + twin roof slabs */}
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[0, h + (ridgeH - h) / 2 - 0.3, (s * d) / 2 - s * 0.25]} castShadow>
-          <boxGeometry args={[w * 0.5, ridgeH - h, 0.5]} />
-          <meshStandardMaterial {...cookieMaterialProps(candy.gingerbread)} />
-        </mesh>
-      ))}
+      {/* true triangular gable prism + twin roof slabs */}
+      <mesh geometry={bakeryGableGeo} position={[0, h, 0]} castShadow receiveShadow>
+        <meshStandardMaterial {...cookieMaterialProps(candy.gingerbread)} />
+      </mesh>
       {[-1, 1].map((s) => (
         <mesh key={s} position={[(s * w) / 4, (h + ridgeH) / 2, 0]} rotation={[0, 0, s * -Math.atan2(ridgeH - h, w / 2)]} castShadow receiveShadow>
           <boxGeometry args={[Math.hypot(w / 2, ridgeH - h) + 0.8, 0.55, d + 1.8]} />
@@ -175,8 +213,32 @@ function Bakery() {
       </mesh>
       <ScallopEdge length={w - 1.4} count={12} radius={0.42} position={[0, 4.4, d / 2 + 3]} />
       {[-4, 4].map((x) => (
-        <CandyStripePost key={x} height={4.6} radius={0.16} position={[x, 0, d / 2 + 2.9]} />
+        <group key={x}>
+          <CandyStripePost height={4.6} radius={0.16} position={[x, 0, d / 2 + 2.9]} />
+          <mesh position={[x, 4.15, d / 2 + 3.15]}>
+            <sphereGeometry args={[0.36, 12, 10]} />
+            <meshStandardMaterial color={candy.candyYellow} emissive={candy.candyYellow} emissiveIntensity={1.35} roughness={0.25} />
+          </mesh>
+        </group>
       ))}
+      {/* pastel frosted stepping pads leading onto the green */}
+      {[candy.strawberry, candy.mint, candy.vanillaDeep].map((tint, i) => (
+        <mesh key={i} position={[i % 2 === 0 ? 0.5 : -0.4, 0.04, d / 2 + 4.5 + i * 1.9]} receiveShadow>
+          <cylinderGeometry args={[1.05, 1.15, 0.12, 14]} />
+          <meshStandardMaterial {...icingMaterialProps(tint)} />
+        </mesh>
+      ))}
+      {/* spinning peppermint swirl lollipop sign mounted above the bakery gable */}
+      <group ref={lollyRef} position={[0, 7.4, d / 2 + 1.1]}>
+        <mesh position={[0, -0.9, 0]} castShadow>
+          <cylinderGeometry args={[0.1, 0.1, 1.8, 8]} />
+          <meshStandardMaterial {...icingMaterialProps(candy.cream)} />
+        </mesh>
+        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[1.1, 1.1, 0.35, 22]} />
+          <meshStandardMaterial map={swirlTex} roughness={0.28} />
+        </mesh>
+      </group>
       {/* hanging cupcake sign on a bracket */}
       <mesh position={[w / 2 + 0.1, 5, d / 2 - 1]} rotation={[0, 0, -Math.PI / 2]} castShadow>
         <cylinderGeometry args={[0.1, 0.1, 2.4, 6]} />
@@ -340,6 +402,8 @@ export function GingerbreadVillage() {
           <Cherry radius={0.4} position={[0, 6.8, 0]} />
         </group>
       ))}
+
+      <CandyEntranceSign label="ABOUT · VILLAGE" position={[4.8, 0.7, 15.6]} rotationY={0.4} postColor={candy.strawberryDeep} />
     </group>
   )
 }

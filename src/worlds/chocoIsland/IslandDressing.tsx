@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { ExtrudeGeometry, Shape } from 'three'
 import { getTerrainHeight } from './terrainHeight'
 import { dressingAnchors } from './districtLayout'
 import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
@@ -12,7 +13,8 @@ import {
   waffleMaterialProps,
   candyStripeMaterialProps,
 } from './materials/candyPalette'
-import { CandyStripePost, SwirlCone, Cherry, BlobCluster } from './materials/detailKit'
+import { CandyStripePost, SwirlCone, Cherry, BlobCluster, IcingDripTrim } from './materials/detailKit'
+import { circleRimPoints } from './materials/trimPoints'
 
 // Non-interactive filler that populates the coast and the open meadow so the
 // island reads as a lived-in place: a cottage cluster by the Village, a
@@ -29,22 +31,46 @@ function anchor(id: string) {
 
 // --- cottage cluster -----------------------------------------------------
 function Hut({ position, rot, roof }: { position: [number, number, number]; rot: number; roof: string }) {
+  const gableGeo = useMemo(() => {
+    const s = new Shape()
+    s.moveTo(-3.1, 0)
+    s.lineTo(3.1, 0)
+    s.lineTo(0, 2.8)
+    s.closePath()
+    const g = new ExtrudeGeometry(s, { depth: 5.2, bevelEnabled: false })
+    g.translate(0, 0, -2.6)
+    g.computeVertexNormals()
+    return g
+  }, [])
   return (
     <group position={position} rotation={[0, rot, 0]}>
       <mesh position={[0, 2.4, 0]} castShadow receiveShadow>
         <boxGeometry args={[6, 4.8, 5]} />
         <meshStandardMaterial {...cookieMaterialProps(candy.gingerbread)} />
       </mesh>
-      <mesh position={[0, 5.6, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-        <coneGeometry args={[5, 3.2, 4]} />
-        <meshStandardMaterial {...frostyMaterialProps(roof)} />
+      <mesh geometry={gableGeo} position={[0, 4.8, 0]} castShadow receiveShadow>
+        <meshStandardMaterial {...cookieMaterialProps(candy.gingerbread)} />
       </mesh>
-      <mesh position={[0, 2.1, 2.55]}>
-        <boxGeometry args={[1.5, 1.8, 0.2]} />
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 1.65, 6.2, 0]} rotation={[0, 0, s * -0.74]} castShadow>
+          <boxGeometry args={[4.4, 0.44, 5.8]} />
+          <meshStandardMaterial {...frostyMaterialProps(roof)} />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.4, 2.55]} castShadow>
+        <boxGeometry args={[1.3, 2.5, 0.24]} />
+        <meshStandardMaterial {...cookieMaterialProps(candy.chocolate)} />
+      </mesh>
+      <mesh position={[-1.7, 2.6, 2.55]}>
+        <boxGeometry args={[1.2, 1.4, 0.2]} />
         <meshStandardMaterial color={candy.candyYellow} emissive={candy.candyYellow} emissiveIntensity={1} roughness={0.4} />
       </mesh>
-      <mesh position={[1.8, 6.6, 0]} castShadow>
-        <boxGeometry args={[1, 2, 1]} />
+      <mesh position={[1.7, 2.6, 2.55]}>
+        <boxGeometry args={[1.2, 1.4, 0.2]} />
+        <meshStandardMaterial color={candy.candyYellow} emissive={candy.candyYellow} emissiveIntensity={1} roughness={0.4} />
+      </mesh>
+      <mesh position={[1.8, 6.6, -1]} castShadow>
+        <boxGeometry args={[0.95, 2, 0.95]} />
         <meshStandardMaterial {...icingMaterialProps(candy.cream)} />
       </mesh>
     </group>
@@ -74,10 +100,20 @@ function Gazebo() {
         <cylinderGeometry args={[5.2, 5.6, 0.9, 6]} />
         <meshStandardMaterial {...cookieMaterialProps(candy.graham)} />
       </mesh>
+      {/* circular inner wafer bench & warm hanging sugar lantern */}
+      <mesh position={[0, 1.15, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[2.8, 0.35, 8, 20]} />
+        <meshStandardMaterial {...icingMaterialProps(candy.strawberry)} />
+      </mesh>
+      <mesh position={[0, 4.4, 0]}>
+        <sphereGeometry args={[0.55, 14, 12]} />
+        <meshStandardMaterial color={candy.candyYellow} emissive={candy.candyYellow} emissiveIntensity={1.35} roughness={0.25} />
+      </mesh>
       {Array.from({ length: 6 }, (_, i) => {
         const a = (i / 6) * Math.PI * 2
         return <CandyStripePost key={i} height={4.5} position={[Math.cos(a) * 4.4, 0.8, Math.sin(a) * 4.4]} />
       })}
+      <IcingDripTrim points={circleRimPoints(5.6, 18)} y={5.1} beadRadius={0.28} droop={0.42} />
       <SwirlCone baseRadius={6} height={4} turns={2.2} rings={12} color={candy.cream} position={[0, 5.2, 0]} />
       <Cherry radius={0.9} position={[0, 10, 0]} />
     </group>
@@ -120,21 +156,34 @@ function WishingWell() {
 function PicnicSpot() {
   const { x, y, z } = anchor('picnic')
   return (
-    <group position={[x, y, z]}>
-      <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0.4]} receiveShadow>
-        <planeGeometry args={[7, 7]} />
-        <meshStandardMaterial {...candyStripeMaterialProps(candy.cream, candy.candyRed, 7)} side={2} />
+    <group position={[x, y, z]} rotation={[0, 0.4, 0]}>
+      {/* thick raised graham plinth + striped gingham blanket pad so sloping hills never clip it */}
+      <mesh position={[0, 0.15, 0]} receiveShadow castShadow>
+        <boxGeometry args={[7.4, 0.45, 7.4]} />
+        <meshStandardMaterial {...cookieMaterialProps(candy.graham)} />
       </mesh>
-      <mesh position={[1.4, 0.7, 1]} castShadow>
-        <boxGeometry args={[2, 1.2, 1.4]} />
-        <meshStandardMaterial {...waffleMaterialProps(candy.graham)} />
+      <mesh position={[0, 0.42, 0]} receiveShadow castShadow>
+        <boxGeometry args={[7, 0.18, 7]} />
+        <meshStandardMaterial {...candyStripeMaterialProps(candy.cream, candy.candyRed, 7)} />
       </mesh>
+      {/* picnic basket with cream handle */}
+      <group position={[1.4, 0.95, 1]}>
+        <mesh castShadow>
+          <boxGeometry args={[2, 1.1, 1.4]} />
+          <meshStandardMaterial {...waffleMaterialProps(candy.grahamDeep)} />
+        </mesh>
+        <mesh position={[0, 0.65, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <torusGeometry args={[0.7, 0.08, 8, 16, Math.PI]} />
+          <meshStandardMaterial {...icingMaterialProps(candy.cream)} />
+        </mesh>
+      </group>
+      {/* plush candy cushions + stacked macarons */}
       {[
-        [-1.8, 0.35, -1.4],
-        [-0.4, 0.3, 1.7],
-        [1.9, 0.3, -1.6],
+        [-1.8, 0.68, -1.4],
+        [-0.4, 0.65, 1.7],
+        [1.9, 0.65, -1.6],
       ].map(([px, py, pz], i) => (
-        <mesh key={i} position={[px, py, pz]} castShadow>
+        <mesh key={i} position={[px, py, pz]} scale={[1.15, 0.62, 1.15]} castShadow>
           <sphereGeometry args={[0.55, 12, 10]} />
           <meshStandardMaterial {...candyShellMaterialProps([candy.candyYellow, candy.mintDeep, candy.candyPurple][i])} />
         </mesh>

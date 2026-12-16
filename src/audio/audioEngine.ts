@@ -165,3 +165,12 @@ export function setVolume(next: number) {
 export function getVolume() {
   return volume
 }
+
+/** Exposes the shared AudioContext and master GainNode so individual worlds
+ *  can synthesize world-specific ambient/SFX tones under the same mute and
+ *  volume control. Returns null until the first user gesture calls initAudio(). */
+export function getAudioOutput(): { ctx: AudioContext; out: GainNode } | null {
+  if (!audioCtx || !masterGain) return null
+  return { ctx: audioCtx, out: masterGain }
+}
+

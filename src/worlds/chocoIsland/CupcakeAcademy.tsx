@@ -1,8 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import type { Group } from 'three'
 import { getDistrict } from './districtLayout'
 import { getTerrainHeight } from './terrainHeight'
 import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
-import { candy, frostyMaterialProps, icingMaterialProps, caramelMaterialProps } from './materials/candyPalette'
+import { CandyEntranceSign } from './CandyEntranceSign'
+import { candy, frostyMaterialProps, icingMaterialProps, caramelMaterialProps, candyShellMaterialProps } from './materials/candyPalette'
 import { ArchWindow, Cherry, GumdropRow, IcingDripTrim, SwirlCone, Sprinkles, CandyStripePost } from './materials/detailKit'
 import { circleRimPoints } from './materials/trimPoints'
 
@@ -20,10 +23,18 @@ const WRAP_H = 15
 const FLUTES = 30
 
 export function CupcakeAcademy() {
+  const starCrownRef = useRef<Group>(null)
+
   useEffect(() => {
     const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS)
     return () => unregisterStructureCollider(id)
   }, [])
+
+  useFrame(({ clock }) => {
+    if (starCrownRef.current) {
+      starCrownRef.current.rotation.y = clock.elapsedTime * 0.55
+    }
+  })
 
   const domeDrape = (x: number, z: number) => {
     const r = Math.hypot(x, z)
@@ -45,9 +56,15 @@ export function CupcakeAcademy() {
       </mesh>
       <IcingDripTrim points={circleRimPoints(WRAP_R + 2.6, 34)} y={0.7} beadRadius={0.6} droop={1.1} color={candy.cream} />
       <GumdropRow points={circleRimPoints(WRAP_R + 1.5, 20)} y={0.9} radius={0.42} />
-      {/* candy-cane bollards flanking the entrance */}
+      {/* candy-cane bollards with warm glowing scholar lanterns */}
       {[-3.4, 3.4].map((x) => (
-        <CandyStripePost key={x} height={3.4} radius={0.22} position={[x, 0, WRAP_R * 0.86 + 2.4]} ball ballColor={candy.candyYellow} />
+        <group key={x} position={[x, 0, WRAP_R * 0.86 + 2.4]}>
+          <CandyStripePost height={3.4} radius={0.22} position={[0, 0, 0]} />
+          <mesh position={[0, 3.65, 0]}>
+            <sphereGeometry args={[0.42, 12, 10]} />
+            <meshStandardMaterial color={candy.candyYellow} emissive={candy.candyYellow} emissiveIntensity={1.25} roughness={0.25} />
+          </mesh>
+        </group>
       ))}
       {[0, 1].map((i) => (
         <mesh key={i} position={[0, 0.4 - i * 0.35, WRAP_R * 0.86 + 1.2 - i * 1.4]} receiveShadow castShadow>
@@ -95,6 +112,25 @@ export function CupcakeAcademy() {
         <boxGeometry args={[2.8, 6.6, 0.5]} />
         <meshStandardMaterial {...caramelMaterialProps(candy.chocolate)} />
       </mesh>
+      {/* open candy storybook crest over the academy arch */}
+      <group position={[0, 9.25, WRAP_R * 0.86 + 0.65]}>
+        <mesh position={[-1.05, 0.12, 0]} rotation={[0.15, 0, 0.24]} castShadow>
+          <boxGeometry args={[2.1, 1.4, 0.22]} />
+          <meshStandardMaterial {...icingMaterialProps(candy.cream)} />
+        </mesh>
+        <mesh position={[1.05, 0.12, 0]} rotation={[0.15, 0, -0.24]} castShadow>
+          <boxGeometry args={[2.1, 1.4, 0.22]} />
+          <meshStandardMaterial {...icingMaterialProps(candy.cream)} />
+        </mesh>
+        <mesh position={[0, -0.05, -0.05]} castShadow>
+          <cylinderGeometry args={[0.18, 0.18, 1.45, 10]} />
+          <meshStandardMaterial {...candyShellMaterialProps(candy.gold)} />
+        </mesh>
+        <mesh position={[0.35, -0.78, 0.14]} rotation={[0, 0, 0.12]} castShadow>
+          <boxGeometry args={[0.24, 0.85, 0.08]} />
+          <meshStandardMaterial {...candyShellMaterialProps(candy.strawberryDeep)} />
+        </mesh>
+      </group>
 
       {/* frosting: overspilling icing lip + a big swirl dome + sprinkles + cherry */}
       <IcingDripTrim points={circleRimPoints(WRAP_R * 1.04, 40)} y={WRAP_H + 0.2} beadRadius={0.9} droop={2.4} color={candy.cream} />
@@ -106,6 +142,20 @@ export function CupcakeAcademy() {
       <Sprinkles count={260} area={WRAP_R * 0.95} y={WRAP_H + 2} seed={4} drape={domeDrape} length={0.6} thickness={0.12} />
       <GumdropRow points={circleRimPoints(WRAP_R * 0.78, 14)} y={WRAP_H + 3.6} radius={0.44} />
       <Cherry radius={1.6} position={[0, WRAP_H + 1.5 + WRAP_R * 1.7 + 1, 0]} />
+      {/* gently orbiting golden academy star crown */}
+      <group ref={starCrownRef} position={[0, WRAP_H + 1.5 + WRAP_R * 1.7 + 1.4, 0]}>
+        {Array.from({ length: 5 }, (_, i) => {
+          const a = (i / 5) * Math.PI * 2
+          return (
+            <mesh key={i} position={[Math.cos(a) * 3.1, Math.sin(i * 1.3) * 0.35, Math.sin(a) * 3.1]}>
+              <octahedronGeometry args={[0.42, 0]} />
+              <meshStandardMaterial {...candyShellMaterialProps(candy.goldBright)} emissive={candy.gold} emissiveIntensity={0.45} />
+            </mesh>
+          )
+        })}
+      </group>
+
+      <CandyEntranceSign label="EDUCATION · ACADEMY" position={[6.5, 0.35, 13.5]} rotationY={-0.3} postColor={candy.candyPurple} />
     </group>
   )
 }

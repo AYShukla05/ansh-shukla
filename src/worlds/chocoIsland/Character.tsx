@@ -8,19 +8,22 @@ import { getTerrainHeight } from './terrainHeight'
 import { getRiverChannelInfo } from './riverPath'
 import { getBridgeHeightAt } from './bridgeLayout'
 import { characterState, type CharacterSurface } from './characterState'
+import { cameraModeState } from './cameraMode'
 import { useGameStore } from '../../store/useGameStore'
+import { useChocoStore } from './chocoStore'
+import { raftState } from './raftState'
+import { BOUNCE_PADS, SUGAR_STARS, triggerBouncePad } from './sugarPropsLayout'
+import { playAllStarsFanfare, playBounceSound, playChocoStepSound, playStarCollectSound } from './chocoAudio'
 import { ChocoSprite } from './characters/ChocoSprite'
 
 const MAX_SPEED = 30
+const BOOSTED_MAX_SPEED = 36
 const ACCEL = 80
 const FRICTION = 66
 const TURN_RATE = 2.9
-/** How far the feet-origin dips below the water surface while wading — a
- * small dip only; the ChocoSprite floats its own body the rest of the way so
- * crossing the waterline reads as a smooth wade, not a plunge. */
+const GRAVITY = 48
+const BOUNCE_IMPULSE = 24
 const WADE_DIP = 0.15
-/** Terrain this far below zero — well past the beach ramp — means the
- * avatar has walked off the island into open sea, so it swims. */
 const OCEAN_FLOOR_Y = -0.35
 const OCEAN_SURFACE_Y = -0.5
 
@@ -28,22 +31,14 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
-/** Hand-rolled kinematic walking controller — no physics engine, matching
- * the rest of this codebase's own convention (`nightIsland`'s car
- * controller is built the same way). Grounds every frame via
- * terrainHeight.ts's own getTerrainHeight, the same pure function
- * GroundMesh uses to build its geometry, so the character can never
- * visually desync from the ground it's standing on. Publishes speed / swim
- * amount / surface to `characterState`; ChocoSprite reads those to drive
- * its walk and swim animation. */
+/** Hand-rolled kinematic walking & bounce controller where forward always moves
+ *  in the direction the mascot is pointing across every camera view. */
 export function Character() {
   const groupRef = useRef<Group>(null)
+  const spriteGroupRef = useRef<Group>(null)
   const [, getKeys] = useKeyboardControls<Controls>()
 
   useFrame((_, delta) => {
-    // Dev-only screenshot/QA teleport channel: a `document.title` of
-    // `TELEPORT_x_z_yaw` moves the character there. Must clear the title
-    // right after consuming it or it re-fires every frame forever.
     if (import.meta.env.DEV) {
       if (document.title.startsWith('TELEPORT_')) {
         const [tx, tz, tyaw] = document.title
@@ -65,14 +60,50 @@ export function Character() {
     const dt = Math.min(delta, 0.05)
     const controlsEnabled = useGameStore.getState().controlsEnabled
     const keys = getKeys()
+    const mode = cameraModeState.mode
+    const choco = useChocoStore.getState()
+
+    if (choco.ridingRaft) {
+      characterState.position.set(
+        raftState.position.x,
+        raftState.position.y + 0.56,
+        raftState.position.z,
+      )
+      if (mode !== 'firstperson') {
+        characterState.yaw = raftState.yaw
+      }
+      characterState.speed = 0
+      characterState.velocityY = 0
+      characterState.airHeight = 0
+      characterState.swim = 0
+      characterState.surface = 'bridge'
+
+      const { x, z } = characterState.position
+      for (const star of SUGAR_STARS) {
+        if (
+          !choco.collectedStars.includes(star.id) &&
+          Math.hypot(x - star.x, z - star.z) < 5.2 &&
+          Math.abs(characterState.position.y + 1.4 - star.y) < 5.0
+        ) {
+          const prevCount = choco.collectedStars.length
+          choco.collectStar(star.id)
+          if (prevCount + 1 >= choco.totalStars) playAllStarsFanfare()
+          else playStarCollectSound(prevCount)
+        }
+      }
+
+      if (groupRef.current) {
+        groupRef.current.position.copy(characterState.position)
+        groupRef.current.rotation.y = characterState.yaw
+      }
+      if (spriteGroupRef.current) {
+        spriteGroupRef.current.visible = mode !== 'firstperson'
+      }
+      return
+    }
 
     let throttle = 0
     let turn = 0
-    // Movement is always in world space (turn keys rotate yaw, forward/back
-    // drive along it) and never reads the camera's current mode — the
-    // character can be walked under the chase cam, mid-orbit-drag, or in
-    // top-down, identically. Only controlsEnabled (an open content panel,
-    // the intro) suspends it.
     if (controlsEnabled) {
       if (keys.forward) throttle += 1
       if (keys.back) throttle -= 1
@@ -83,9 +114,16 @@ export function Character() {
       turn = clamp(turn + touchInput.steer, -1, 1)
     }
 
+    // Forward/back ALWAYS follows the direction the mascot is pointing, while
+    // left/right rotates the mascot smoothly in every camera view.
     characterState.yaw += turn * TURN_RATE * dt
+    if (mode === 'firstperson') {
+      cameraModeState.orbitYaw += turn * TURN_RATE * dt
+    }
 
-    const targetSpeed = throttle * MAX_SPEED
+    const activeMaxSpeed = choco.sugarRushUnlocked ? BOOSTED_MAX_SPEED : MAX_SPEED
+    const targetSpeed = throttle * activeMaxSpeed
+
     const rate = Math.abs(targetSpeed) > Math.abs(characterState.speed) ? ACCEL : FRICTION
     const diff = targetSpeed - characterState.speed
     const maxDelta = rate * dt
@@ -95,45 +133,90 @@ export function Character() {
     characterState.position.x += Math.sin(characterState.yaw) * characterState.speed * dt
     characterState.position.z += Math.cos(characterState.yaw) * characterState.speed * dt
 
-    // Grounding, in priority order: a bridge deck if we're on a span (full
-    // height), else the chocolate river if we're in its channel and the bed
-    // sits below the surface (swim), else open sea if we've walked off the
-    // island past the beach (swim), else the terrain itself.
     const { x, z } = characterState.position
     const terrainY = getTerrainHeight(x, z)
     const bridgeY = getBridgeHeightAt(x, z)
     let targetSwim = 0
     let surface: CharacterSurface = 'ground'
+    let baseGroundY = terrainY
+
     if (bridgeY !== null) {
-      characterState.position.y = bridgeY
+      baseGroundY = bridgeY
       surface = 'bridge'
     } else {
       const river = getRiverChannelInfo(x, z)
       if (river.distance < river.halfWidth && terrainY < river.surfaceY - 0.4) {
-        characterState.position.y = river.surfaceY - WADE_DIP
+        baseGroundY = river.surfaceY - WADE_DIP
         targetSwim = 1
         surface = 'river'
       } else if (terrainY < OCEAN_FLOOR_Y) {
-        characterState.position.y = OCEAN_SURFACE_Y - WADE_DIP
+        baseGroundY = OCEAN_SURFACE_Y - WADE_DIP
         targetSwim = 1
         surface = 'ocean'
-      } else {
-        characterState.position.y = terrainY
       }
     }
-    // ease the swim blend so entering/leaving water isn't a snap
+
+    // Marshmallow bounce pads + gravity arc
+    if (characterState.airHeight > 0 || characterState.velocityY > 0) {
+      characterState.velocityY -= GRAVITY * dt
+      characterState.airHeight += characterState.velocityY * dt
+      if (characterState.airHeight <= 0) {
+        characterState.airHeight = 0
+        characterState.velocityY = 0
+      }
+    }
+
+    for (const pad of BOUNCE_PADS) {
+      if (
+        Math.hypot(x - pad.x, z - pad.z) < pad.radius &&
+        characterState.airHeight < 1.2 &&
+        characterState.velocityY <= 2
+      ) {
+        characterState.velocityY = BOUNCE_IMPULSE
+        characterState.airHeight = Math.max(characterState.airHeight, 0.25)
+        triggerBouncePad(pad.id)
+        playBounceSound()
+        break
+      }
+    }
+
+    characterState.position.y = baseGroundY + characterState.airHeight
     characterState.swim += (targetSwim - characterState.swim) * Math.min(1, dt * 6)
     characterState.surface = surface
+
+    // Surface-aware footsteps & splashes when grounded
+    if (characterState.airHeight < 0.08 && Math.abs(characterState.speed) > 1.2) {
+      playChocoStepSound(surface, Math.abs(characterState.speed) / activeMaxSpeed)
+    }
+
+    // Sugar Star collection check
+    for (const star of SUGAR_STARS) {
+      if (
+        !choco.collectedStars.includes(star.id) &&
+        Math.hypot(x - star.x, z - star.z) < 3.6 &&
+        Math.abs(characterState.position.y + 1.4 - star.y) < 3.8
+      ) {
+        const prevCount = choco.collectedStars.length
+        choco.collectStar(star.id)
+        if (prevCount + 1 >= choco.totalStars) playAllStarsFanfare()
+        else playStarCollectSound(prevCount)
+      }
+    }
 
     if (groupRef.current) {
       groupRef.current.position.copy(characterState.position)
       groupRef.current.rotation.y = characterState.yaw
     }
+    if (spriteGroupRef.current) {
+      spriteGroupRef.current.visible = mode !== 'firstperson'
+    }
   })
 
   return (
     <group ref={groupRef}>
-      <ChocoSprite />
+      <group ref={spriteGroupRef}>
+        <ChocoSprite />
+      </group>
     </group>
   )
 }

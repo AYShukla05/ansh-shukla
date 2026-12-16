@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Sparkles } from '@react-three/drei'
 import { MOUNTAIN_CENTER, MOUNTAIN_BASE_RADIUS } from './islandConfig'
 import { getTerrainHeight } from './terrainHeight'
 import { candy, frostyMaterialProps } from './materials/candyPalette'
@@ -72,8 +73,17 @@ export function HeroMountain() {
         }}
       />
 
-      {/* the topper — an oversized glossy cherry with a little gold pennant */}
+      {/* the topper — an oversized glossy cherry with a little gold pennant & sugar shimmer */}
       <Cherry radius={8.5} position={[0, domeBaseY + DOME_RY + 3.5, 0]} />
+      <Sparkles
+        count={28}
+        scale={[26, 18, 26]}
+        position={[0, domeBaseY + DOME_RY + 5, 0]}
+        size={5.5}
+        speed={0.45}
+        opacity={0.75}
+        color={candy.goldBright}
+      />
       <Pennant poleHeight={16} color={candy.gold} position={[7, domeBaseY + DOME_RY, 4]} />
 
       {/* cotton-candy swirl side-peaks — fat fluffy soft-serve, not spikes */}

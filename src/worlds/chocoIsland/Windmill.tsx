@@ -82,6 +82,27 @@ export function Windmill() {
           </group>
         ))}
       </group>
+      {/* entry porch steps + arched chocolate door on the front (+Z) */}
+      <group position={[0, 0.85, BOT_R - 0.15]}>
+        <mesh position={[0, -0.35, 1.1]} castShadow receiveShadow>
+          <boxGeometry args={[3.2, 0.5, 1.8]} />
+          <meshStandardMaterial {...cookieMaterialProps(candy.graham)} />
+        </mesh>
+        <mesh position={[0, 1.15, 0.2]} castShadow>
+          <boxGeometry args={[1.8, 2.3, 0.45]} />
+          <meshStandardMaterial {...cookieMaterialProps(candy.chocolate)} />
+        </mesh>
+        <mesh position={[0, 2.3, 0.2]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.9, 0.9, 0.45, 14, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial {...cookieMaterialProps(candy.chocolate)} />
+        </mesh>
+        <mesh position={[0.45, 1.1, 0.48]}>
+          <sphereGeometry args={[0.14, 10, 8]} />
+          <meshStandardMaterial {...candyShellMaterialProps(candy.goldBright)} />
+        </mesh>
+      </group>
+      {/* scalloped icing balcony rail around the lower ring */}
+      <IcingDripTrim points={circleRimPoints(BOT_R - (BOT_R - TOP_R) * 0.28 + 0.45, 22)} y={TOWER_H * 0.28 + 0.25} beadRadius={0.2} droop={0.18} />
       <GumdropRow points={circleRimPoints(BOT_R + 0.6, 10)} y={0.6} radius={0.4} />
     </group>
   )

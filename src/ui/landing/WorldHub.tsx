@@ -10,23 +10,28 @@ interface WorldHubProps {
 }
 
 function WorldCard({ world, onEnter }: { world: WorldEntry; onEnter: () => void }) {
-  // Each card mounts its own GlassSphere <Canvas> only once scrolled into
-  // view — with one world today that's not urgent, but it's what keeps this
-  // affordable once the roster grows past a couple of featured worlds.
-  const { ref, isInView } = useInView<HTMLSpanElement>({ rootMargin: '100px' })
+  const { ref, isInView } = useInView<HTMLSpanElement>({ rootMargin: '120px' })
   const PreviewScene = world.previewComponent
+  const style = {
+    '--world-accent': world.accentColor,
+    '--world-backdrop': world.backdropColor ?? '#0c1020',
+  } as CSSProperties
 
   return (
     <button
+      type="button"
       className="world-card"
-      style={{ '--world-accent': world.accentColor } as CSSProperties}
+      style={style}
       onClick={onEnter}
       aria-label={`Enter ${world.name}: ${world.tagline}`}
     >
       <span className="world-card-preview" ref={ref}>
         <span className="world-card-preview-clip">
           {isInView && (
-            <GlassSphere>
+            <GlassSphere
+              rimColor={world.accentColor}
+              skyColor={world.backdropColor ?? '#0c1020'}
+            >
               <PreviewScene />
             </GlassSphere>
           )}
@@ -40,14 +45,9 @@ function WorldCard({ world, onEnter }: { world: WorldEntry; onEnter: () => void 
   )
 }
 
-// The only place a specific world ever gets entered from — always an
-// explicit pick out of this grid, never a default. Reads worldRegistry
-// directly, so a future world needs one registry entry here, nothing
-// hand-wired per card. DEFAULT_THEME_ID just pins which card sorts first,
-// it doesn't auto-enter anything.
 export function WorldHub({ onEnterWorld }: WorldHubProps) {
   const worlds = worldRegistry
-    .filter((world) => world.featured)
+    .filter((world) => world.featured && !world.comingSoon)
     .sort((a, b) => Number(b.id === DEFAULT_THEME_ID) - Number(a.id === DEFAULT_THEME_ID))
 
   return (
@@ -55,14 +55,21 @@ export function WorldHub({ onEnterWorld }: WorldHubProps) {
       <div className="landing-card landing-card-worlds">
         <h2 id="worlds-heading">Explore My Worlds</h2>
         <p>
-          Each world is a small interactive 3D showcase built from this same profile. Pick one to
+          Each world is a bespoke 3D interactive showcase built from this same profile, with its own
+          terrain, architecture, and navigation experience. Drag a snow-globe to inspect it, or
           step inside.
         </p>
-        <div className="world-grid">
-          {worlds.map((world) => (
-            <WorldCard key={world.id} world={world} onEnter={() => onEnterWorld(world.id)} />
-          ))}
-        </div>
+        {worlds.length > 0 ? (
+          <div className="world-grid">
+            {worlds.map((world) => (
+              <WorldCard key={world.id} world={world} onEnter={() => onEnterWorld(world.id)} />
+            ))}
+          </div>
+        ) : (
+          <p className="world-hub-empty">
+            No playable 3D worlds are currently enabled in this branch.
+          </p>
+        )}
       </div>
     </section>
   )

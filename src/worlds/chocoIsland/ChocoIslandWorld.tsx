@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Scene } from './Scene'
 import { ContentPanel } from '../../ui/ContentPanel'
 import { TouchControls } from '../../ui/TouchControls'
@@ -15,9 +15,12 @@ import { useGameStore } from '../../store/useGameStore'
 import { getSection } from '../../content/sections'
 import { districts } from './districtLayout'
 import { resetCharacterSpawn } from './characterState'
-import { resetCameraMode } from './cameraMode'
+import { armCameraIntro, resetCameraMode } from './cameraMode'
+import { resetRaftState } from './raftState'
+import { useChocoStore } from './chocoStore'
 import { CameraModeControls } from './ui/CameraModeControls'
 import { Minimap } from './ui/Minimap'
+import { WaferRaftPrompt } from './ui/WaferRaftPrompt'
 import { CandidatePickerScene } from './CandidatePickerScene'
 import type { WorldComponentProps } from '../../config/worldRegistry'
 
@@ -32,6 +35,8 @@ const CHAR_PICK =
 export function ChocoIslandWorld(_props: WorldComponentProps) {
   const htmlPortalRef = useRef<HTMLDivElement>(null)
   const openPanel = useGameStore((s) => s.openPanel)
+  const starCelebrationAt = useChocoStore((s) => s.starCelebrationAt)
+  const [dismissedAt, setDismissedAt] = useState<number | null>(null)
 
   useInteractionKeys()
   useAudioInit()
@@ -52,9 +57,22 @@ export function ChocoIslandWorld(_props: WorldComponentProps) {
   useEffect(() => {
     resetCharacterSpawn()
     resetCameraMode()
+    armCameraIntro()
+    resetRaftState()
+    useChocoStore.getState().resetChocoSession()
   }, [])
 
+  useEffect(() => {
+    if (starCelebrationAt === null) return
+    const timer = window.setTimeout(() => {
+      setDismissedAt(starCelebrationAt)
+    }, 4500)
+    return () => window.clearTimeout(timer)
+  }, [starCelebrationAt])
+
   if (CHAR_PICK) return <CandidatePickerScene />
+
+  const showStarCelebration = starCelebrationAt !== null && dismissedAt !== starCelebrationAt
 
   return (
     <>
@@ -66,9 +84,16 @@ export function ChocoIslandWorld(_props: WorldComponentProps) {
       <TouchControls />
       <Minimap />
       <CameraModeControls />
+      {showStarCelebration && (
+        <div className="choco-star-celebration" role="status" aria-live="polite">
+          <div className="choco-star-celebration-title">★ Sugar Rush Unlocked! ★</div>
+          <div className="choco-star-celebration-body">All 5 Sugar Stars collected — +20% sparkle glide boost active</div>
+        </div>
+      )}
       <ProximityPrompt stops={districts} onEnter={(id) => openPanel(id)} />
+      <WaferRaftPrompt />
       <OnboardingHint
-        desktopHint="WASD / arrows to walk · E to enter a landmark"
+        desktopHint="W/S walk · A/D turn · V first-person · T bird's eye · F wafer boat · E enter landmark"
         touchHint="Drag to walk · tap ENTER to open a section"
       />
       <AudioControl />
@@ -77,3 +102,4 @@ export function ChocoIslandWorld(_props: WorldComponentProps) {
     </>
   )
 }
+

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { Group } from 'three'
+import type { Group, Mesh } from 'three'
 import { getDistrict } from './districtLayout'
 import { getTerrainHeight } from './terrainHeight'
 import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
+import { CandyEntranceSign } from './CandyEntranceSign'
 import {
   candy,
   frostyMaterialProps,
@@ -302,8 +303,21 @@ function Gate() {
 
 function Fountain() {
   const wellRef = useRef<Group>(null)
+  const dropRefs = useRef<(Mesh | null)[]>([])
+
   useFrame(({ clock }) => {
-    if (wellRef.current) wellRef.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 3) * 0.06)
+    const t = clock.elapsedTime
+    if (wellRef.current) wellRef.current.scale.setScalar(1 + Math.sin(t * 3) * 0.06)
+    dropRefs.current.forEach((drop, i) => {
+      if (!drop) return
+      const phase = (t * 0.85 + i / 6) % 1
+      const angle = (i / 6) * Math.PI * 2 + t * 0.25
+      const radial = 0.35 + phase * 1.65
+      const height = 3.7 + Math.sin(phase * Math.PI) * 1.9 - phase * 1.8
+      const s = Math.sin(phase * Math.PI) * 0.95
+      drop.position.set(Math.cos(angle) * radial, height, Math.sin(angle) * radial)
+      drop.scale.setScalar(Math.max(0.05, s))
+    })
   })
   return (
     <group position={[0, BASE_Y - 0.4, -PLATFORM_R - 5]}>
@@ -340,6 +354,18 @@ function Fountain() {
           <meshStandardMaterial {...caramelMaterialProps(candy.chocolateMilk)} />
         </mesh>
       </group>
+      {/* arcing chocolate droplet splashes */}
+      {Array.from({ length: 6 }, (_, i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            dropRefs.current[i] = el
+          }}
+        >
+          <sphereGeometry args={[0.24, 10, 8]} />
+          <meshStandardMaterial {...caramelMaterialProps(candy.caramel)} />
+        </mesh>
+      ))}
       <Cherry radius={0.5} position={[0, 5, 0]} />
       <GumdropRow points={[[-4, 0], [4, 0], [0, -4], [0, 4]]} y={1.4} radius={0.55} />
     </group>
@@ -419,9 +445,11 @@ export function CandyCastle() {
       <Tower position={[RING, BASE_Y, 0]} height={CORNER_H * 0.8} radius={3} roofColor={candy.candyTeal} />
 
       <Fountain />
+      <CandyEntranceSign label="CONTACT · CASTLE" position={[8.2, BASE_Y - 0.45, -PLATFORM_R - 14.5]} rotationY={Math.PI - 0.25} postColor={candy.strawberryDeep} />
 
       <Sprinkles count={140} area={PLATFORM_R - 5} y={BASE_Y + 0.15} seed={7} length={0.5} thickness={0.11} />
       <Bunting from={[-RING, CORNER_H + 2, -RING]} to={[RING, CORNER_H + 2, -RING]} count={16} sag={3} />
     </group>
   )
 }
+

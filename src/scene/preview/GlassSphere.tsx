@@ -12,6 +12,11 @@ interface GlassSphereProps {
    *  fill, and transparent clearcoat glass so clouds/rainbows/sparkles inside
    *  the globe stay sharp instead of dropping out of the transmission pass. */
   daylight?: boolean
+  /** Closer eye-level collector snow-globe camera preset for miniature worlds. */
+  eyeLevel?: boolean
+  /** Use transparent clearcoat glass instead of transmission pass so internal
+   *  transparent aurora curtains and snowfall particles remain sharp. */
+  clearcoatGlass?: boolean
 }
 
 interface SpinState {
@@ -131,18 +136,20 @@ function Shell({
   rimColor,
   skyColor,
   daylight,
+  clearcoatGlass,
 }: {
   rimColor: string
   skyColor: string
   daylight: boolean
+  clearcoatGlass: boolean
 }) {
   const fresnelMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       uniforms: {
         uColor: { value: new THREE.Color(rimColor) },
-        uStrength: { value: daylight ? 0.34 : 0.55 },
-        uPower: { value: daylight ? 4.4 : 3.1 },
-        uLift: { value: daylight ? 0.16 : 0.32 },
+        uStrength: { value: daylight ? 0.34 : 0.48 },
+        uPower: { value: daylight ? 4.4 : 3.2 },
+        uLift: { value: daylight ? 0.16 : 0.28 },
       },
       vertexShader: `
         varying vec3 vNormalDir;
@@ -178,10 +185,12 @@ function Shell({
     }
   }, [fresnelMaterial])
 
+  const useClearcoat = daylight || clearcoatGlass
+
   return (
     <group>
-      {/* Inner dome sky backing (daylight globes render their own gradient dome) */}
-      {!daylight && (
+      {/* Inner dome sky backing (daylight/clearcoat globes render their own gradient dome) */}
+      {!useClearcoat && (
         <mesh renderOrder={-1}>
           <sphereGeometry args={[1.65, 36, 36]} />
           <meshBasicMaterial color={skyColor} side={THREE.BackSide} />
@@ -191,7 +200,7 @@ function Shell({
       {/* Main glass sphere */}
       <mesh renderOrder={4}>
         <sphereGeometry args={[1.72, 48, 48]} />
-        {daylight ? (
+        {useClearcoat ? (
           <meshPhysicalMaterial
             transparent
             opacity={0.04}
@@ -234,6 +243,8 @@ export function GlassSphere({
   rimColor = '#ffffff',
   skyColor = '#0c1020',
   daylight = false,
+  eyeLevel = false,
+  clearcoatGlass = false,
 }: GlassSphereProps) {
   const spinRef = useRef<SpinState>({
     targetYaw: 0,
@@ -298,7 +309,13 @@ export function GlassSphere({
     >
       <Canvas
         shadows={daylight}
-        camera={daylight ? { position: [0, 1.06, 4.18], fov: 42 } : { position: [0, 1.85, 3.85], fov: 43 }}
+        camera={
+          daylight
+            ? { position: [0, 1.06, 4.18], fov: 42 }
+            : eyeLevel
+              ? { position: [0, 1.18, 4.04], fov: 44 }
+              : { position: [0, 1.85, 3.85], fov: 43 }
+        }
         gl={{ alpha: true, antialias: true }}
         dpr={[1, 1.5]}
       >
@@ -384,7 +401,7 @@ export function GlassSphere({
           </>
         )}
         <InteractiveContent spinRef={spinRef}>{children}</InteractiveContent>
-        <Shell rimColor={rimColor} skyColor={skyColor} daylight={daylight} />
+        <Shell rimColor={rimColor} skyColor={skyColor} daylight={daylight} clearcoatGlass={clearcoatGlass} />
       </Canvas>
     </div>
   )

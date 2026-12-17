@@ -1075,7 +1075,7 @@
 .world-card-preview {
   position: relative;
   display: block;
-  width: min(260px, 100%);
+  width: min(280px, 100%);
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.06), transparent 70%);
@@ -1127,6 +1127,12 @@
     inset -10px -14px 24px rgba(56, 28, 12, 0.28),
     inset 12px 12px 24px rgba(255, 255, 255, 0.36),
     inset 0 0 0 1.5px rgba(255, 236, 246, 0.62);
+}
+
+.world-card[data-world='ice-island'] .world-card-preview {
+  box-shadow:
+    0 14px 36px rgba(52, 245, 197, 0.2),
+    0 0 48px rgba(56, 189, 248, 0.16);
 }
 
 .world-card-preview::before {

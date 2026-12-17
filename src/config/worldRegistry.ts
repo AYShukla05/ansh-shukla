@@ -2,13 +2,15 @@ import { lazy, type ComponentType } from 'react'
 import { NightIslandPreview } from '../worlds/nightIsland/preview/NightIslandPreview'
 import { ChocoIslandPreview } from '../worlds/chocoIsland/preview/ChocoIslandPreview'
 import { CoralWayfarerPreview } from '../scene/preview/CoralWayfarerPreview'
-import { IceIslandPreview } from '../scene/preview/IceIslandPreview'
+import { IceIslandPreview } from '../worlds/iceIsland/preview/IceIslandPreview'
 
 type WorldModule = Promise<{ default: ComponentType<WorldComponentProps> }>
 
 const worldLoaders: Record<string, () => WorldModule> = {
   'choco-island': () =>
     import('../worlds/chocoIsland/ChocoIslandWorld').then((m) => ({ default: m.ChocoIslandWorld })),
+  'ice-island': () =>
+    import('../worlds/iceIsland/IceIslandWorld').then((m) => ({ default: m.IceIslandWorld })),
   'night-island': () =>
     import('../worlds/nightIsland/NightIslandWorld').then((m) => ({ default: m.NightIslandWorld })),
 }
@@ -33,6 +35,7 @@ export function preloadWorld(id: string): void {
 }
 
 const ChocoIslandWorld = lazy(() => loadWorld('choco-island'))
+const IceIslandWorld = lazy(() => loadWorld('ice-island'))
 const NightIslandWorld = lazy(() => loadWorld('night-island'))
 
 export interface WorldComponentProps {
@@ -83,12 +86,12 @@ export const worldRegistry: WorldEntry[] = [
   {
     id: 'ice-island',
     name: 'Ice Island',
-    tagline: 'Belly-slide across crystal glaciers beneath an aurora sky',
-    accentColor: '#7dd3fc',
-    backdropColor: '#0c1b33',
-    featured: false,
-    comingSoon: true,
-    component: ComingSoonStub,
+    tagline: 'Waddle & belly-slide across a frozen aurora island on a penguin',
+    accentColor: '#34f5c5',
+    backdropColor: '#0a0b0f',
+    loadingHint: 'Sculpting the glaciers & igniting the aurora sky...',
+    featured: true,
+    component: IceIslandWorld,
     previewComponent: IceIslandPreview,
   },
   {

@@ -36,6 +36,8 @@ function WorldCard({ world, onEnter }: { world: WorldEntry; onEnter: () => void 
               rimColor={world.accentColor}
               skyColor={world.backdropColor ?? '#0c1020'}
               daylight={world.id === 'choco-island'}
+              eyeLevel={world.id === 'ice-island'}
+              clearcoatGlass={world.id === 'ice-island'}
             >
               <PreviewScene />
             </GlassSphere>

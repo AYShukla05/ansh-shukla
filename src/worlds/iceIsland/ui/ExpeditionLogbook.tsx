@@ -53,7 +53,7 @@ export function ExpeditionLogbook() {
             <span>{rank}</span>
           </div>
           <div className="ice-discovery-title-row">
-            <h2>Ice Island Field Stamps</h2>
+            <h2>Aurora Isle Field Stamps</h2>
             <button type="button" className="ice-discovery-close" onClick={() => setOpen(false)}>
               Close <kbd>Esc</kbd>
             </button>

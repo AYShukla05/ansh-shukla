@@ -170,7 +170,7 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
 
   return (
     <>
-      <LoadingScreen />
+      <LoadingScreen kicker="Aurora Isle" hint="Sculpting the glaciers & igniting the aurora sky..." />
       <HtmlPortalContext.Provider value={htmlPortalRef}>
         <Scene />
       </HtmlPortalContext.Provider>

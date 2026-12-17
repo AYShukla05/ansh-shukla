@@ -28,7 +28,7 @@ export function captureExpeditionPostcard(): void {
   const fontSize = Math.max(13, Math.round(h * 0.019))
   ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`
 
-  const title = atSummit ? 'SOUTHERN ALPS SUMMIT · ICE ISLAND' : 'ICE ISLAND · POLAR EXPEDITION'
+  const title = atSummit ? 'SOUTHERN ALPS SUMMIT · AURORA ISLE' : 'AURORA ISLE · POLAR EXPEDITION'
   const detailParts = [
     skyMood === 'alpenglow' ? 'Alpenglow' : 'Aurora Polar Night',
     liveWeather ? `${Math.round(liveWeather.tempC)}°C · Mt Cook ${Math.round(liveWeather.windKmh)} km/h` : null,
@@ -52,7 +52,7 @@ export function captureExpeditionPostcard(): void {
   ctx.fillText(subtitle, bx + pad * 0.7, by + fontSize * 2.5)
 
   const link = document.createElement('a')
-  link.download = `ice-island-postcard-${Date.now()}.png`
+  link.download = `aurora-isle-postcard-${Date.now()}.png`
   link.href = out.toDataURL('image/png')
   link.click()
 

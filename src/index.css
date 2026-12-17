@@ -3176,9 +3176,70 @@ body.choco-telescope-mode .choco-postcard-frame {
   color: #4f220d;
 }
 
-.world-shell--ice-island .world-chunk-fallback {
-  background: radial-gradient(circle at 50% 42%, #0e2444 0%, #071429 65%, #040b18 100%);
-  color: #e2f1ff;
+.world-shell--ice-island .world-chunk-fallback,
+.world-shell--ice-island .loading-screen {
+  background:
+    radial-gradient(ellipse at 50% 24%, rgba(52, 245, 197, 0.14) 0%, transparent 56%),
+    radial-gradient(ellipse at 74% 18%, rgba(168, 85, 247, 0.12) 0%, transparent 52%),
+    radial-gradient(circle at 50% 42%, #0e2444 0%, #071429 65%, #040b18 100%);
+  color: #f0f9ff;
+}
+
+.world-shell--ice-island .loading-screen {
+  gap: 14px;
+}
+
+.world-shell--ice-island .loading-screen-kicker,
+.world-shell--ice-island .world-chunk-fallback-kicker {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #34f5c5;
+  text-shadow: 0 0 14px rgba(52, 245, 197, 0.45);
+}
+
+.world-shell--ice-island .world-chunk-fallback-kicker {
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: clamp(26px, 3.4vw, 36px);
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: #f0f9ff;
+  text-shadow:
+    0 0 18px rgba(52, 245, 197, 0.4),
+    0 0 36px rgba(56, 189, 248, 0.24);
+}
+
+.world-shell--ice-island .loading-screen-name {
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #f0f9ff;
+  text-shadow:
+    0 0 18px rgba(52, 245, 197, 0.38),
+    0 0 38px rgba(56, 189, 248, 0.22);
+}
+
+.world-shell--ice-island .loading-screen-bar {
+  width: 204px;
+  height: 4px;
+  background: rgba(125, 211, 252, 0.16);
+  border: 1px solid rgba(52, 245, 197, 0.28);
+}
+
+.world-shell--ice-island .loading-screen-bar-fill {
+  background: linear-gradient(90deg, #34f5c5, #38bdf8, #a855f7);
+  box-shadow: 0 0 12px rgba(52, 245, 197, 0.6);
+}
+
+.world-shell--ice-island .loading-screen-hint,
+.world-shell--ice-island .world-chunk-fallback-hint {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #bae6fd;
+  opacity: 0.92;
 }
 
 .world-chunk-fallback-kicker {

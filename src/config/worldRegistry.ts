@@ -85,7 +85,7 @@ export const worldRegistry: WorldEntry[] = [
   },
   {
     id: 'ice-island',
-    name: 'Ice Island',
+    name: 'Aurora Isle',
     tagline: 'Waddle & belly-slide across a frozen aurora island on a penguin',
     accentColor: '#34f5c5',
     backdropColor: '#0a0b0f',

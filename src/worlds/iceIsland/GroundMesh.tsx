@@ -8,6 +8,7 @@ import {
 } from './terrainHeight'
 import { createSnowGroundTextures } from './proceduralTextures'
 import { LAGOON_CENTER, LAGOON_RX, LAGOON_RZ, LAGOON_Y } from './islandConfig'
+import { tryWalkToClick } from './penguinState'
 import { ice } from './palette'
 
 const SIZE = COAST_MAX_RADIUS * 2 + 110
@@ -64,7 +65,14 @@ export function GroundMesh() {
 
   return (
     <group>
-      <mesh geometry={geometry} receiveShadow castShadow>
+      <mesh
+        geometry={geometry}
+        receiveShadow
+        castShadow
+        onClick={(e) => {
+          tryWalkToClick(e, -0.35)
+        }}
+      >
         <meshStandardMaterial
           vertexColors
           map={SNOW_MAP}
@@ -82,6 +90,9 @@ export function GroundMesh() {
         rotation={[-Math.PI / 2, 0, 0]}
         scale={[LAGOON_RX * 0.94, LAGOON_RZ * 0.94, 1]}
         receiveShadow
+        onClick={(e) => {
+          tryWalkToClick(e, -0.35)
+        }}
       >
         <circleGeometry args={[1, 48]} />
         <meshPhysicalMaterial

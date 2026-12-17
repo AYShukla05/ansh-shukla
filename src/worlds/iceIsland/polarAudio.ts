@@ -521,6 +521,30 @@ export function playTelescopeLockSound(): void {
   })
 }
 
+/** Sparkling aurora crystal chime when picking up one of the 5 Aurora Shards (or full harmonic fanfare at 5/5). */
+export function playCrystalCollectSound(isFinal = false): void {
+  const audioOut = getAudioOutput()
+  if (!audioOut) return
+  const { ctx, out: master } = audioOut
+  const now = ctx.currentTime
+  const notes = isFinal ? [659.25, 880, 1046.5, 1318.51, 1567.98] : [783.99, 1046.5, 1318.51]
+
+  notes.forEach((freq, idx) => {
+    const t0 = now + idx * 0.055
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(freq, t0)
+    gain.gain.setValueAtTime(0.0001, t0)
+    gain.gain.exponentialRampToValueAtTime(isFinal ? 0.16 : 0.12, t0 + 0.014)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + (isFinal ? 0.65 : 0.42))
+    osc.connect(gain)
+    gain.connect(master)
+    osc.start(t0)
+    osc.stop(t0 + (isFinal ? 0.7 : 0.46))
+  })
+}
+
 export function disposePolarAudio(): void {
   if (!nodes) return
   const stopSafe = (src: { stop: () => void }) => {

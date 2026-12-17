@@ -4641,4 +4641,225 @@ body.choco-telescope-mode .choco-postcard-frame {
   }
 }
 
+/* -------------------------------------------------------------------------
+ * Aurora Isle Top-Left Toolbar, Project Metrics/Architecture & Shards HUD
+ * ------------------------------------------------------------------------- */
+.ice-topbar-wrap {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 68px);
+  left: calc(env(safe-area-inset-left, 0px) + 16px);
+  z-index: 105;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ice-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: min(380px, calc(100vw - 180px));
+}
+
+.ice-topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  background: rgba(7, 20, 41, 0.84);
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(4, 12, 28, 0.45);
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ice-topbar-btn:hover,
+.ice-topbar-btn:focus-visible {
+  background: rgba(16, 48, 86, 0.94);
+  border-color: #34f5c5;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.ice-topbar-btn.is-active {
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.92), rgba(56, 189, 248, 0.85));
+  border-color: #5eead4;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(52, 245, 197, 0.38);
+}
+
+.ice-topbar-shards {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(52, 245, 197, 0.4);
+  background: rgba(7, 20, 41, 0.84);
+  color: #5eead4;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 16px rgba(4, 12, 28, 0.45);
+}
+
+.ice-topbar-shards.is-complete {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.9), rgba(217, 119, 6, 0.72));
+  color: #fef3c7;
+  box-shadow: 0 0 16px rgba(52, 245, 197, 0.42);
+}
+
+.ice-copy-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  background: rgba(14, 42, 78, 0.65);
+  color: #bae6fd;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.ice-copy-link-btn:hover {
+  background: rgba(52, 245, 197, 0.2);
+  border-color: #34f5c5;
+  color: #f0f9ff;
+}
+
+.ice-copy-link-btn.is-copied {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #34d399;
+  color: #d1fae5;
+}
+
+.ice-project-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+
+.ice-project-metric-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(125, 211, 252, 0.24);
+}
+
+.ice-project-metric-value {
+  font-family: 'Georgia', 'Palatino Linotype', serif;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #34f5c5;
+}
+
+.ice-project-metric-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #bae6fd;
+  opacity: 0.88;
+}
+
+.ice-project-arch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  margin: 4px 0 2px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(7, 20, 41, 0.58);
+  border: 1px dashed rgba(52, 245, 197, 0.3);
+}
+
+.ice-project-arch-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 112px;
+  min-width: 0;
+}
+
+.ice-project-arch-arrow {
+  font-weight: 800;
+  color: #34f5c5;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.ice-project-arch-node {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(15, 42, 74, 0.82);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+}
+
+.ice-project-arch-stage {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5eead4;
+}
+
+.ice-project-arch-detail {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #e0f2fe;
+}
+
+.ice-crystal-toast {
+  border-color: rgba(52, 245, 197, 0.72);
+  box-shadow: 0 12px 32px rgba(4, 14, 34, 0.6), 0 0 26px rgba(52, 245, 197, 0.34);
+}
+
+@media (max-width: 680px) {
+  .ice-topbar-wrap {
+    top: calc(env(safe-area-inset-top, 0px) + 64px);
+    left: calc(env(safe-area-inset-left, 0px) + 12px);
+  }
+  .ice-topbar {
+    gap: 5px;
+    max-width: calc(100vw - 132px);
+  }
+  .ice-topbar-btn,
+  .ice-topbar-shards {
+    min-height: 32px;
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+  .ice-project-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
 

@@ -13,6 +13,9 @@ export function ExpeditionLogbook() {
   const peakGlacierKmh = useIceShowcaseStore((s) => s.peakGlacierKmh)
   const bestSlalomSec = useIceShowcaseStore((s) => s.bestSlalomSec)
   const liveWeather = useIceShowcaseStore((s) => s.liveWeather)
+  const crystalCount = useIceShowcaseStore((s) => s.collectedCrystals.length)
+  const totalCrystals = useIceShowcaseStore((s) => s.totalCrystals)
+  const auroraRush = useIceShowcaseStore((s) => s.auroraRush)
   const visitedIds = useGameStore((s) => s.visitedSectionIds)
   const openPanel = useGameStore((s) => s.openPanel)
   const [, tick] = useState(0)
@@ -77,6 +80,10 @@ export function ExpeditionLogbook() {
             <div className="ice-stat-card">
               <div className="ice-stat-value">{bestSlalomSec !== null ? `${bestSlalomSec.toFixed(1)}s` : '5 Gates'}</div>
               <div className="ice-stat-label">Lagoon Slalom</div>
+            </div>
+            <div className="ice-stat-card">
+              <div className="ice-stat-value">{crystalCount}/{totalCrystals}</div>
+              <div className="ice-stat-label">{auroraRush ? 'Aurora Dash ★' : 'Aurora Shards'}</div>
             </div>
             {liveWeather && (
               <div className="ice-stat-card">

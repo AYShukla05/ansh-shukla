@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { glideToLandmark, glideToSummit, penguinState } from '../penguinState'
+import { glideToLandmark, glideToSummit, penguinState, resetPenguinSpawn } from '../penguinState'
 import { cameraModeState, cancelArrivalIntro } from '../cameraMode'
 import { useIceShowcaseStore } from '../iceShowcaseState'
+import { AURORA_SHARDS } from '../AuroraCrystals'
 import { districts } from '../districtLayout'
 import {
   GALLERY_CENTER,
@@ -140,6 +141,8 @@ export function Minimap() {
   const visited = useGameStore((s) => s.visitedSectionIds)
   const nearId = useGameStore((s) => s.nearBuildingId)
   const summitReached = useIceShowcaseStore((s) => s.summitReached)
+  const collectedCrystals = useIceShowcaseStore((s) => s.collectedCrystals)
+  const totalCrystals = useIceShowcaseStore((s) => s.totalCrystals)
   const [collapsed, setCollapsed] = useState(
     () => isTouchDevice() || (typeof window !== 'undefined' && window.innerWidth <= 768),
   )
@@ -227,8 +230,8 @@ export function Minimap() {
           {near
             ? near.label
             : allExplored
-              ? `★ ${visited.length}/${sections.length} Explorer · tap ✓`
-              : `${visited.length}/${sections.length} explored${visited.length > 0 ? ' · tap ✓' : ''}`}
+              ? `★ ${visited.length}/${sections.length} Explorer · ◆ ${collectedCrystals.length}/${totalCrystals}`
+              : `${visited.length}/${sections.length} explored · tap pin`}
         </span>
         <button
           type="button"
@@ -311,10 +314,29 @@ export function Minimap() {
         <path d={chutePath} fill="none" stroke="#14b8a6" strokeWidth={3.2} strokeLinecap="round" opacity={0.88} />
         <path d={summitChutePath} fill="none" stroke="#34f5c5" strokeWidth={3.0} strokeLinecap="round" opacity={0.88} />
 
-        {/* Spawn Overlook ring */}
-        <g transform={`translate(${spawnPos.x} ${spawnPos.y})`}>
-          <circle r={5.2} fill="#0f766e" stroke="#f0f9ff" strokeWidth={1.3} />
+        {/* Spawn Overlook ring (clickable to glide back to Basecamp) */}
+        <g
+          transform={`translate(${spawnPos.x} ${spawnPos.y})`}
+          className="ice-map-pin is-visited"
+          onClick={() => {
+            cancelArrivalIntro()
+            resetPenguinSpawn()
+            cameraModeState.snapPending = true
+          }}
+        >
+          <title>Return to Basecamp</title>
+          <circle r={5.4} fill="#0f766e" stroke="#f0f9ff" strokeWidth={1.3} />
         </g>
+
+        {/* Uncollected Aurora Shards */}
+        {AURORA_SHARDS.filter((s) => !collectedCrystals.includes(s.id)).map((s) => {
+          const sp = worldToMap(s.x, s.z)
+          return (
+            <g key={s.id} transform={`translate(${sp.x} ${sp.y})`}>
+              <polygon points="0,-4.4 3.4,0 0,4.4 -3.4,0" fill={s.color} stroke="#f0f9ff" strokeWidth={0.8} />
+            </g>
+          )
+        })}
 
         {/* Northern Glacier Peak & Summit Flag indicator */}
         <g transform={`translate(${mtnPos.x} ${mtnPos.y})`}>
@@ -341,7 +363,7 @@ export function Minimap() {
           )}
         </g>
 
-        {/* Landmark Pins with crisp outlined SVG labels */}
+        {/* Landmark Pins with crisp outlined SVG labels — tap any pin to glide there */}
         {districts.map((d) => {
           const p = worldToMap(d.position[0], d.position[1])
           const ux = p.x - CENTER
@@ -358,18 +380,14 @@ export function Minimap() {
           return (
             <g
               key={d.id}
-              className={`ice-map-pin${isVisited ? ' is-visited' : ''}`}
-              onClick={
-                isVisited
-                  ? () => {
-                      cancelArrivalIntro()
-                      glideToLandmark(d.position[0], d.position[1], LAGOON_CENTER[0], LAGOON_CENTER[1])
-                      cameraModeState.snapPending = true
-                    }
-                  : undefined
-              }
+              className="ice-map-pin is-visited"
+              onClick={() => {
+                cancelArrivalIntro()
+                glideToLandmark(d.position[0], d.position[1], LAGOON_CENTER[0], LAGOON_CENTER[1])
+                cameraModeState.snapPending = true
+              }}
             >
-              {isVisited && <title>{`Glide to ${SHORT[d.id] ?? d.label}`}</title>}
+              <title>{`Glide to ${SHORT[d.id] ?? d.label}`}</title>
               <line x1={p.x} y1={p.y} x2={lx} y2={ly} stroke={c} strokeWidth={1} opacity={0.7} />
               {isNear && <circle cx={p.x} cy={p.y} r={11} fill="none" stroke={c} strokeWidth={1.7} className="minimap-near-ring" />}
               {isVisited && <circle cx={p.x} cy={p.y} r={9.5} fill={c} opacity={0.28} />}
@@ -420,7 +438,7 @@ export function Minimap() {
             className="ice-map-title"
             style={allExplored ? { fill: '#fde68a' } : undefined}
           >
-            {allExplored ? '★ ICE ISLAND' : 'ICE ISLAND'}
+            {allExplored ? '★ AURORA ISLE' : 'AURORA ISLE'}
           </text>
         </g>
 

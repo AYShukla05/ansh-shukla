@@ -48,6 +48,10 @@ interface IceShowcaseState {
   slalomGateIndex: number
   bestSlalomSec: number | null
   skyMood: SkyMood
+  collectedCrystals: string[]
+  totalCrystals: number
+  auroraRush: boolean
+  crystalToastVisible: boolean
   setNearProject: (idx: number | null, title: string | null) => void
   toggleHudHidden: () => void
   setHudHidden: (hidden: boolean) => void
@@ -66,6 +70,9 @@ interface IceShowcaseState {
   recordSlalomFinish: (sec: number) => boolean
   toggleSkyMood: () => void
   setSkyMood: (mood: SkyMood) => void
+  collectCrystal: (id: string) => void
+  dismissCrystalToast: () => void
+  resetCrystals: () => void
 }
 
 export const useIceShowcaseStore = create<IceShowcaseState>((set, get) => ({
@@ -86,6 +93,10 @@ export const useIceShowcaseStore = create<IceShowcaseState>((set, get) => ({
   slalomGateIndex: 0,
   bestSlalomSec: readStoredNumber(BEST_SLALOM_KEY),
   skyMood: 'midnight',
+  collectedCrystals: [],
+  totalCrystals: 5,
+  auroraRush: false,
+  crystalToastVisible: false,
   setNearProject: (idx, title) => {
     const cur = get()
     if (idx === null) {
@@ -146,4 +157,25 @@ export const useIceShowcaseStore = create<IceShowcaseState>((set, get) => ({
   },
   toggleSkyMood: () => set((s) => ({ skyMood: s.skyMood === 'midnight' ? 'alpenglow' : 'midnight' })),
   setSkyMood: (skyMood) => set({ skyMood }),
+  collectCrystal: (id) => {
+    const cur = get()
+    if (cur.collectedCrystals.includes(id)) return
+    const next = [...cur.collectedCrystals, id]
+    const completed = next.length >= cur.totalCrystals
+    set({
+      collectedCrystals: next,
+      auroraRush: completed,
+      crystalToastVisible: completed ? true : cur.crystalToastVisible,
+      descentToast: completed ? null : `Aurora Shard Found (${next.length}/${cur.totalCrystals})`,
+    })
+  },
+  dismissCrystalToast: () => {
+    if (get().crystalToastVisible) set({ crystalToastVisible: false })
+  },
+  resetCrystals: () =>
+    set({
+      collectedCrystals: [],
+      auroraRush: false,
+      crystalToastVisible: false,
+    }),
 }))

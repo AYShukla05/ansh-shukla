@@ -1,9 +1,12 @@
+import type { ThreeEvent } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { LAGOON_CENTER, SPAWN_POINT, SPAWN_YAW, SUMMIT_POINT } from './islandConfig'
 import { getTerrainHeight } from './terrainHeight'
 
 import { cancelArrivalIntro } from './cameraMode'
 import { playPenguinChirp } from './polarAudio'
+import { useGameStore } from '../../store/useGameStore'
+import { useIceShowcaseStore } from './iceShowcaseState'
 
 export type PenguinSurface = 'snow' | 'ice' | 'ocean'
 
@@ -11,6 +14,38 @@ export const penguinStats = {
   distanceMeters: 0,
   hopsCount: 0,
   summitReached: false,
+}
+
+export const walkTargetState = {
+  active: false,
+  x: 0,
+  z: 0,
+  y: 0,
+  startedAt: 0,
+}
+
+export function setWalkTarget(x: number, z: number, explicitY?: number): void {
+  walkTargetState.active = true
+  walkTargetState.x = x
+  walkTargetState.z = z
+  walkTargetState.y = typeof explicitY === 'number' ? explicitY : getTerrainHeight(x, z)
+  walkTargetState.startedAt = performance.now()
+  cancelArrivalIntro()
+}
+
+export function clearWalkTarget(): void {
+  walkTargetState.active = false
+}
+
+export function tryWalkToClick(e: ThreeEvent<MouseEvent>, minY = -0.35): boolean {
+  if (e.delta > 5) return false
+  if (!useGameStore.getState().controlsEnabled) return false
+  const showcase = useIceShowcaseStore.getState()
+  if (showcase.logbookOpen || showcase.portalOpen || showcase.telescopeOpen) return false
+  const pt = e.point
+  if (pt.y < minY) return false
+  setWalkTarget(pt.x, pt.z, pt.y)
+  return true
 }
 
 export const penguinState = {
@@ -44,6 +79,7 @@ export function isPenguinAtSummit(): boolean {
 
 export function triggerPenguinHop(): void {
   cancelArrivalIntro()
+  clearWalkTarget()
   penguinState.emoteTimer = 0.65
   playPenguinChirp(true)
   if (!penguinState.airborne) {
@@ -55,6 +91,7 @@ export function triggerPenguinHop(): void {
 }
 
 export function resetPenguinSpawn(): void {
+  clearWalkTarget()
   const [sx, sz] = SPAWN_POINT
   penguinState.position.set(sx, getTerrainHeight(sx, sz), sz)
   penguinState.yaw = SPAWN_YAW
@@ -71,6 +108,7 @@ export function resetPenguinSpawn(): void {
 }
 
 export function glideToLandmark(x: number, z: number, lagoonX: number, lagoonZ: number): void {
+  clearWalkTarget()
   const dx = lagoonX - x
   const dz = lagoonZ - z
   const dist = Math.hypot(dx, dz) || 1
@@ -92,6 +130,7 @@ export function glideToLandmark(x: number, z: number, lagoonX: number, lagoonZ: 
 }
 
 export function glideToSummit(): void {
+  clearWalkTarget()
   const [sx, sz] = SUMMIT_POINT
   const destX = sx
   const destZ = sz - 0.5

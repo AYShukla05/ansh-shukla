@@ -24,6 +24,8 @@ import { PenguinCharacter } from './PenguinCharacter'
 import { IceWakeTrail } from './IceWakeTrail'
 import { IceTracks } from './IceTracks'
 import { SwimAndSteamFX } from './SwimAndSteamFX'
+import { AuroraCrystals } from './AuroraCrystals'
+import { WalkTargetRing } from './WalkTargetRing'
 import { CameraRig } from './CameraRig'
 import { ReadySignal } from './ReadySignal'
 import { ProximityManager, type ProximityStop } from '../../ui/shared/ProximityManager'
@@ -95,6 +97,8 @@ export function Experience() {
       <PolarRadioOutpost />
       <LagoonSlalom />
       <LandmarkBeacons />
+      <AuroraCrystals />
+      <WalkTargetRing />
 
       <PenguinCharacter />
       <IceTracks />

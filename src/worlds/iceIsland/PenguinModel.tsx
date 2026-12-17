@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { penguinState } from './penguinState'
+import { useIceShowcaseStore } from './iceShowcaseState'
 import { ice } from './palette'
 
 /**
@@ -10,6 +11,7 @@ import { ice } from './palette'
  * spreads flippers for balance, waddles while walking, and flutters its scarf.
  */
 export function PenguinModel() {
+  const auroraRush = useIceShowcaseStore((s) => s.auroraRush)
   const pivotRef = useRef<Group>(null)
   const leftFlipperRef = useRef<Group>(null)
   const rightFlipperRef = useRef<Group>(null)
@@ -17,6 +19,7 @@ export function PenguinModel() {
   const rightFootRef = useRef<Group>(null)
   const scarfTailRef = useRef<Group>(null)
   const explorerRef = useRef<Group>(null)
+  const crownRef = useRef<Group>(null)
   const walkPhase = useRef(0)
 
   useFrame(({ clock }, delta) => {
@@ -67,6 +70,11 @@ export function PenguinModel() {
     if (scarfTailRef.current) {
       scarfTailRef.current.rotation.x = 0.25 + speedNorm * 0.65 + Math.sin(t * 14) * 0.15 * (0.3 + speedNorm)
       scarfTailRef.current.rotation.y = Math.cos(t * 11) * 0.18 * (0.2 + speedNorm)
+    }
+
+    if (crownRef.current) {
+      crownRef.current.rotation.y = t * 1.45
+      crownRef.current.position.y = 1.48 + Math.sin(t * 2.8) * 0.06
     }
   })
 
@@ -200,6 +208,33 @@ export function PenguinModel() {
               roughness={0.3}
             />
           </mesh>
+          {/* Orbiting Aurora Halo Crown unlocked at 5/5 Aurora Shards */}
+          {auroraRush && (
+            <group ref={crownRef} position={[0, 1.48, 0]}>
+              <mesh rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.36, 0.036, 8, 24]} />
+                <meshStandardMaterial
+                  color={ice.auroraEmerald}
+                  emissive={ice.auroraEmerald}
+                  emissiveIntensity={1.6}
+                  roughness={0.2}
+                />
+              </mesh>
+              {[0, 1, 2].map((i) => {
+                const a = (i / 3) * Math.PI * 2
+                return (
+                  <mesh key={i} position={[Math.cos(a) * 0.36, 0.06, Math.sin(a) * 0.36]}>
+                    <octahedronGeometry args={[0.07, 0]} />
+                    <meshStandardMaterial
+                      color={ice.auroraCyan}
+                      emissive={ice.auroraCyan}
+                      emissiveIntensity={1.7}
+                    />
+                  </mesh>
+                )
+              })}
+            </group>
+          )}
         </group>
       </group>
     </group>

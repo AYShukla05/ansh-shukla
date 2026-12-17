@@ -9,11 +9,9 @@ import {
 } from '../cameraMode'
 import { resetPenguinSpawn } from '../penguinState'
 import { useIceShowcaseStore } from '../iceShowcaseState'
-import { captureExpeditionPostcard } from '../postcard'
 
 export function CameraModeControls() {
   const [, forceRender] = useState(0)
-  const skyMood = useIceShowcaseStore((s) => s.skyMood)
 
   function refresh() {
     forceRender((n) => n + 1)
@@ -48,14 +46,6 @@ export function CameraModeControls() {
       </button>
       <button
         type="button"
-        className={skyMood === 'alpenglow' ? 'is-active' : undefined}
-        onClick={() => useIceShowcaseStore.getState().toggleSkyMood()}
-        title="Switch between Polar Midnight and Southern Alps Alpenglow (T)"
-      >
-        {skyMood === 'alpenglow' ? 'Polar Night' : 'Alpenglow'}
-      </button>
-      <button
-        type="button"
         className={mode === 'topdown' ? 'is-active' : undefined}
         onClick={() => {
           toggleTopDown()
@@ -63,13 +53,6 @@ export function CameraModeControls() {
         }}
       >
         {mode === 'topdown' ? 'Waddle View' : "Bird's Eye"}
-      </button>
-      <button
-        type="button"
-        onClick={() => captureExpeditionPostcard()}
-        title="Save Expedition Postcard PNG (P)"
-      >
-        Postcard
       </button>
       <button
         type="button"

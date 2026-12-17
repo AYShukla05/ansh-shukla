@@ -11,16 +11,19 @@ import { HtmlPortalContext } from '../../ui/htmlPortalContext'
 import { useInteractionKeys } from '../../interaction/useInteractionKeys'
 import { useAudioInit } from '../../audio/useAudioInit'
 import { useGameStore } from '../../store/useGameStore'
-import { getSection } from '../../content/sections'
-import { districts } from './districtLayout'
-import { resetPenguinSpawn, triggerPenguinHop } from './penguinState'
-import { startArrivalIntro } from './cameraMode'
+import { getSection, sections } from '../../content/sections'
+import { projects } from '../../content/projects'
+import { districts, type SectionId } from './districtLayout'
+import { LAGOON_CENTER } from './islandConfig'
+import { glideToLandmark, glideToSummit, resetPenguinSpawn, triggerPenguinHop } from './penguinState'
+import { cameraModeState, cancelArrivalIntro, startArrivalIntro } from './cameraMode'
 import { disposePolarAudio, playIceDiscoverySound } from './polarAudio'
 import { useIceShowcaseStore } from './iceShowcaseState'
 import { captureExpeditionPostcard } from './postcard'
 import { fetchLiveAuroraKp, fetchSouthernAlpsWeather } from './spaceApi'
 import { CameraModeControls } from './ui/CameraModeControls'
 import { ExpeditionLogbook } from './ui/ExpeditionLogbook'
+import { IceTopBar } from './ui/IceTopBar'
 import { IceTouchActions } from './ui/IceTouchActions'
 import { Minimap } from './ui/Minimap'
 import { TelescopeModal } from './ui/TelescopeModal'
@@ -54,6 +57,7 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
   const nearTelescope = useIceShowcaseStore((s) => s.nearTelescope)
   const summitToastVisible = useIceShowcaseStore((s) => s.summitToastVisible)
   const descentToast = useIceShowcaseStore((s) => s.descentToast)
+  const crystalToastVisible = useIceShowcaseStore((s) => s.crystalToastVisible)
 
   const promptStops = useMemo(
     () =>
@@ -75,7 +79,59 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
 
   useEffect(() => {
     resetPenguinSpawn()
-    startArrivalIntro()
+    useIceShowcaseStore.getState().resetCrystals()
+
+    let handledDeepLink = false
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      const projectParam = params.get('project')
+      const sectionParam = params.get('section')
+      const spotParam = params.get('spot')
+
+      if (projectParam) {
+        const matchIdx = projects.findIndex((p) => p.title.toLowerCase() === projectParam.toLowerCase())
+        const projectDistrict = districts.find((d) => d.id === 'project')
+        if (matchIdx !== -1 && projectDistrict) {
+          const match = projects[matchIdx]
+          cancelArrivalIntro()
+          glideToLandmark(
+            projectDistrict.position[0],
+            projectDistrict.position[1],
+            LAGOON_CENTER[0],
+            LAGOON_CENTER[1],
+          )
+          cameraModeState.snapPending = true
+          useIceShowcaseStore.getState().setNearProject(matchIdx, match.title)
+          useGameStore.getState().openPanel(`project::${match.title}`)
+          handledDeepLink = true
+        }
+      } else if (sectionParam) {
+        const match = sections.find((s) => s.id.toLowerCase() === sectionParam.toLowerCase())
+        const targetDistrict = match ? districts.find((d) => d.id === (match.id as SectionId)) : undefined
+        if (match && targetDistrict) {
+          cancelArrivalIntro()
+          glideToLandmark(
+            targetDistrict.position[0],
+            targetDistrict.position[1],
+            LAGOON_CENTER[0],
+            LAGOON_CENTER[1],
+          )
+          cameraModeState.snapPending = true
+          useGameStore.getState().openPanel(match.id)
+          handledDeepLink = true
+        }
+      } else if (spotParam === 'summit') {
+        cancelArrivalIntro()
+        glideToSummit()
+        cameraModeState.snapPending = true
+        handledDeepLink = true
+      }
+    }
+
+    if (!handledDeepLink) {
+      startArrivalIntro()
+    }
+
     const telemetryController = new AbortController()
     fetchLiveAuroraKp(telemetryController.signal)
       .then((res) => {
@@ -103,6 +159,7 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
       store.setDescentToast(null)
       store.setSlalomGateIndex(0)
       store.setSkyMood('midnight')
+      store.resetCrystals()
     }
   }, [])
 
@@ -121,6 +178,14 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
     }, 5200)
     return () => window.clearTimeout(timer)
   }, [descentToast])
+
+  useEffect(() => {
+    if (!crystalToastVisible) return
+    const timer = window.setTimeout(() => {
+      useIceShowcaseStore.getState().dismissCrystalToast()
+    }, 5600)
+    return () => window.clearTimeout(timer)
+  }, [crystalToastVisible])
 
   useEffect(() => {
     if (openSectionId) return
@@ -181,6 +246,7 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
       {!hudHidden && (
         <>
           <TouchControls />
+          {!anyModalOpen && <IceTopBar />}
           {!anyModalOpen && <Minimap />}
           {!anyModalOpen && <CameraModeControls />}
           {!anyModalOpen && <IceTouchActions />}
@@ -207,8 +273,8 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
           )}
           {!anyModalOpen && (
             <OnboardingHint
-              desktopHint="WASD waddle · Space slide · F hop · L logbook · T sky · E enter · H photo"
-              touchHint="Drag to waddle · tap Belly Slide · tap ENTER to open"
+              desktopHint="WASD or click ground · Space slide · F hop · L logbook · T sky · E enter · H photo"
+              touchHint="Drag or tap ground · Belly Slide · tap ENTER to open"
             />
           )}
           <AudioControl />
@@ -223,6 +289,14 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
             <div className="completion-toast-title">{descentToast ?? ''}</div>
             <div className="completion-toast-body">
               Carved straight from the Southern Alps ridge onto the Frozen Lagoon ice sheet.
+            </div>
+          </div>
+          <div
+            className={`completion-toast ice-summit-toast ice-crystal-toast${crystalToastVisible ? '' : ' completion-toast-hidden'}`}
+          >
+            <div className="completion-toast-title">Aurora Dash Unlocked!</div>
+            <div className="completion-toast-body">
+              All 5 Aurora Shards collected — +20% glide speed and Aurora Halo Crown active!
             </div>
           </div>
         </>

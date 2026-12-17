@@ -9,7 +9,7 @@ import { ISLAND_HALF_X, ISLAND_HALF_Z, SUMMIT_POINT } from './islandConfig'
 import { getTerrainHeight } from './terrainHeight'
 import { getIceFactor, getSummitChuteMask, isOnIce } from './iceZones'
 import { getStructureColliders } from './structureColliders'
-import { isPenguinAtSummit, penguinState, penguinStats, triggerPenguinHop, type PenguinSurface } from './penguinState'
+import { isPenguinAtSummit, penguinState, penguinStats, triggerPenguinHop, clearWalkTarget, walkTargetState, type PenguinSurface } from './penguinState'
 import { cancelArrivalIntro } from './cameraMode'
 import { PenguinModel } from './PenguinModel'
 import { useIceShowcaseStore } from './iceShowcaseState'
@@ -42,6 +42,8 @@ export function PenguinCharacter() {
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
     const controlsEnabled = useGameStore.getState().controlsEnabled
+    const auroraRush = useIceShowcaseStore.getState().auroraRush
+    const rushScale = auroraRush ? 1.2 : 1.0
     const keys = getKeys()
 
     let throttle = 0
@@ -61,6 +63,24 @@ export function PenguinCharacter() {
 
       if (Math.abs(throttle) > 0.05 || Math.abs(turn) > 0.05 || slideKey) {
         cancelArrivalIntro()
+        clearWalkTarget()
+      }
+    }
+
+    // Click-to-walk autopilot toward clicked ground/ice destination when no manual input is active
+    if (controlsEnabled && walkTargetState.active) {
+      const dx = walkTargetState.x - penguinState.position.x
+      const dz = walkTargetState.z - penguinState.position.z
+      const dist = Math.hypot(dx, dz)
+      if (dist < 2.6 || performance.now() - walkTargetState.startedAt > 14000) {
+        clearWalkTarget()
+      } else {
+        const targetYaw = Math.atan2(dx, dz)
+        let angleDiff = targetYaw - penguinState.yaw
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2
+        turn = clamp(angleDiff * 2.2, -1, 1)
+        throttle = Math.abs(angleDiff) < 1.15 ? (dist > 14 ? 1 : 0.82) : 0.32
       }
     }
 
@@ -80,7 +100,7 @@ export function PenguinCharacter() {
       !inOceanNow &&
       (onIceSheet || (slideKey && (Math.abs(throttle) > 0.05 || penguinState.speed > 4)))
 
-    const turnSpeed = wantsSlide ? SLIDE_TURN_RATE : TURN_RATE
+    const turnSpeed = (walkTargetState.active ? 4.4 : wantsSlide ? SLIDE_TURN_RATE : TURN_RATE)
     penguinState.yaw += turn * turnSpeed * dt
 
     const hx = Math.sin(penguinState.yaw)
@@ -97,9 +117,9 @@ export function PenguinCharacter() {
       penguinState.speed = Math.hypot(penguinState.vx, penguinState.vz)
     } else if (wantsSlide) {
       // Momentum-driven belly slide: glide carries tangential momentum & speeds up down slopes
-      const targetMax = onGlacierChute ? 54 : onIceSheet ? SLIDE_MAX_SPEED : SLIDE_MAX_SPEED * 0.85
+      const targetMax = (onGlacierChute ? 54 : onIceSheet ? SLIDE_MAX_SPEED : SLIDE_MAX_SPEED * 0.85) * rushScale
       if (Math.abs(throttle) > 0.05) {
-        const thrust = throttle * SLIDE_ACCEL * dt
+        const thrust = throttle * SLIDE_ACCEL * rushScale * dt
         penguinState.vx += hx * thrust
         penguinState.vz += hz * thrust
       } else {
@@ -136,10 +156,10 @@ export function PenguinCharacter() {
       penguinState.speed = Math.hypot(penguinState.vx, penguinState.vz)
     } else {
       // Crisp upright snow waddle (or ocean paddle)
-      const maxSpd = inOceanNow ? WALK_MAX_SPEED * 0.78 : WALK_MAX_SPEED
+      const maxSpd = (inOceanNow ? WALK_MAX_SPEED * 0.78 : WALK_MAX_SPEED) * rushScale
       const targetSpeed = throttle * maxSpd
       const curForward = penguinState.vx * hx + penguinState.vz * hz
-      const rate = Math.abs(targetSpeed) > Math.abs(curForward) ? WALK_ACCEL : WALK_FRICTION
+      const rate = (Math.abs(targetSpeed) > Math.abs(curForward) ? WALK_ACCEL : WALK_FRICTION) * rushScale
       const diff = targetSpeed - curForward
       const nextForward = curForward + clamp(diff, -rate * dt, rate * dt)
       const cleanSpeed = Math.abs(nextForward) < 0.02 && throttle === 0 ? 0 : nextForward

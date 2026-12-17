@@ -53,11 +53,35 @@ const STATION_META: Record<
 }
 
 function DiscoveryBody({ section }: { section: SectionContent }) {
-  const [activeIndex, setActiveIndex] = useState(() =>
-    section.id === 'project' ? useIceShowcaseStore.getState().focusedProjectIndex : 0,
-  )
-  const [copiedEmail, setCopiedEmail] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(() => {
+    if (section.id !== 'project') return 0
+    const title = useGameStore.getState().focusedProjectTitle
+    if (title && section.projects) {
+      const idx = section.projects.findIndex((p) => p.title.toLowerCase() === title.toLowerCase())
+      if (idx !== -1) return idx
+    }
+    return useIceShowcaseStore.getState().focusedProjectIndex
+  })
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const liveWeather = useIceShowcaseStore((s) => s.liveWeather)
+
+  useEffect(() => {
+    if (!copiedKey) return
+    const timer = window.setTimeout(() => setCopiedKey(null), 2000)
+    return () => window.clearTimeout(timer)
+  }, [copiedKey])
+
+  const copyAuroraLink = (key: string, params: { section?: string; project?: string }) => {
+    try {
+      const url = new URL('/worlds/ice-island', window.location.origin)
+      if (params.project) url.searchParams.set('project', params.project)
+      else if (params.section) url.searchParams.set('section', params.section)
+      void navigator.clipboard?.writeText(url.toString())
+      setCopiedKey(key)
+    } catch {
+      // Ignore clipboard failures in restricted contexts
+    }
+  }
 
   const timeline = section.timeline ?? []
   const projects = section.projects ?? []
@@ -147,17 +171,49 @@ function DiscoveryBody({ section }: { section: SectionContent }) {
               <div className="ice-detail-card">
                 <div className="ice-detail-head">
                   <h3>{p.title}</h3>
-                  {p.links.length > 0 && (
-                    <div className="ice-inline-links">
-                      {p.links.map((link) => (
-                        <a key={link.label} href={link.href} target="_blank" rel="noreferrer">
-                          {link.label} ↗
-                        </a>
-                      ))}
-                    </div>
-                  )}
+                  <div className="ice-inline-links">
+                    <button
+                      type="button"
+                      className={`ice-copy-link-btn${copiedKey === `project::${p.title}` ? ' is-copied' : ''}`}
+                      onClick={() => copyAuroraLink(`project::${p.title}`, { project: p.title })}
+                    >
+                      {copiedKey === `project::${p.title}` ? 'Copied Link ✓' : 'Copy Link'}
+                    </button>
+                    {p.links.map((link) => (
+                      <a key={link.label} href={link.href} target="_blank" rel="noreferrer">
+                        {link.label} ↗
+                      </a>
+                    ))}
+                  </div>
                 </div>
                 <p className="ice-detail-desc">{p.description}</p>
+                {p.metrics && p.metrics.length > 0 && (
+                  <div className="ice-project-metrics" aria-label={`${p.title} key metrics`}>
+                    {p.metrics.map((metric) => (
+                      <div key={metric.label} className="ice-project-metric-tile">
+                        <span className="ice-project-metric-value">{metric.value}</span>
+                        <span className="ice-project-metric-label">{metric.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {p.architecture && p.architecture.length > 0 && (
+                  <div className="ice-project-arch" aria-label={`${p.title} architecture flow`}>
+                    {p.architecture.map((step, idx) => (
+                      <div key={step.stage} className="ice-project-arch-step">
+                        {idx > 0 && (
+                          <span className="ice-project-arch-arrow" aria-hidden="true">
+                            &rarr;
+                          </span>
+                        )}
+                        <div className="ice-project-arch-node">
+                          <span className="ice-project-arch-stage">{step.stage}</span>
+                          <span className="ice-project-arch-detail">{step.detail}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {p.highlights && p.highlights.length > 0 && (
                   <ul className="ice-bullet-list">
                     {p.highlights.map((point) => (
@@ -232,35 +288,40 @@ function DiscoveryBody({ section }: { section: SectionContent }) {
         </div>
       )}
 
-      {(section.links.length > 0 || emailAddress) && (
-        <div className="ice-action-links">
-          {section.links.map((link) => (
-            <a key={link.label} href={link.href} target="_blank" rel="noreferrer" className="ice-action-link">
-              {link.label}
-              <span aria-hidden="true">↗</span>
-            </a>
-          ))}
-          {emailAddress && (
-            <button
-              type="button"
-              className={`ice-action-link ice-copy-btn${copiedEmail ? ' is-copied' : ''}`}
-              onClick={() => {
-                navigator.clipboard?.writeText(emailAddress).catch(() => {})
-                setCopiedEmail(true)
-                window.setTimeout(() => setCopiedEmail(false), 2000)
-              }}
-            >
-              {copiedEmail ? 'Copied Email ✓' : 'Copy Email'}
-            </button>
-          )}
-        </div>
-      )}
+      <div className="ice-action-links">
+        {section.links.map((link) => (
+          <a key={link.label} href={link.href} target="_blank" rel="noreferrer" className="ice-action-link">
+            {link.label}
+            <span aria-hidden="true">↗</span>
+          </a>
+        ))}
+        {emailAddress && (
+          <button
+            type="button"
+            className={`ice-action-link ice-copy-btn${copiedKey === 'email' ? ' is-copied' : ''}`}
+            onClick={() => {
+              navigator.clipboard?.writeText(emailAddress).catch(() => {})
+              setCopiedKey('email')
+            }}
+          >
+            {copiedKey === 'email' ? 'Copied Email ✓' : 'Copy Email'}
+          </button>
+        )}
+        <button
+          type="button"
+          className={`ice-action-link ice-copy-btn${copiedKey === `section::${section.id}` ? ' is-copied' : ''}`}
+          onClick={() => copyAuroraLink(`section::${section.id}`, { section: section.id })}
+        >
+          {copiedKey === `section::${section.id}` ? 'Copied Section Link ✓' : 'Copy Section Link'}
+        </button>
+      </div>
     </div>
   )
 }
 
 export function ArcticDiscoveryModal() {
   const openSectionId = useGameStore((s) => s.openSectionId)
+  const focusedProjectTitle = useGameStore((s) => s.focusedProjectTitle)
   const visitedIds = useGameStore((s) => s.visitedSectionIds)
   const openPanel = useGameStore((s) => s.openPanel)
   const closePanel = useGameStore((s) => s.closePanel)
@@ -318,7 +379,7 @@ export function ArcticDiscoveryModal() {
           </div>
         </header>
 
-        <DiscoveryBody key={section.id} section={section} />
+        <DiscoveryBody key={`${section.id}:${focusedProjectTitle ?? ''}`} section={section} />
 
         <nav className="ice-compass-rail" aria-label="Jump between polar landmarks">
           {districts.map((d) => {

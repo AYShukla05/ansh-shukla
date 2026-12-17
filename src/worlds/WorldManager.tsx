@@ -1,4 +1,6 @@
+import { Suspense } from 'react'
 import { getWorld } from '../config/worldRegistry'
+import { LoadingScreen } from '../ui/LoadingScreen'
 
 interface WorldManagerProps {
   worldId: string
@@ -19,7 +21,17 @@ export function WorldManager({ worldId, onExit, onEnterWorld }: WorldManagerProp
 
   return (
     <div className={`world-shell world-shell--${worldId}`}>
-      <World onExitWorld={onExit} onEnterWorld={onEnterWorld} />
+      <Suspense
+        fallback={
+          <LoadingScreen
+            forceVisible
+            kicker={world.name}
+            hint={world.loadingHint ?? 'Loading world…'}
+          />
+        }
+      >
+        <World onExitWorld={onExit} onEnterWorld={onEnterWorld} />
+      </Suspense>
       <button className={`world-back-button world-back-button--${worldId}`} onClick={onExit}>
         ← Back to overview
       </button>

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { CatmullRomCurve3, DoubleSide, ExtrudeGeometry, Shape, Vector3, type Group } from 'three'
 import { getDistrict } from './districtLayout'
 import { getTerrainHeight } from './terrainHeight'
 import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
 import { CandyEntranceSign } from './CandyEntranceSign'
+import { interactionPulseState } from './navigation'
+import { playGearBoostSound } from './chocoAudio'
+import { useChocoStore } from './chocoStore'
 import {
   candy,
   cookieMaterialProps,
@@ -70,9 +73,12 @@ function IntermeshingGear({
   const rotorRef = useRef<Group>(null)
   const rotY = axis === 'x' ? (dir === 1 ? Math.PI / 2 : -Math.PI / 2) : dir === 1 ? 0 : Math.PI
 
+  const multRef = useRef(1)
   useFrame((_, delta) => {
+    const target = performance.now() < interactionPulseState.workshopBoostUntil ? 3.8 : 1
+    multRef.current += (target - multRef.current) * Math.min(1, delta * 3.5)
     if (rotorRef.current) {
-      rotorRef.current.rotation.z += delta * spinSpeed
+      rotorRef.current.rotation.z += delta * spinSpeed * multRef.current
     }
   })
 
@@ -393,20 +399,24 @@ export function ToffeeTinkerWorkshop() {
   const puff2Ref = useRef<Group>(null)
 
   useEffect(() => {
-    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS)
+    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS, { solidRadius: 11.5 })
     return () => unregisterStructureCollider(id)
   }, [])
 
-  useFrame(({ clock }) => {
-    const p1 = (clock.elapsedTime * 0.28) % 1
-    const p2 = (clock.elapsedTime * 0.28 + 0.5) % 1
+  const steamPhaseRef = useRef(0)
+  useFrame((_, delta) => {
+    const boosted = performance.now() < interactionPulseState.workshopBoostUntil
+    steamPhaseRef.current += Math.min(delta, 0.05) * (boosted ? 0.85 : 0.28)
+    const p1 = steamPhaseRef.current % 1
+    const p2 = (steamPhaseRef.current + 0.5) % 1
+    const puffGain = boosted ? 1.35 : 1
     if (puff1Ref.current) {
-      puff1Ref.current.position.set(p1 * 1.4, 21.4 + p1 * 6.5, p1 * 0.6)
-      puff1Ref.current.scale.setScalar(0.75 + Math.sin(p1 * Math.PI) * 0.55)
+      puff1Ref.current.position.set(p1 * 1.4, 21.4 + p1 * 6.5 * puffGain, p1 * 0.6)
+      puff1Ref.current.scale.setScalar((0.75 + Math.sin(p1 * Math.PI) * 0.55) * puffGain)
     }
     if (puff2Ref.current) {
-      puff2Ref.current.position.set(p2 * 1.4, 21.4 + p2 * 6.5, p2 * 0.6)
-      puff2Ref.current.scale.setScalar(0.75 + Math.sin(p2 * Math.PI) * 0.55)
+      puff2Ref.current.position.set(p2 * 1.4, 21.4 + p2 * 6.5 * puffGain, p2 * 0.6)
+      puff2Ref.current.scale.setScalar((0.75 + Math.sin(p2 * Math.PI) * 0.55) * puffGain)
     }
   })
 
@@ -451,7 +461,18 @@ export function ToffeeTinkerWorkshop() {
       </group>
 
       {/* ZONE 3: Right/Front Clockwork Tower + 3 Intermeshing Gears + Taffy Puller */}
-      <group position={[7.4, 0.7, 3.6]}>
+      <group
+        position={[7.4, 0.7, 3.6]}
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          if (e.delta > 5) return
+          e.stopPropagation()
+          interactionPulseState.workshopBoostUntil = performance.now() + 4500
+          playGearBoostSound()
+          useChocoStore.getState().showToast('Clockwork overdrive! Gears spinning fast')
+        }}
+        onPointerOver={() => { document.body.style.cursor = 'pointer' }}
+        onPointerOut={() => { document.body.style.cursor = '' }}
+      >
         <mesh position={[0, 10.5, 0]} castShadow receiveShadow>
           <boxGeometry args={[5.4, 21, 5.4]} />
           <meshStandardMaterial {...caramelMaterialProps(candy.toffee)} />

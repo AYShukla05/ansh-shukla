@@ -437,14 +437,21 @@ function FlowerField() {
 
 export function IslandDressing() {
   useEffect(() => {
-    const solid: [number, number, number][] = [
-      [anchor('cottages').x, anchor('cottages').z, 13],
-      [anchor('gazebo').x, anchor('gazebo').z, 5],
-      [anchor('well').x, anchor('well').z, 3],
-      [anchor('grove').x, anchor('grove').z, 8],
-      [anchor('cove').x, anchor('cove').z, 7],
+    const entries: [number, number, number, number | false][] = [
+      [anchor('cottages').x, anchor('cottages').z, 13, 9.5],
+      [anchor('gazebo').x, anchor('gazebo').z, 5, 4.2],
+      [anchor('well').x, anchor('well').z, 3, 2.2],
+      [anchor('grove').x, anchor('grove').z, 8, 4.5],
+      [anchor('cove').x, anchor('cove').z, 7, false],
     ]
-    const ids = solid.map(([x, z, r]) => registerStructureCollider(x, z, r))
+    const ids = entries.map(([x, z, r, solidR]) =>
+      registerStructureCollider(
+        x,
+        z,
+        r,
+        solidR === false ? { solid: false } : { solidRadius: solidR },
+      ),
+    )
     return () => ids.forEach(unregisterStructureCollider)
   }, [])
 

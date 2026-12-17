@@ -21,12 +21,12 @@ export interface DistrictAnchor {
 //   Beanstalk  N  ·  Academy  NE  ·  Station (spawn)  E  ·  Windmill  SE
 //   Harbour  S  ·  Village  SW  ·  Workshop  W  ·  Castle  NW (mountain toe)
 export const districts: DistrictAnchor[] = [
-  { id: 'about', label: 'Gingerbread Village', position: [-140, -138], triggerRadius: 13 },
-  { id: 'skills', label: "Toffee Tinker's Workshop", position: [-100, -70], triggerRadius: 13 },
+  { id: 'about', label: 'Gingerbread Village', position: [-140, -138], triggerRadius: 15 },
+  { id: 'skills', label: "Toffee Tinker's Workshop", position: [-100, -70], triggerRadius: 19 },
   { id: 'project', label: 'Project Harbour', position: [HARBOUR_CENTER[0], HARBOUR_CENTER[1]], triggerRadius: 30 },
-  { id: 'experience', label: 'Toffee Beanstalk', position: [65, 100], triggerRadius: 11 },
-  { id: 'education', label: 'Cupcake Academy', position: [165, 95], triggerRadius: 12 },
-  { id: 'contact', label: 'Candy Castle', position: [-100, 30], triggerRadius: 18 },
+  { id: 'experience', label: 'Toffee Beanstalk', position: [65, 100], triggerRadius: 15 },
+  { id: 'education', label: 'Cupcake Academy', position: [165, 95], triggerRadius: 21 },
+  { id: 'contact', label: 'Candy Castle', position: [-100, 30], triggerRadius: 28 },
 ]
 
 export interface AmbientAnchor {

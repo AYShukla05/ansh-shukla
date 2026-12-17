@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { MOUNTAIN_CENTER, MOUNTAIN_BASE_RADIUS } from './islandConfig'
 import { getTerrainHeight } from './terrainHeight'
+import { MOUNTAIN_TRAIL_HALF_WIDTH, getMountainTrailDistance } from './mountainTrailLayout'
 import { candy, candyShellMaterialProps, frostyMaterialProps } from './materials/candyPalette'
 import { SwirlCone, Sprinkles } from './materials/detailKit'
 
@@ -31,9 +32,11 @@ const CASCADE_ARC_HALF = 0.85
 /** Railings only wrap the BACK of the cake — the whole cascade-facing
  * hemisphere is left bare so no gold hoop reads against the waterfall. */
 const RAIL_ARC_HALF = 1.7
+const TRAIL_CLEARANCE = MOUNTAIN_TRAIL_HALF_WIDTH + 2.4
+
 /** Shortest angular gap between two bearings. */
 function arcGap(a: number, b: number): number {
-  return Math.abs(((a - b + Math.PI) % (Math.PI * 2)) - Math.PI)
+  return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
 }
 
 /** Mean terrain height around a ring of the given radius. */
@@ -67,8 +70,8 @@ interface Rosette {
 }
 
 export function MountainOrnaments() {
-  const { railRings, balusters, rosettes, turrets } = useMemo(() => {
-    const railRings: { radius: number; y: number }[] = []
+  const { railArcs, balusters, rosettes, turrets } = useMemo(() => {
+    const railArcs: { radius: number; y: number; start: number; sweep: number }[] = []
     const balusters: Baluster[] = []
     const rosettes: Rosette[] = []
     const turrets: { x: number; z: number; y: number; scale: number; gold: boolean }[] = []
@@ -77,33 +80,52 @@ export function MountainOrnaments() {
       const lipR = tierRadius * 0.94
       const lipY = ringY(lipR)
 
-      // Gold railing — only on the upper tiers and only around the BACK
-      // hemisphere, so the whole waterfall face is clear of gold hoops.
-      if (ti >= 2) railRings.push({ radius: lipR, y: lipY + 1.4 })
+      // Gold railing — only on the upper tiers around the back hemisphere,
+      // split cleanly wherever the spiral climb boardwalk crosses the lip.
+      if (ti >= 2) {
+        const steps = 120
+        const arcStart = CASCADE_BEARING + RAIL_ARC_HALF
+        const arcSpan = Math.PI * 2 - RAIL_ARC_HALF * 2
+        let segStart: number | null = null
+        for (let s = 0; s <= steps; s++) {
+          const a = arcStart + (s / steps) * arcSpan
+          const ok =
+            s < steps &&
+            getMountainTrailDistance(MX + Math.cos(a) * lipR, MZ + Math.sin(a) * lipR) >= TRAIL_CLEARANCE
+          if (ok && segStart === null) {
+            segStart = a
+          } else if (!ok && segStart !== null) {
+            const sweep = a - segStart
+            if (sweep > 0.08) railArcs.push({ radius: lipR, y: lipY + 1.4, start: segStart, sweep })
+            segStart = null
+          }
+        }
+      }
+
       const postCount = Math.round(lipR * 0.5)
       for (let i = 0; ti >= 2 && i < postCount; i++) {
         const a = (i / postCount) * Math.PI * 2
         if (arcGap(a, CASCADE_BEARING) < RAIL_ARC_HALF) continue
-        balusters.push({
-          x: MX + Math.cos(a) * lipR,
-          z: MZ + Math.sin(a) * lipR,
-          y: lipY,
-          h: 2.6,
-        })
+        const x = MX + Math.cos(a) * lipR
+        const z = MZ + Math.sin(a) * lipR
+        if (getMountainTrailDistance(x, z) < TRAIL_CLEARANCE) continue
+        balusters.push({ x, z, y: lipY, h: 2.6 })
       }
 
       // Three stacked rows of piped strawberry rosettes hugging the riser —
-      // skipped across the cascade wedge so no horizontal band of pink beads
-      // crosses the waterfall.
+      // skipped across the cascade wedge and the boardwalk corridor.
       const roseR = tierRadius * 0.965
       const roseCount = Math.round(roseR * 1.0)
       for (let row = 0; row < 3; row++) {
         for (let i = 0; i < roseCount; i++) {
           const a = ((i + row * 0.5) / roseCount) * Math.PI * 2
           if (arcGap(a, CASCADE_BEARING) < CASCADE_ARC_HALF + 0.7) continue
+          const x = MX + Math.cos(a) * roseR
+          const z = MZ + Math.sin(a) * roseR
+          if (getMountainTrailDistance(x, z) < TRAIL_CLEARANCE - 0.4) continue
           rosettes.push({
-            x: MX + Math.cos(a) * roseR,
-            z: MZ + Math.sin(a) * roseR,
+            x,
+            z,
             y: lipY - 1.4 - row * 2.3,
             r: 1.4 + hash(i, ti * 7 + row) * 0.8,
           })
@@ -119,6 +141,7 @@ export function MountainOrnaments() {
           const rr = tierRadius * 0.78
           const x = MX + Math.cos(a) * rr
           const z = MZ + Math.sin(a) * rr
+          if (getMountainTrailDistance(x, z) < TRAIL_CLEARANCE + 1.4) continue
           turrets.push({
             x,
             z,
@@ -130,25 +153,20 @@ export function MountainOrnaments() {
       }
     })
 
-    return { railRings, balusters, rosettes, turrets }
+    return { railArcs, balusters, rosettes, turrets }
   }, [])
 
   return (
     <group>
-      {/* gold railing hoops — open rings, the sweep stops short of the
-          cascade wedge so no bar crosses the waterfall */}
-      {railRings.map((r, i) => {
-        const arc = Math.PI * 2 - RAIL_ARC_HALF * 2
-        const gapRot = CASCADE_BEARING - (Math.PI + arc / 2)
-        return (
-          <group key={`rail${i}`} position={[MX, r.y, MZ]} rotation={[0, gapRot, 0]}>
-            <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
-              <torusGeometry args={[r.radius, 0.42, 10, Math.max(56, Math.round(r.radius)), arc]} />
-              <meshStandardMaterial {...candyShellMaterialProps(candy.goldBright)} />
-            </mesh>
-          </group>
-        )
-      })}
+      {/* gold railing arcs — open across both the cascade wedge and the spiral trail */}
+      {railArcs.map((r, i) => (
+        <group key={`rail${i}`} position={[MX, r.y, MZ]} rotation={[0, -r.start, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <torusGeometry args={[r.radius, 0.42, 10, Math.max(12, Math.round(r.radius * r.sweep * 0.5)), r.sweep]} />
+            <meshStandardMaterial {...candyShellMaterialProps(candy.goldBright)} />
+          </mesh>
+        </group>
+      ))}
 
       {/* railing balusters — one instanced field */}
       {balusters.length > 0 && (
@@ -162,6 +180,7 @@ export function MountainOrnaments() {
               mesh.setMatrixAt(i, _m)
             })
             mesh.instanceMatrix.needsUpdate = true
+            mesh.computeBoundingSphere()
           }}
           args={[undefined, undefined, balusters.length]}
           castShadow
@@ -184,6 +203,7 @@ export function MountainOrnaments() {
               mesh.setMatrixAt(i, _m)
             })
             mesh.instanceMatrix.needsUpdate = true
+            mesh.computeBoundingSphere()
           }}
           args={[undefined, undefined, rosettes.length]}
           castShadow

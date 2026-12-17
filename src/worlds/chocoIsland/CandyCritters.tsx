@@ -2,6 +2,8 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { DoubleSide, type Group } from 'three'
 import { getTerrainHeight } from './terrainHeight'
+import { characterState } from './characterState'
+import { SUMMIT_OVERLOOK } from './mountainTrailLayout'
 import { candy, candyShellMaterialProps, icingMaterialProps } from './materials/candyPalette'
 
 interface ButterflySpec {
@@ -74,22 +76,59 @@ function SugarButterfly({ spec }: { spec: ButterflySpec }) {
   const rootRef = useRef<Group>(null)
   const leftWingRef = useRef<Group>(null)
   const rightWingRef = useRef<Group>(null)
+  const scareRef = useRef({ ox: 0, oy: 0, oz: 0, vx: 0, vy: 0, vz: 0, panic: 0 })
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05)
     const t = clock.elapsedTime * spec.speed + spec.phase
-    const x = spec.cx + Math.sin(t) * spec.radiusX
-    const z = spec.cz + Math.sin(t * 2) * spec.radiusZ * 0.6
-    const y = spec.baseY + Math.sin(t * 3.1) * 0.85
+    const bx = spec.cx + Math.sin(t) * spec.radiusX
+    const bz = spec.cz + Math.sin(t * 2) * spec.radiusZ * 0.6
+    const by = spec.baseY + Math.sin(t * 3.1) * 0.85
 
-    const dx = Math.cos(t) * spec.radiusX * spec.speed
-    const dz = Math.cos(t * 2) * spec.radiusZ * 1.2 * spec.speed
+    const sc = scareRef.current
+    const px = characterState.position.x
+    const py = characterState.position.y + 1.4
+    const pz = characterState.position.z
+    const wx = bx + sc.ox
+    const wy = by + sc.oy
+    const wz = bz + sc.oz
+    const rx = wx - px
+    const ry = wy - py
+    const rz = wz - pz
+    const dist = Math.hypot(rx, ry, rz)
+    const playerSpd = Math.abs(characterState.speed)
+    if (dist < 8.5 && dist > 0.05 && (playerSpd > 3.5 || dist < 4.5)) {
+      const push = ((8.5 - dist) / 8.5) * (18 + Math.min(20, playerSpd * 0.6))
+      sc.vx += (rx / dist) * push * dt
+      sc.vz += (rz / dist) * push * dt
+      sc.vy += (9 + (8.5 - dist) * 1.4) * dt
+      sc.panic = Math.min(1, sc.panic + dt * 5.5)
+    } else {
+      sc.panic = Math.max(0, sc.panic - dt * 1.4)
+    }
+
+    // Softly spring back toward natural orbit once clear
+    sc.vx += -sc.ox * 2.2 * dt
+    sc.vy += -sc.oy * 2.4 * dt
+    sc.vz += -sc.oz * 2.2 * dt
+    const damp = Math.exp(-3.1 * dt)
+    sc.vx *= damp
+    sc.vy *= damp
+    sc.vz *= damp
+    sc.ox += sc.vx * dt
+    sc.oy = Math.max(-0.5, Math.min(11, sc.oy + sc.vy * dt))
+    sc.oz += sc.vz * dt
+
+    const dx = Math.cos(t) * spec.radiusX * spec.speed + sc.vx
+    const dz = Math.cos(t * 2) * spec.radiusZ * 1.2 * spec.speed + sc.vz
 
     if (rootRef.current) {
-      rootRef.current.position.set(x, y, z)
+      rootRef.current.position.set(bx + sc.ox, by + sc.oy, bz + sc.oz)
       rootRef.current.rotation.y = Math.atan2(dx, dz)
     }
 
-    const flap = Math.sin(clock.elapsedTime * 15 + spec.phase * 4) * 0.72 + 0.15
+    const flapRate = 15 + sc.panic * 14
+    const flap = Math.sin(clock.elapsedTime * flapRate + spec.phase * 4) * 0.72 + 0.15
     if (leftWingRef.current) leftWingRef.current.rotation.z = flap
     if (rightWingRef.current) rightWingRef.current.rotation.z = -flap
   })
@@ -219,8 +258,8 @@ function GummyCritter({ spec }: { spec: GummySpec }) {
  *  gummy-puff critters adding cheerful life around the island landmarks. */
 export function CandyCritters() {
   const butterflies = useMemo<ButterflySpec[]>(
-    () =>
-      BUTTERFLY_CENTERS.map(([cx, cz], i) => ({
+    () => [
+      ...BUTTERFLY_CENTERS.map(([cx, cz], i) => ({
         cx,
         cz,
         baseY: getTerrainHeight(cx, cz) + 3.4 + (i % 3) * 0.9,
@@ -231,6 +270,19 @@ export function CandyCritters() {
         color: BUTTERFLY_COLORS[i % BUTTERFLY_COLORS.length],
         scale: 1.35 + (i % 3) * 0.22,
       })),
+      // 3 extra Sugar Butterflies fluttering near the Cherry Summit railing
+      ...[0, 1, 2].map((i) => ({
+        cx: SUMMIT_OVERLOOK.x + Math.cos(i * 2.1 + 0.6) * 5.2,
+        cz: SUMMIT_OVERLOOK.z + Math.sin(i * 2.1 + 0.6) * 5.2,
+        baseY: SUMMIT_OVERLOOK.y + 3.1 + i * 0.55,
+        radiusX: 3.6 + i * 0.8,
+        radiusZ: 3.2 + i * 0.7,
+        speed: 0.72 + i * 0.14,
+        phase: 20 + i * 1.9,
+        color: BUTTERFLY_COLORS[(i + 1) % BUTTERFLY_COLORS.length],
+        scale: 1.45,
+      })),
+    ],
     [],
   )
 

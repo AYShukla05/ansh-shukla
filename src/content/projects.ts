@@ -7,6 +7,18 @@ export const projects: ProjectEntry[] = [
     title: 'SmartKart',
     description:
       'A full-stack, multi-role e-commerce platform built on Django and Angular 20 with semantic search, agentic seller workflows, and a multi-turn buyer assistant.',
+    metrics: [
+      { value: '208', label: 'Automated Tests' },
+      { value: '20+', label: 'REST Endpoints' },
+      { value: '11', label: 'AI Read Tools' },
+      { value: '3 Roles', label: 'JWT RBAC' },
+    ],
+    architecture: [
+      { stage: 'Frontend', detail: 'Angular 20 · Signals · OnPush' },
+      { stage: 'API', detail: '6 Django Apps · Atomic Checkout' },
+      { stage: 'Data', detail: 'PostgreSQL · pgvector · S3' },
+      { stage: 'AI', detail: 'Voyage · Claude Haiku 4.5' },
+    ],
     highlights: [
       'Multi-role access for Buyer, Seller, and Admin across 6 Django apps and 20+ REST endpoints, with role-aware API responses and JWT RBAC',
       'Concurrency-safe checkout using transaction.atomic() and select_for_update(), price snapshotting at purchase time, and multi-currency INR display conversion',
@@ -35,6 +47,18 @@ export const projects: ProjectEntry[] = [
     title: 'LoreTrace',
     description:
       'An async worldbuilding & story-lore consistency platform powered by FastAPI, PostgreSQL + pgvector, and Angular 21 with grounded RAG Q&A and contradiction detection.',
+    metrics: [
+      { value: '180+', label: 'Backend Tests' },
+      { value: 'HNSW', label: 'Hybrid RAG' },
+      { value: 'Skip-Lock', label: 'Async Queue' },
+      { value: 'Cited', label: 'Q&A & Checks' },
+    ],
+    architecture: [
+      { stage: 'Frontend', detail: 'Angular 21 · Graphs & Timelines' },
+      { stage: 'API', detail: 'Async FastAPI · SQLAlchemy 2.0' },
+      { stage: 'Queue & DB', detail: 'Postgres Skip-Locked · pgvector' },
+      { stage: 'AI', detail: 'BGE-small · Groq Inference' },
+    ],
     highlights: [
       'Async FastAPI + SQLAlchemy 2.0 + Alembic backend with background worker queue using PostgreSQL SELECT ... FOR UPDATE SKIP LOCKED',
       'Hybrid lore indexing and semantic retrieval with BGE-small embeddings and pgvector HNSW similarity search',

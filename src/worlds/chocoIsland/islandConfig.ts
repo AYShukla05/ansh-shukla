@@ -47,3 +47,10 @@ export const MOUNTAIN_PEAK_HEIGHT = 108
  * grass. */
 export const HARBOUR_CENTER: [number, number] = [80, -155]
 export const HARBOUR_BASIN_R = 24
+
+/** Distant, mist-shrouded uncharted island silhouette placed along Tier 2's
+ *  NNW outward sightline — hints at a future world without revealing its theme. */
+export const HORIZON_ISLAND_POS: [number, number] = [-330, 1020]
+
+/** Companion misty twin sea-stacks visible along Tier 3's western sunset view. */
+export const WEST_STACKS_POS: [number, number] = [-885, 30]

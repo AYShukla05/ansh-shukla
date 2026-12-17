@@ -5,7 +5,7 @@ import { COAST_MIN_RADIUS } from './terrainHeight'
 import { candy } from './materials/candyPalette'
 import { createRippleTexture } from './materials/proceduralTextures'
 
-const OUTER_RADIUS = 1600
+const OUTER_RADIUS = 2600
 // Inner edge sits inside the coastline's real minimum radius so the ring
 // never leaves a bare seafloor gap where a bay pulls the coast inward.
 const INNER_RADIUS = COAST_MIN_RADIUS - 70

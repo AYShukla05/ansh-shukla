@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import type { Group, Mesh } from 'three'
+import { interactionPulseState } from './navigation'
+import { playFountainSplashSound } from './chocoAudio'
+import { useChocoStore } from './chocoStore'
 import { getDistrict } from './districtLayout'
 import { getTerrainHeight } from './terrainHeight'
-import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
+import { registerSolidCircles, registerStructureCollider, unregisterStructureCollider } from './structureColliders'
 import { CandyEntranceSign } from './CandyEntranceSign'
 import {
   candy,
@@ -307,20 +310,33 @@ function Fountain() {
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    if (wellRef.current) wellRef.current.scale.setScalar(1 + Math.sin(t * 3) * 0.06)
+    const elapsed = (performance.now() - interactionPulseState.fountainPulseAt) / 1000
+    const burst = elapsed >= 0 && elapsed < 2.2 ? Math.sin(((2.2 - elapsed) / 2.2) * (Math.PI / 2)) : 0
+    if (wellRef.current) wellRef.current.scale.setScalar(1 + Math.sin(t * 3) * 0.06 + burst * 0.36)
     dropRefs.current.forEach((drop, i) => {
       if (!drop) return
-      const phase = (t * 0.85 + i / 6) % 1
+      const phase = (t * (0.85 + burst * 0.9) + i / 6) % 1
       const angle = (i / 6) * Math.PI * 2 + t * 0.25
-      const radial = 0.35 + phase * 1.65
-      const height = 3.7 + Math.sin(phase * Math.PI) * 1.9 - phase * 1.8
-      const s = Math.sin(phase * Math.PI) * 0.95
+      const radial = 0.35 + phase * (1.65 + burst * 0.85)
+      const height = 3.7 + Math.sin(phase * Math.PI) * (1.9 + burst * 1.9) - phase * 1.8
+      const s = Math.sin(phase * Math.PI) * (0.95 + burst * 0.4)
       drop.position.set(Math.cos(angle) * radial, height, Math.sin(angle) * radial)
       drop.scale.setScalar(Math.max(0.05, s))
     })
   })
   return (
-    <group position={[0, BASE_Y - 0.4, -PLATFORM_R - 5]}>
+    <group
+      position={[0, BASE_Y - 0.4, -PLATFORM_R - 5]}
+      onClick={(e: ThreeEvent<MouseEvent>) => {
+        if (e.delta > 5) return
+        e.stopPropagation()
+        interactionPulseState.fountainPulseAt = performance.now()
+        playFountainSplashSound()
+        useChocoStore.getState().showToast('Chocolate fountain splash!')
+      }}
+      onPointerOver={() => { document.body.style.cursor = 'pointer' }}
+      onPointerOut={() => { document.body.style.cursor = '' }}
+    >
       {/* wide shallow basin filled with chocolate */}
       <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[4.6, 5.2, 1.2, 30]} />
@@ -374,8 +390,26 @@ function Fountain() {
 
 export function CandyCastle() {
   useEffect(() => {
-    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS)
-    return () => unregisterStructureCollider(id)
+    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS, { solidRadius: 19.5 })
+    const cosG = Math.cos(GATE_YAW)
+    const sinG = Math.sin(GATE_YAW)
+    const towerCorners: [number, number][] = [
+      [-RING, -RING],
+      [RING, -RING],
+      [RING, RING],
+      [-RING, RING],
+    ]
+    const clearTowers = registerSolidCircles(
+      towerCorners.map(([lx, lz]) => ({
+        x: CX + lx * cosG + lz * sinG,
+        z: CZ - lx * sinG + lz * cosG,
+        radius: 4.2,
+      })),
+    )
+    return () => {
+      unregisterStructureCollider(id)
+      clearTowers()
+    }
   }, [])
 
   const corners = useMemo<[number, number][]>(

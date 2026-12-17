@@ -1,10 +1,39 @@
-import type { ComponentType } from 'react'
-import { NightIslandWorld } from '../worlds/nightIsland/NightIslandWorld'
+import { lazy, type ComponentType } from 'react'
 import { NightIslandPreview } from '../worlds/nightIsland/preview/NightIslandPreview'
-import { ChocoIslandWorld } from '../worlds/chocoIsland/ChocoIslandWorld'
 import { ChocoIslandPreview } from '../worlds/chocoIsland/preview/ChocoIslandPreview'
 import { CoralWayfarerPreview } from '../scene/preview/CoralWayfarerPreview'
 import { IceIslandPreview } from '../scene/preview/IceIslandPreview'
+
+type WorldModule = Promise<{ default: ComponentType<WorldComponentProps> }>
+
+const worldLoaders: Record<string, () => WorldModule> = {
+  'choco-island': () =>
+    import('../worlds/chocoIsland/ChocoIslandWorld').then((m) => ({ default: m.ChocoIslandWorld })),
+  'night-island': () =>
+    import('../worlds/nightIsland/NightIslandWorld').then((m) => ({ default: m.NightIslandWorld })),
+}
+
+const preloadCache = new Map<string, WorldModule>()
+
+function loadWorld(id: string): WorldModule {
+  const cached = preloadCache.get(id)
+  if (cached) return cached
+  const pending = worldLoaders[id]()
+  preloadCache.set(id, pending)
+  pending.catch(() => {
+    if (preloadCache.get(id) === pending) preloadCache.delete(id)
+  })
+  return pending
+}
+
+/** Warms a world's lazy chunk on hover/focus so entering feels instant. */
+export function preloadWorld(id: string): void {
+  if (!worldLoaders[id] || preloadCache.has(id)) return
+  void loadWorld(id).catch(() => {})
+}
+
+const ChocoIslandWorld = lazy(() => loadWorld('choco-island'))
+const NightIslandWorld = lazy(() => loadWorld('night-island'))
 
 export interface WorldComponentProps {
   onExitWorld: () => void
@@ -19,6 +48,7 @@ export interface WorldEntry {
   accentColor: string
   /** Inner sky tone inside the WorldHub glass orb. */
   backdropColor?: string
+  loadingHint?: string
   featured: boolean
   comingSoon?: boolean
   component: ComponentType<WorldComponentProps>
@@ -33,7 +63,8 @@ export const worldRegistry: WorldEntry[] = [
     name: 'Bonbon Isle',
     tagline: 'Step off the train and wander an isle of sweets — a portfolio to explore',
     accentColor: '#ff7eb6',
-    backdropColor: '#2c1426',
+    backdropColor: '#a8d4fa',
+    loadingHint: 'Warming up the frosting & laying the cookie trail...',
     featured: true,
     component: ChocoIslandWorld,
     previewComponent: ChocoIslandPreview,

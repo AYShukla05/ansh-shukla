@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { ExtrudeGeometry, Shape, type Group } from 'three'
+import { ExtrudeGeometry, Shape, type Group, type Mesh, type MeshStandardMaterial } from 'three'
 import { getDistrict } from './districtLayout'
 import { getTerrainHeight } from './terrainHeight'
-import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
+import { registerSolidCircles, registerStructureCollider, unregisterStructureCollider } from './structureColliders'
 import { CandyEntranceSign } from './CandyEntranceSign'
 import { createSwirlTexture } from './materials/proceduralTextures'
+import { interactionPulseState } from './navigation'
+import { playChimneyPuffSound } from './chocoAudio'
+import { useChocoStore } from './chocoStore'
 import {
   candy,
   cookieMaterialProps,
@@ -142,6 +145,17 @@ function Cottage({
 // --- the central bakery: gingerbread hall + domed brick oven + chimney -------
 function Bakery() {
   const lollyRef = useRef<Group>(null)
+  const puffRefs = useRef<Array<Mesh | null>>([])
+  const puffSeeds = useMemo(
+    () =>
+      Array.from({ length: 10 }, (_, i) => ({
+        delay: i * 0.08,
+        dx: (i % 2 === 0 ? 1 : -1) * (0.4 + (i % 3) * 0.45) + 0.5,
+        dz: ((i % 3) - 1) * 0.65,
+        pink: i % 2 === 1,
+      })),
+    [],
+  )
   const swirlTex = useMemo(() => createSwirlTexture(candy.strawberryRich), [])
   const w = 11
   const d = 8.5
@@ -161,11 +175,64 @@ function Bakery() {
   }, [w, d, h, ridgeH])
 
   useFrame((_, delta) => {
-    if (lollyRef.current) lollyRef.current.rotation.y += delta * 0.9
+    const age = (performance.now() - interactionPulseState.bakeryAt) / 1000
+    const boost = age >= 0 && age < 2.2 ? Math.exp(-age * 1.8) * 6.5 : 0
+    if (lollyRef.current) lollyRef.current.rotation.y += delta * (0.9 + boost)
+    for (let i = 0; i < puffRefs.current.length; i++) {
+      const m = puffRefs.current[i]
+      if (!m) continue
+      const s = puffSeeds[i]
+      const local = age - s.delay
+      const active = local > 0 && local < 1.9
+      m.visible = active
+      if (!active) continue
+      const p = local / 1.9
+      m.position.set(-w / 2 - 0.4 + s.dx * local, 10.0 + local * 4.4, 0.5 + s.dz * local)
+      m.scale.setScalar(0.55 + p * 1.15)
+      const mat = m.material as MeshStandardMaterial
+      mat.opacity = Math.sin(p * Math.PI) * 0.78
+    }
   })
 
+  const handleBakeryClick = (e: { delta: number; stopPropagation: () => void }) => {
+    if (e.delta > 5) return
+    e.stopPropagation()
+    interactionPulseState.bakeryAt = performance.now()
+    playChimneyPuffSound()
+    useChocoStore.getState().showToast('Fresh gingerbread from the bakery!')
+  }
+
   return (
-    <group position={[0, 0.8, -4]}>
+    <group
+      position={[0, 0.8, -4]}
+      onClick={handleBakeryClick}
+      onPointerOver={() => {
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = ''
+      }}
+    >
+      {puffSeeds.map((s, i) => (
+        <mesh
+          key={`bp-${i}`}
+          ref={(el) => {
+            puffRefs.current[i] = el
+          }}
+          visible={false}
+        >
+          <sphereGeometry args={[0.95, 10, 8]} />
+          <meshStandardMaterial
+            color={s.pink ? candy.strawberry : candy.cloudLight}
+            emissive={s.pink ? candy.candyPink : candy.cream}
+            emissiveIntensity={s.pink ? 0.35 : 0.15}
+            transparent
+            opacity={0.6}
+            roughness={1}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
       {/* dough hall + chocolate half-timbered corner framing */}
       <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[w, h, d]} />
@@ -340,8 +407,19 @@ function LampPost({ position }: { position: [number, number, number] }) {
 
 export function GingerbreadVillage() {
   useEffect(() => {
-    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS)
-    return () => unregisterStructureCollider(id)
+    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS, { solid: false })
+    const clearBuildings = registerSolidCircles([
+      { x: CX, z: CZ, radius: 5.2 },
+      { x: CX - 11, z: CZ + 6, radius: 3.6 },
+      { x: CX + 10.5, z: CZ + 5, radius: 3.2 },
+      { x: CX - 11.5, z: CZ - 6, radius: 3.4 },
+      { x: CX + 11, z: CZ - 6, radius: 3.2 },
+    ])
+    return () => {
+      unregisterStructureCollider(id)
+      clearBuildings()
+      document.body.style.cursor = ''
+    }
   }, [])
 
   const rim = useMemo(() => circleRimPoints(16, 40), [])

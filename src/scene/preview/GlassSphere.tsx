@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
@@ -8,6 +8,10 @@ interface GlassSphereProps {
   children: ReactNode
   rimColor?: string
   skyColor?: string
+  /** Bright storybook daylight preset: uses a lower hero camera, warm-bright
+   *  fill, and transparent clearcoat glass so clouds/rainbows/sparkles inside
+   *  the globe stay sharp instead of dropping out of the transmission pass. */
+  daylight?: boolean
 }
 
 interface SpinState {
@@ -17,6 +21,9 @@ interface SpinState {
   currentTiltX: number
   dragging: boolean
   lastX: number
+  startX: number
+  startY: number
+  movedDistance: number
   hovered: boolean
 }
 
@@ -37,7 +44,7 @@ function InteractiveContent({
 
     const dt = Math.min(delta, 0.05)
     if (!reducedMotion && !spin.dragging) {
-      spin.targetYaw += dt * (spin.hovered ? 0.14 : 0.34)
+      spin.targetYaw += dt * (spin.hovered ? 0.1 : 0.24)
     }
 
     spin.currentYaw = THREE.MathUtils.damp(spin.currentYaw, spin.targetYaw, 8, dt)
@@ -60,11 +67,15 @@ export function DioramaPedestal({
   topColor = '#4a3028',
   bandColor = '#f4b668',
   glowColor = '#ff7eb6',
+  glowIntensity = 0.85,
+  pearlColor,
 }: {
   radius?: number
   topColor?: string
   bandColor?: string
   glowColor?: string
+  glowIntensity?: number
+  pearlColor?: string
 }) {
   const profile = useMemo(() => {
     return [
@@ -77,34 +88,61 @@ export function DioramaPedestal({
     ]
   }, [radius])
 
+  const pearls = useMemo(() => {
+    if (!pearlColor) return []
+    const count = 20
+    return Array.from({ length: count }, (_, i) => {
+      const a = (i / count) * Math.PI * 2
+      return [Math.cos(a) * radius * 0.96, 0.015, Math.sin(a) * radius * 0.96] as [number, number, number]
+    })
+  }, [pearlColor, radius])
+
   return (
     <group position={[0, -0.02, 0]}>
-      <mesh>
+      <mesh receiveShadow>
         <latheGeometry args={[profile, 40]} />
-        <meshStandardMaterial color={topColor} roughness={0.62} metalness={0.14} />
+        <meshStandardMaterial color={topColor} roughness={0.56} metalness={0.14} />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.03, 0]}>
-        <torusGeometry args={[radius * 0.99, 0.035, 10, 44]} />
-        <meshStandardMaterial color={bandColor} roughness={0.35} metalness={0.35} />
+        <torusGeometry args={[radius * 0.99, 0.036, 10, 44]} />
+        <meshStandardMaterial color={bandColor} roughness={0.3} metalness={0.42} />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.23, 0]}>
         <torusGeometry args={[radius * 0.91, 0.022, 8, 40]} />
         <meshStandardMaterial
           color={glowColor}
           emissive={glowColor}
-          emissiveIntensity={0.85}
-          roughness={0.3}
+          emissiveIntensity={glowIntensity}
+          roughness={0.32}
         />
       </mesh>
+      {pearlColor &&
+        pearls.map((pos, i) => (
+          <mesh key={i} position={pos}>
+            <sphereGeometry args={[0.042, 10, 8]} />
+            <meshStandardMaterial color={pearlColor} roughness={0.28} metalness={0.04} />
+          </mesh>
+        ))}
     </group>
   )
 }
 
-function Shell({ rimColor, skyColor }: { rimColor: string; skyColor: string }) {
+function Shell({
+  rimColor,
+  skyColor,
+  daylight,
+}: {
+  rimColor: string
+  skyColor: string
+  daylight: boolean
+}) {
   const fresnelMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       uniforms: {
         uColor: { value: new THREE.Color(rimColor) },
+        uStrength: { value: daylight ? 0.34 : 0.55 },
+        uPower: { value: daylight ? 4.4 : 3.1 },
+        uLift: { value: daylight ? 0.16 : 0.32 },
       },
       vertexShader: `
         varying vec3 vNormalDir;
@@ -118,46 +156,73 @@ function Shell({ rimColor, skyColor }: { rimColor: string; skyColor: string }) {
       `,
       fragmentShader: `
         uniform vec3 uColor;
+        uniform float uStrength;
+        uniform float uPower;
+        uniform float uLift;
         varying vec3 vNormalDir;
         varying vec3 vViewDir;
         void main() {
-          float rim = pow(1.0 - max(dot(normalize(vNormalDir), normalize(vViewDir)), 0.0), 3.1);
-          gl_FragColor = vec4(uColor * 1.15 + vec3(0.28), rim * 0.55);
+          float rim = pow(1.0 - max(dot(normalize(vNormalDir), normalize(vViewDir)), 0.0), uPower);
+          gl_FragColor = vec4(uColor * 0.9 + vec3(uLift), rim * uStrength);
         }
       `,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     })
-  }, [rimColor])
+  }, [rimColor, daylight])
+
+  useEffect(() => {
+    return () => {
+      fresnelMaterial.dispose()
+    }
+  }, [fresnelMaterial])
 
   return (
     <group>
-      {/* Inner dome sky backing so the top half of every orb has its own atmosphere */}
-      <mesh renderOrder={-1}>
-        <sphereGeometry args={[1.65, 36, 36]} />
-        <meshBasicMaterial color={skyColor} side={THREE.BackSide} />
-      </mesh>
+      {/* Inner dome sky backing (daylight globes render their own gradient dome) */}
+      {!daylight && (
+        <mesh renderOrder={-1}>
+          <sphereGeometry args={[1.65, 36, 36]} />
+          <meshBasicMaterial color={skyColor} side={THREE.BackSide} />
+        </mesh>
+      )}
 
-      {/* Main refractive glass sphere */}
-      <mesh renderOrder={2}>
+      {/* Main glass sphere */}
+      <mesh renderOrder={4}>
         <sphereGeometry args={[1.72, 48, 48]} />
-        <meshPhysicalMaterial
-          transmission={0.96}
-          roughness={0.02}
-          thickness={0.14}
-          ior={1.55}
-          color="#ffffff"
-          attenuationColor="#ffffff"
-          attenuationDistance={9}
-          clearcoat={1}
-          clearcoatRoughness={0.03}
-          depthWrite={false}
-        />
+        {daylight ? (
+          <meshPhysicalMaterial
+            transparent
+            opacity={0.04}
+            roughness={0.02}
+            metalness={0.02}
+            ior={1.45}
+            reflectivity={0.9}
+            color="#ffffff"
+            clearcoat={1}
+            clearcoatRoughness={0.02}
+            envMapIntensity={0.85}
+            depthWrite={false}
+          />
+        ) : (
+          <meshPhysicalMaterial
+            transmission={0.96}
+            roughness={0.02}
+            thickness={0.14}
+            ior={1.55}
+            color="#ffffff"
+            attenuationColor="#ffffff"
+            attenuationDistance={9}
+            clearcoat={1}
+            clearcoatRoughness={0.03}
+            depthWrite={false}
+          />
+        )}
       </mesh>
 
       {/* Subtle world-tinted Fresnel rim highlight */}
-      <mesh renderOrder={3} material={fresnelMaterial}>
+      <mesh renderOrder={5} material={fresnelMaterial}>
         <sphereGeometry args={[1.735, 40, 40]} />
       </mesh>
     </group>
@@ -168,6 +233,7 @@ export function GlassSphere({
   children,
   rimColor = '#ffffff',
   skyColor = '#0c1020',
+  daylight = false,
 }: GlassSphereProps) {
   const spinRef = useRef<SpinState>({
     targetYaw: 0,
@@ -176,8 +242,12 @@ export function GlassSphere({
     currentTiltX: 0,
     dragging: false,
     lastX: 0,
+    startX: 0,
+    startY: 0,
+    movedDistance: 0,
     hovered: false,
   })
+  const suppressNextClickRef = useRef(false)
 
   return (
     <div
@@ -193,59 +263,128 @@ export function GlassSphere({
       onPointerDown={(e) => {
         spinRef.current.dragging = true
         spinRef.current.lastX = e.clientX
+        spinRef.current.startX = e.clientX
+        spinRef.current.startY = e.clientY
+        spinRef.current.movedDistance = 0
+        suppressNextClickRef.current = false
       }}
       onPointerMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect()
         const ny = (e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5
-        spinRef.current.targetTiltX = ny * 0.24
+        spinRef.current.targetTiltX = ny * (daylight ? 0.18 : 0.24)
         if (spinRef.current.dragging) {
           const dx = e.clientX - spinRef.current.lastX
           spinRef.current.lastX = e.clientX
           spinRef.current.targetYaw += dx * 0.015
+          spinRef.current.movedDistance = Math.hypot(
+            e.clientX - spinRef.current.startX,
+            e.clientY - spinRef.current.startY,
+          )
         }
       }}
       onPointerUp={() => {
+        if (spinRef.current.movedDistance > 6) {
+          suppressNextClickRef.current = true
+        }
         spinRef.current.dragging = false
+      }}
+      onClick={(e) => {
+        if (suppressNextClickRef.current) {
+          e.preventDefault()
+          e.stopPropagation()
+          suppressNextClickRef.current = false
+        }
       }}
     >
       <Canvas
-        camera={{ position: [0, 1.85, 3.85], fov: 43 }}
+        shadows={daylight}
+        camera={daylight ? { position: [0, 1.06, 4.18], fov: 42 } : { position: [0, 1.85, 3.85], fov: 43 }}
         gl={{ alpha: true, antialias: true }}
         dpr={[1, 1.5]}
       >
         <color attach="background" args={[skyColor]} />
-        <ambientLight intensity={0.75} color="#ffffff" />
-        <hemisphereLight args={['#fff5fb', '#1e1b2e', 0.65]} />
-        <pointLight position={[2.8, 2.7, 4.2]} intensity={14} color="#ffffff" distance={16} decay={2} />
-        <pointLight position={[-2.6, 1.3, 2.8]} intensity={5.5} color="#eef2ff" distance={14} decay={2} />
-        <pointLight position={[0, 2.4, -3.2]} intensity={4.5} color="#eef2ff" distance={14} decay={2} />
-        <Environment resolution={128}>
-          <Lightformer
-            form="rect"
-            intensity={2.6}
-            position={[0, 4.2, 2.2]}
-            scale={[5, 1.5, 1]}
-            rotation={[Math.PI / 3, 0, 0]}
-            color="#ffffff"
-          />
-          <Lightformer
-            form="rect"
-            intensity={1.7}
-            position={[-3.8, 1.6, 1.2]}
-            scale={[1.8, 4.5, 1]}
-            rotation={[0, Math.PI / 2.2, 0]}
-            color="#fff2fa"
-          />
-          <Lightformer
-            form="ring"
-            intensity={1.2}
-            position={[3.2, 1.8, -2.2]}
-            scale={[2.5, 2.5, 1]}
-            color={rimColor}
-          />
-        </Environment>
+        {daylight ? (
+          <>
+            <ambientLight intensity={0.22} color="#fff6fb" />
+            <hemisphereLight args={['#b8dcff', '#f0a6c8', 0.58]} />
+            <directionalLight
+              position={[3.0, 4.8, 3.2]}
+              intensity={1.75}
+              color="#fff1d6"
+              castShadow
+              shadow-mapSize={[512, 512]}
+              shadow-camera-near={0.5}
+              shadow-camera-far={14}
+              shadow-camera-left={-1.8}
+              shadow-camera-right={1.8}
+              shadow-camera-top={1.8}
+              shadow-camera-bottom={-1.8}
+              shadow-bias={-0.0015}
+              shadow-normalBias={0.025}
+            />
+            <directionalLight position={[-3.2, 2.0, -2.8]} intensity={0.55} color="#9bc9ff" />
+            <Environment resolution={128} environmentIntensity={0.34}>
+              <Lightformer
+                form="rect"
+                intensity={2.4}
+                position={[0, 4.5, 2.5]}
+                scale={[6, 2, 1]}
+                rotation={[Math.PI / 3, 0, 0]}
+                color="#fffdf8"
+              />
+              <Lightformer
+                form="rect"
+                intensity={1.5}
+                position={[-3.8, 1.8, 1.5]}
+                scale={[2.2, 4.5, 1]}
+                rotation={[0, Math.PI / 2.2, 0]}
+                color="#ffe6f2"
+              />
+              <Lightformer
+                form="ring"
+                intensity={1.1}
+                position={[3.2, 1.6, -2.2]}
+                scale={[2.6, 2.6, 1]}
+                color="#cfe8ff"
+              />
+            </Environment>
+          </>
+        ) : (
+          <>
+            <ambientLight intensity={0.75} color="#ffffff" />
+            <hemisphereLight args={['#fff5fb', '#1e1b2e', 0.65]} />
+            <pointLight position={[2.8, 2.7, 4.2]} intensity={14} color="#ffffff" distance={16} decay={2} />
+            <pointLight position={[-2.6, 1.3, 2.8]} intensity={5.5} color="#eef2ff" distance={14} decay={2} />
+            <pointLight position={[0, 2.4, -3.2]} intensity={4.5} color="#eef2ff" distance={14} decay={2} />
+            <Environment resolution={128}>
+              <Lightformer
+                form="rect"
+                intensity={2.6}
+                position={[0, 4.2, 2.2]}
+                scale={[5, 1.5, 1]}
+                rotation={[Math.PI / 3, 0, 0]}
+                color="#ffffff"
+              />
+              <Lightformer
+                form="rect"
+                intensity={1.7}
+                position={[-3.8, 1.6, 1.2]}
+                scale={[1.8, 4.5, 1]}
+                rotation={[0, Math.PI / 2.2, 0]}
+                color="#fff2fa"
+              />
+              <Lightformer
+                form="ring"
+                intensity={1.2}
+                position={[3.2, 1.8, -2.2]}
+                scale={[2.5, 2.5, 1]}
+                color={rimColor}
+              />
+            </Environment>
+          </>
+        )}
         <InteractiveContent spinRef={spinRef}>{children}</InteractiveContent>
-        <Shell rimColor={rimColor} skyColor={skyColor} />
+        <Shell rimColor={rimColor} skyColor={skyColor} daylight={daylight} />
       </Canvas>
     </div>
   )

@@ -1,10 +1,28 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { type Group, type Mesh } from 'three'
-import { getTerrainHeight } from './terrainHeight'
-import { HARBOUR_CENTER } from './islandConfig'
-import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
+import { type Group, type InstancedMesh, Matrix4, type Mesh, Quaternion, Vector3 } from 'three'
+import {
+  HARBOUR_CX as CX,
+  HARBOUR_CZ as CZ,
+  HARBOUR_GROUND as GROUND,
+  WHARF_DIR,
+  HARBOUR_WATER_Y as WATER_Y,
+  DECK_Y,
+  PLAZA_R,
+  HARBOUR_COLLIDER_RADIUS as COLLIDER_RADIUS,
+  PIER_PTS,
+  FINGER_LEN,
+  FINGER_W,
+  BERTHS,
+  bezPier as bez,
+  harbourLocalToWorld,
+} from './harbourLayout'
+import { registerSolidCircles, registerStructureCollider, unregisterStructureCollider } from './structureColliders'
 import { projects } from '../../content/projects'
+import { useGameStore } from '../../store/useGameStore'
+import { useChocoStore } from './chocoStore'
+import { interactionPulseState, tryWalkToClick } from './navigation'
+import { playShipHornSound } from './chocoAudio'
 import {
   candy,
   cookieMaterialProps,
@@ -50,56 +68,6 @@ import {
 //  - dock clutter (barrels, gumdrop heaps, bollards, crates, rope coils,
 //    lollipops, macarons) + bunting; cupcake buoys bob in the channel.
 // =======================================================================
-
-const [CX, CZ] = HARBOUR_CENTER
-const GROUND = getTerrainHeight(CX, CZ)
-
-const N = Math.max(1, projects.length)
-/** Exactly one dock per project — no hollow "reserved" berths. The pier itself
- * curves on past the last berth, so there is visibly room to grow. */
-const BERTH_COUNT = N
-// local +Z is the bay's seaward normal; local -Z is the landward plaza.
-const WHARF_DIR = 2.269
-const WATER_Y = -1.2 - GROUND // the world ocean's own y — ships/buoys bob here
-const DECK_Y = 0.5
-const PLAZA_R = 12
-const COLLIDER_RADIUS = 24
-
-// --- the curved main pier, as a quadratic bezier in harbour-local X/Z -----
-const P0: [number, number] = [-4, 6]
-const P1: [number, number] = [24, 14]
-const P2: [number, number] = [46, 34]
-const bez = (t: number): [number, number] => {
-  const u = 1 - t
-  return [u * u * P0[0] + 2 * u * t * P1[0] + t * t * P2[0], u * u * P0[1] + 2 * u * t * P1[1] + t * t * P2[1]]
-}
-const bezTan = (t: number): [number, number] => {
-  const dx = 2 * (1 - t) * (P1[0] - P0[0]) + 2 * t * (P2[0] - P1[0])
-  const dz = 2 * (1 - t) * (P1[1] - P0[1]) + 2 * t * (P2[1] - P1[1])
-  const L = Math.hypot(dx, dz) || 1
-  return [dx / L, dz / L]
-}
-const PIER_PTS: [number, number][] = [[1, -2], ...Array.from({ length: 13 }, (_, i) => bez(i / 12))]
-const FINGER_LEN = 20
-const FINGER_W = 4.4
-
-interface Berth {
-  root: [number, number]
-  /** unit seaward normal of the pier at this berth (finger heads this way) */
-  yaw: number
-}
-const BERTHS: Berth[] = Array.from({ length: BERTH_COUNT }, (_, i) => {
-  const t = BERTH_COUNT === 1 ? 0.44 : 0.12 + (i / (BERTH_COUNT - 1)) * 0.78
-  const root = bez(t)
-  const [tx, tz] = bezTan(t)
-  let nx = tz
-  let nz = -tx
-  if (nz < 0) {
-    nx = -nx
-    nz = -nz
-  }
-  return { root, yaw: Math.atan2(nx, nz) }
-})
 
 // Every ship: a glossy CHOCOLATE hull with thick vanilla-cream icing drips,
 // wafer decking, candy-cane masts, and ONE identity colour (the sail stripes +
@@ -147,9 +115,17 @@ function resample(pts: [number, number][], step: number): [number, number][] {
   return out
 }
 
+const _hm = new Matrix4()
+const _hp = new Vector3()
+const _hq = new Quaternion()
+const _hqRoll = new Quaternion()
+const _hs = new Vector3()
+const _H_UP = new Vector3(0, 1, 0)
+const _H_Z = new Vector3(0, 0, 1)
+
 function FrostKerb({ line }: { line: [number, number][] }) {
-  // Thick glossy royal-icing piped along the deck edge — a fat rounded rail,
-  // scalloped dollops sitting proud, and drips spilling over the side.
+  // Thick glossy royal-icing piped along the deck edge — instanced rounded
+  // rails, scalloped dollops sitting proud, and drips spilling over the side.
   const rail = useMemo(() => {
     const pts = resample(line, 2.1)
     const segs: { x: number; z: number; len: number; angle: number }[] = []
@@ -163,32 +139,78 @@ function FrostKerb({ line }: { line: [number, number][] }) {
         angle: Math.atan2(z1 - z0, x1 - x0),
       })
     }
-    return { pts, segs }
+    const drips = pts.filter((_, i) => i % 2 === 1)
+    return { pts, segs, drips }
   }, [line])
+
+  const icingMat = useMemo(() => icingMaterialProps(candy.marshmallow), [])
+  const railRef = useRef<InstancedMesh>(null)
+  const dollopRef = useRef<InstancedMesh>(null)
+  const dripRef = useRef<InstancedMesh>(null)
+
+  useEffect(() => {
+    const rails = railRef.current
+    if (rails && rail.segs.length > 0) {
+      _hqRoll.setFromAxisAngle(_H_Z, Math.PI / 2)
+      rail.segs.forEach((s, i) => {
+        _hp.set(s.x, DECK_Y + 0.16, s.z)
+        _hq.setFromAxisAngle(_H_UP, -s.angle).multiply(_hqRoll)
+        _hs.set(1, s.len, 1)
+        _hm.compose(_hp, _hq, _hs)
+        rails.setMatrixAt(i, _hm)
+      })
+      rails.instanceMatrix.needsUpdate = true
+      rails.computeBoundingSphere()
+    }
+
+    const dollops = dollopRef.current
+    if (dollops && rail.pts.length > 0) {
+      _hq.identity()
+      rail.pts.forEach((p, i) => {
+        const r = 0.44 + (i % 2 ? 0.08 : 0)
+        _hp.set(p[0], DECK_Y + 0.24, p[1])
+        _hs.setScalar(r)
+        _hm.compose(_hp, _hq, _hs)
+        dollops.setMatrixAt(i, _hm)
+      })
+      dollops.instanceMatrix.needsUpdate = true
+      dollops.computeBoundingSphere()
+    }
+
+    const drips = dripRef.current
+    if (drips && rail.drips.length > 0) {
+      _hq.identity()
+      _hs.set(1, 1.9, 1)
+      rail.drips.forEach((p, i) => {
+        _hp.set(p[0], DECK_Y - 0.26, p[1])
+        _hm.compose(_hp, _hq, _hs)
+        drips.setMatrixAt(i, _hm)
+      })
+      drips.instanceMatrix.needsUpdate = true
+      drips.computeBoundingSphere()
+    }
+  }, [rail])
+
   return (
     <group>
-      {rail.segs.map((s, i) => (
-        <group key={`r${i}`} position={[s.x, DECK_Y + 0.16, s.z]} rotation={[0, -s.angle, 0]}>
-          <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-            <capsuleGeometry args={[0.4, s.len, 5, 10]} />
-            <meshStandardMaterial {...icingMaterialProps(candy.marshmallow)} />
-          </mesh>
-        </group>
-      ))}
-      {rail.pts.map((p, i) => (
-        <group key={`s${i}`} position={[p[0], DECK_Y + 0.24, p[1]]}>
-          <mesh castShadow>
-            <sphereGeometry args={[0.44 + (i % 2 ? 0.08 : 0), 12, 10]} />
-            <meshStandardMaterial {...icingMaterialProps(candy.marshmallow)} />
-          </mesh>
-          {i % 2 === 1 && (
-            <mesh position={[0, -0.5, 0]} scale={[1, 1.9, 1]} castShadow>
-              <sphereGeometry args={[0.24, 10, 9]} />
-              <meshStandardMaterial {...icingMaterialProps(candy.marshmallow)} />
-            </mesh>
-          )}
-        </group>
-      ))}
+      {rail.segs.length > 0 && (
+        <instancedMesh key={`r-${rail.segs.length}`} ref={railRef} args={[undefined, undefined, rail.segs.length]} castShadow>
+          <cylinderGeometry args={[0.4, 0.4, 1, 10]} />
+          <meshStandardMaterial {...icingMat} />
+        </instancedMesh>
+      )}
+      {rail.pts.length > 0 && (
+        <instancedMesh key={`d-${rail.pts.length}`} ref={dollopRef} args={[undefined, undefined, rail.pts.length]} castShadow>
+          <sphereGeometry args={[1, 12, 10]} />
+          <meshStandardMaterial {...icingMat} />
+        </instancedMesh>
+      )}
+      {rail.drips.length > 0 && (
+        <instancedMesh key={`p-${rail.drips.length}`} ref={dripRef} args={[undefined, undefined, rail.drips.length]} castShadow>
+          <sphereGeometry args={[0.24, 10, 9]} />
+          <meshStandardMaterial {...icingMat} />
+        </instancedMesh>
+      )}
     </group>
   )
 }
@@ -202,47 +224,123 @@ function PlankPath({
   width: number
   kerb?: 'both' | 'outer' | 'none'
 }) {
-  const segs = useMemo(() => {
-    const out: { x: number; z: number; len: number; angle: number }[] = []
+  const layout = useMemo(() => {
+    const segs: { x: number; z: number; len: number; angle: number }[] = []
     for (let i = 0; i < line.length - 1; i++) {
       const [x0, z0] = line[i]
       const [x1, z1] = line[i + 1]
-      out.push({
+      segs.push({
         x: (x0 + x1) / 2,
         z: (z0 + z1) / 2,
         len: Math.hypot(x1 - x0, z1 - z0) + 0.6,
         angle: Math.atan2(z1 - z0, x1 - x0),
       })
     }
-    return out
-  }, [line])
-  const planks = useMemo(() => resample(line, 1.5), [line])
+    const planks = resample(line, 1.5)
+    const even: { x: number; z: number; angle: number }[] = []
+    const odd: { x: number; z: number; angle: number }[] = []
+    for (let i = 0; i < planks.length; i++) {
+      const a = planks[Math.max(0, i - 1)]
+      const b = planks[Math.min(planks.length - 1, i + 1)]
+      const angle = Math.atan2(b[1] - a[1], b[0] - a[0])
+      const entry = { x: planks[i][0], z: planks[i][1], angle }
+      if (i % 2 === 0) even.push(entry)
+      else odd.push(entry)
+    }
+    const outerKerb = kerb !== 'none' ? offsetLine(line, width / 2) : null
+    const innerKerb = kerb === 'both' ? offsetLine(line, -width / 2) : null
+    return { segs, even, odd, outerKerb, innerKerb }
+  }, [line, width, kerb])
+
+  const underMat = useMemo(() => cookieMaterialProps(candy.gingerbreadDeep), [])
+  const deepMat = useMemo(() => cookieMaterialProps(candy.grahamDeep), [])
+  const lightMat = useMemo(() => cookieMaterialProps(candy.graham), [])
+
+  const underRef = useRef<InstancedMesh>(null)
+  const evenRef = useRef<InstancedMesh>(null)
+  const oddRef = useRef<InstancedMesh>(null)
+
+  useEffect(() => {
+    const under = underRef.current
+    if (under && layout.segs.length > 0) {
+      layout.segs.forEach((s, i) => {
+        _hp.set(s.x, DECK_Y - 0.42, s.z)
+        _hq.setFromAxisAngle(_H_UP, -s.angle)
+        _hs.set(s.len, 1, 1)
+        _hm.compose(_hp, _hq, _hs)
+        under.setMatrixAt(i, _hm)
+      })
+      under.instanceMatrix.needsUpdate = true
+      under.computeBoundingSphere()
+    }
+
+    const fillPlanks = (mesh: InstancedMesh | null, list: { x: number; z: number; angle: number }[]) => {
+      if (!mesh || list.length === 0) return
+      _hs.set(1, 1, 1)
+      list.forEach((p, i) => {
+        _hp.set(p.x, DECK_Y - 0.12, p.z)
+        _hq.setFromAxisAngle(_H_UP, -p.angle)
+        _hm.compose(_hp, _hq, _hs)
+        mesh.setMatrixAt(i, _hm)
+      })
+      mesh.instanceMatrix.needsUpdate = true
+      mesh.computeBoundingSphere()
+    }
+
+    fillPlanks(evenRef.current, layout.even)
+    fillPlanks(oddRef.current, layout.odd)
+  }, [layout])
 
   return (
     <group>
       {/* dark underside so the gaps between gingerbread planks read as shadow */}
-      {segs.map((s, i) => (
-        <group key={`u${i}`} position={[s.x, 0, s.z]} rotation={[0, -s.angle, 0]}>
-          <mesh position={[0, DECK_Y - 0.42, 0]} receiveShadow>
-            <boxGeometry args={[s.len, 0.5, width]} />
-            <meshStandardMaterial {...cookieMaterialProps(candy.gingerbreadDeep)} />
-          </mesh>
-        </group>
-      ))}
+      {layout.segs.length > 0 && (
+        <instancedMesh
+          key={`u-${layout.segs.length}`}
+          ref={underRef}
+          args={[undefined, undefined, layout.segs.length]}
+          receiveShadow
+          onClick={(e) => {
+            if (tryWalkToClick(e)) e.stopPropagation()
+          }}
+        >
+          <boxGeometry args={[1, 0.5, width]} />
+          <meshStandardMaterial {...underMat} />
+        </instancedMesh>
+      )}
       {/* rounded gingerbread-cracker planks laid across the deck with gaps */}
-      {planks.map((p, i) => {
-        const a = line[Math.min(line.length - 1, i)] ?? p
-        const b = line[Math.min(line.length - 1, i + 1)] ?? p
-        const ang = Math.atan2(b[1] - a[1], b[0] - a[0])
-        return (
-          <mesh key={i} position={[p[0], DECK_Y - 0.12, p[1]]} rotation={[0, -ang, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.15, 0.42, width]} />
-            <meshStandardMaterial {...cookieMaterialProps(i % 2 ? candy.graham : candy.grahamDeep)} />
-          </mesh>
-        )
-      })}
-      {kerb !== 'none' && <FrostKerb line={offsetLine(line, width / 2)} />}
-      {kerb === 'both' && <FrostKerb line={offsetLine(line, -width / 2)} />}
+      {layout.even.length > 0 && (
+        <instancedMesh
+          key={`e-${layout.even.length}`}
+          ref={evenRef}
+          args={[undefined, undefined, layout.even.length]}
+          castShadow
+          receiveShadow
+          onClick={(e) => {
+            if (tryWalkToClick(e)) e.stopPropagation()
+          }}
+        >
+          <boxGeometry args={[1.15, 0.42, width]} />
+          <meshStandardMaterial {...deepMat} />
+        </instancedMesh>
+      )}
+      {layout.odd.length > 0 && (
+        <instancedMesh
+          key={`o-${layout.odd.length}`}
+          ref={oddRef}
+          args={[undefined, undefined, layout.odd.length]}
+          castShadow
+          receiveShadow
+          onClick={(e) => {
+            if (tryWalkToClick(e)) e.stopPropagation()
+          }}
+        >
+          <boxGeometry args={[1.15, 0.42, width]} />
+          <meshStandardMaterial {...lightMat} />
+        </instancedMesh>
+      )}
+      {layout.outerKerb && <FrostKerb line={layout.outerKerb} />}
+      {layout.innerKerb && <FrostKerb line={layout.innerKerb} />}
     </group>
   )
 }
@@ -538,25 +636,48 @@ function BeadRope({ from, to, beads = 9 }: { from: [number, number, number]; to:
 // -- a full ring of dripping vanilla-cream icing around an ellipse --------
 function SheerIcing({ rx, rz, y, r = 0.56 }: { rx: number; rz: number; y: number; r?: number }) {
   const n = 30
+  const dripCount = Math.ceil(n / 2)
+  const matProps = useMemo(() => icingMaterialProps(candy.cream), [])
+  const beadRef = useRef<InstancedMesh>(null)
+  const dripRef = useRef<InstancedMesh>(null)
+
+  useEffect(() => {
+    const beads = beadRef.current
+    const drips = dripRef.current
+    if (!beads || !drips) return
+    _hq.identity()
+    let di = 0
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
+      const bx = Math.cos(a) * rx
+      const bz = Math.sin(a) * rz
+      _hp.set(bx, 0, bz)
+      _hs.setScalar(r + (i % 2 ? 0.12 : 0))
+      _hm.compose(_hp, _hq, _hs)
+      beads.setMatrixAt(i, _hm)
+      if (i % 2 === 0) {
+        _hp.set(bx, -0.75, bz)
+        _hs.set(1, 2.1, 1)
+        _hm.compose(_hp, _hq, _hs)
+        drips.setMatrixAt(di++, _hm)
+      }
+    }
+    beads.instanceMatrix.needsUpdate = true
+    beads.computeBoundingSphere()
+    drips.instanceMatrix.needsUpdate = true
+    drips.computeBoundingSphere()
+  }, [rx, rz, r])
+
   return (
     <group position={[0, y, 0]}>
-      {Array.from({ length: n }, (_, i) => {
-        const a = (i / n) * Math.PI * 2
-        return (
-          <group key={i} position={[Math.cos(a) * rx, 0, Math.sin(a) * rz]}>
-            <mesh castShadow>
-              <sphereGeometry args={[r + (i % 2 ? 0.12 : 0), 12, 10]} />
-              <meshStandardMaterial {...icingMaterialProps(candy.cream)} />
-            </mesh>
-            {i % 2 === 0 && (
-              <mesh position={[0, -0.75, 0]} scale={[1, 2.1, 1]} castShadow>
-                <sphereGeometry args={[0.3, 10, 8]} />
-                <meshStandardMaterial {...icingMaterialProps(candy.cream)} />
-              </mesh>
-            )}
-          </group>
-        )
-      })}
+      <instancedMesh ref={beadRef} args={[undefined, undefined, n]} castShadow>
+        <sphereGeometry args={[1, 12, 10]} />
+        <meshStandardMaterial {...matProps} />
+      </instancedMesh>
+      <instancedMesh ref={dripRef} args={[undefined, undefined, dripCount]} castShadow>
+        <sphereGeometry args={[0.3, 10, 8]} />
+        <meshStandardMaterial {...matProps} />
+      </instancedMesh>
     </group>
   )
 }
@@ -570,6 +691,27 @@ function SheerIcing({ rx, rz, y, r = 0.56 }: { rx: number; rz: number; y: number
 // =======================================================================
 function Galleon({ index, title, live }: { index: number; title: string; live: boolean }) {
   const ref = useRef<Group>(null)
+  const confettiRefs = useRef<Array<Mesh | null>>([])
+  const confettiSeeds = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2
+        return {
+          vx: Math.cos(a) * (3.2 + (i % 3) * 1.4),
+          vy: 7.5 + (i % 4) * 1.6,
+          vz: Math.sin(a) * (2.6 + (i % 2) * 1.2),
+          color:
+            i % 4 === 0
+              ? candy.crownGold
+              : i % 4 === 1
+                ? candy.candyPink
+                : i % 4 === 2
+                  ? candy.candyTeal
+                  : candy.candyYellow,
+        }
+      }),
+    [],
+  )
   const plateTex = useMemo(
     () => createSignTexture(title, { bg: candy.graham, fg: candy.chocolateDeep, width: 900, height: 240 }),
     [title],
@@ -584,13 +726,61 @@ function Galleon({ index, title, live }: { index: number; title: string; live: b
   useFrame(({ clock }) => {
     if (!ref.current) return
     const t = clock.elapsedTime + index * 1.7
-    ref.current.position.y = WATER_Y + 1.5 + Math.sin(t * 0.8) * 0.12
-    ref.current.rotation.z = Math.sin(t * 0.55) * 0.03
+    const hornAt = interactionPulseState.shipHornAt[title] ?? -10000
+    const age = (performance.now() - hornAt) / 1000
+    const hornActive = age >= 0 && age < 2.0
+    const bobBoost = hornActive ? Math.sin(age * 11) * Math.exp(-age * 2.1) * 0.75 : 0
+    ref.current.position.y = WATER_Y + 1.5 + Math.sin(t * 0.8) * 0.12 + bobBoost
+    ref.current.rotation.z = Math.sin(t * 0.55) * 0.03 + (hornActive ? Math.sin(age * 9) * Math.exp(-age * 2.2) * 0.08 : 0)
     ref.current.rotation.x = Math.sin(t * 0.45 + 1) * 0.02
+
+    for (let i = 0; i < confettiRefs.current.length; i++) {
+      const m = confettiRefs.current[i]
+      if (!m) continue
+      m.visible = hornActive
+      if (!hornActive) continue
+      const s = confettiSeeds[i]
+      m.position.set(s.vx * age, 6.2 + s.vy * age - 5.2 * age * age, s.vz * age)
+      m.rotation.set(age * 6 + i, age * 5, age * 4)
+      m.scale.setScalar(Math.max(0.01, 1 - age / 2.0))
+    }
   })
 
+  const handleShipClick = (e: { delta: number; stopPropagation: () => void }) => {
+    if (e.delta > 5) return
+    const choco = useChocoStore.getState()
+    if (choco.postcardMode || choco.telescopeActive || choco.sliding) return
+    e.stopPropagation()
+    interactionPulseState.shipHornAt[title] = performance.now()
+    playShipHornSound()
+    choco.showToast(`Boarding ${title}!`)
+    useGameStore.getState().openPanel(`project::${title}`)
+  }
+
   return (
-    <group ref={ref} position={[0, WATER_Y + 1.5, 0]}>
+    <group
+      ref={ref}
+      position={[0, WATER_Y + 1.5, 0]}
+      onClick={handleShipClick}
+      onPointerOver={() => {
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = ''
+      }}
+    >
+      {confettiSeeds.map((s, i) => (
+        <mesh
+          key={`sc-${i}`}
+          ref={(el) => {
+            confettiRefs.current[i] = el
+          }}
+          visible={false}
+        >
+          <boxGeometry args={[0.38, 0.38, 0.1]} />
+          <meshStandardMaterial color={s.color} emissive={s.color} emissiveIntensity={0.65} />
+        </mesh>
+      ))}
       {/* dark chocolate keel + a glossy milk-chocolate belly */}
       <mesh position={[0, -1.7, 0]} scale={[RX * 0.94, 1.9, RZ * 0.8]} castShadow receiveShadow>
         <sphereGeometry args={[1, 24, 16]} />
@@ -978,8 +1168,22 @@ function HarbourHut({ position }: { position: [number, number, number] }) {
 // =======================================================================
 export function ProjectHarbour() {
   useEffect(() => {
-    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS)
-    return () => unregisterStructureCollider(id)
+    // Keep the broad harbour volume camera-only so the plaza and pier stay walkable
+    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS, { solid: false })
+    const [lhX, lhZ] = harbourLocalToWorld(-20, 3)
+    const [hutX, hutZ] = harbourLocalToWorld(13, -7)
+    const [gateLX, gateLZ] = harbourLocalToWorld(-7, -PLAZA_R - 2)
+    const [gateRX, gateRZ] = harbourLocalToWorld(7, -PLAZA_R - 2)
+    const clearSolids = registerSolidCircles([
+      { x: lhX, z: lhZ, radius: 4.6 },
+      { x: hutX, z: hutZ, radius: 3.8 },
+      { x: gateLX, z: gateLZ, radius: 0.85 },
+      { x: gateRX, z: gateRZ, radius: 0.85 },
+    ])
+    return () => {
+      unregisterStructureCollider(id)
+      clearSolids()
+    }
   }, [])
   const bannerSign = useMemo(() => createSignTexture('PROJECTS', { width: 768, height: 176 }), [])
 
@@ -1048,7 +1252,14 @@ export function ProjectHarbour() {
       </group>
 
       {/* --- landward plaza + PROJECTS gateway --- */}
-      <mesh position={[0, 0.5, -3]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh
+        position={[0, 0.5, -3]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+        onClick={(e) => {
+          if (tryWalkToClick(e)) e.stopPropagation()
+        }}
+      >
         <circleGeometry args={[PLAZA_R + 1, 40]} />
         <meshStandardMaterial {...cookieMaterialProps(candy.graham)} />
       </mesh>

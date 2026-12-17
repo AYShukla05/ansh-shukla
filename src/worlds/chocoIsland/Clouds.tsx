@@ -23,8 +23,8 @@ export function IslandClouds() {
     const list: CloudSpec[] = []
     for (let i = 0; i < 26; i++) {
       const angle = hash(i, 1) * Math.PI * 2
-      const dist = 280 + hash(i, 2) * 460
-      const height = 110 + hash(i, 3) * 150
+      const dist = 460 + hash(i, 2) * 560
+      const height = 165 + hash(i, 3) * 185
       const scale = 10 + hash(i, 4) * 20
       const puffCount = 4 + Math.floor(hash(i, 5) * 4)
       const puffs = Array.from({ length: puffCount }, (_, p) => ({
@@ -47,16 +47,9 @@ export function IslandClouds() {
 
   useFrame((_, delta) => {
     if (!groupRef.current) return
-    // The bird's-eye camera now rides ~60 units above the character and well
-    // under the cloud deck (110-260), looking along the heading rather than
-    // straight down, so no cloud sits between it and the ground — clouds read
-    // fine from it and add depth to the horizon, so they stay visible in
-    // every mode.
-    groupRef.current.visible = true
-    groupRef.current.children.forEach((child, i) => {
-      child.position.x += clouds[i].driftSpeed * delta
-      if (child.position.x > 1000) child.position.x = -1000
-    })
+    // Gently orbit the outer cloud ring so clouds frame the horizon without
+    // drifting across the elevated bird's-eye view of Cake Mountain & Castle.
+    groupRef.current.rotation.y += Math.min(delta, 0.05) * 0.0022
   })
 
   return (

@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import type { Group } from 'three'
+import { interactionPulseState } from './navigation'
+import { playHopSound } from './chocoAudio'
+import { useChocoStore } from './chocoStore'
 import { getAmbientLandmark } from './districtLayout'
 import { getTerrainHeight } from './terrainHeight'
 import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
@@ -21,17 +24,37 @@ const BOT_R = 5
 
 export function Windmill() {
   const sailRef = useRef<Group>(null)
+  const gustMultRef = useRef(1)
   useFrame((_, delta) => {
-    if (sailRef.current) sailRef.current.rotation.z += delta * 0.5
+    const target = performance.now() < interactionPulseState.windmillGustUntil ? 3.8 : 1
+    gustMultRef.current += (target - gustMultRef.current) * Math.min(1, delta * 3.5)
+    if (sailRef.current) sailRef.current.rotation.z += delta * 0.5 * gustMultRef.current
   })
 
   useEffect(() => {
-    const id = registerStructureCollider(CX, CZ, 9)
-    return () => unregisterStructureCollider(id)
+    const id = registerStructureCollider(CX, CZ, 9, { solidRadius: 5.8 })
+    return () => {
+      unregisterStructureCollider(id)
+      document.body.style.cursor = ''
+    }
   }, [])
 
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 5) return
+    e.stopPropagation()
+    interactionPulseState.windmillGustUntil = performance.now() + 4000
+    playHopSound()
+    useChocoStore.getState().showToast('Sweet tailwind! Windmill spinning fast')
+  }
+
   return (
-    <group position={[CX, GROUND, CZ]} rotation={[0, -0.6, 0]}>
+    <group
+      position={[CX, GROUND, CZ]}
+      rotation={[0, -0.6, 0]}
+      onClick={handleClick}
+      onPointerOver={() => { document.body.style.cursor = 'pointer' }}
+      onPointerOut={() => { document.body.style.cursor = '' }}
+    >
       <mesh position={[0, -0.6, 0]} receiveShadow castShadow>
         <cylinderGeometry args={[BOT_R + 1.5, BOT_R + 3, 3, 32]} />
         <meshStandardMaterial {...cookieMaterialProps(candy.grahamDeep)} />

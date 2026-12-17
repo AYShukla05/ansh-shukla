@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { mainPathCurve, getPathDistance, PATH_HALF_WIDTH } from './pathNetwork'
 import { getTerrainHeight, getMountainHeight } from './terrainHeight'
 import { getRiverChannelInfo } from './riverPath'
 import { dressingAnchors } from './districtLayout'
+import { registerSolidCircles } from './structureColliders'
 import { candy, candyShellMaterialProps, caramelMaterialProps, frostyMaterialProps, icingMaterialProps } from './materials/candyPalette'
 import { BlobCluster, Bunting, CandyStripePost, Cherry } from './materials/detailKit'
 import { createSwirlTexture } from './materials/proceduralTextures'
@@ -192,53 +193,95 @@ export function AmbientDecor() {
     return out
   }, [])
 
+  const decorSpots = useMemo(() => {
+    const list: {
+      key: string
+      pos: [number, number, number]
+      scale: number
+      tint?: string
+      kind: 'tree' | 'lolli' | 'macaron' | 'boulder'
+      rotY: number
+    }[] = []
+    JUNCTIONS.forEach(([x, z], i) => {
+      const spots: { d: [number, number]; scale: number; tint?: string; kind: 'tree' | 'lolli' | 'macaron' | 'boulder' }[] = [
+        {
+          d: [0, 0],
+          scale: 0.88 + (i % 3) * 0.16,
+          tint: [candy.strawberryDeep, candy.candyPurple, candy.mintDeep][i % 3],
+          kind: i % 4 === 1 ? 'macaron' : 'tree',
+        },
+        {
+          d: [6.5, -4.5],
+          scale: 0.85,
+          tint: [candy.candyRed, candy.candyTeal, candy.candyBlue, candy.candyPink][i % 4],
+          kind: i % 2 === 0 ? 'lolli' : 'tree',
+        },
+        {
+          d: [-5.5, 5.5],
+          scale: 0.82,
+          tint: candy.candyPink,
+          kind: i % 3 === 0 ? 'boulder' : 'tree',
+        },
+      ]
+      spots.forEach((s, k) => {
+        const tx = x + s.d[0]
+        const tz = z + s.d[1]
+        if (!treeSiteClear(tx, tz)) return
+        list.push({
+          key: `${i}-${k}`,
+          pos: [tx, getTerrainHeight(tx, tz), tz],
+          scale: s.scale,
+          tint: s.tint,
+          kind: s.kind,
+          rotY: i * 0.7,
+        })
+      })
+    })
+    return list
+  }, [])
+
+  useEffect(() => {
+    const span = PATH_HALF_WIDTH + 1.1
+    const circles = decorSpots.map((s) => ({
+      x: s.pos[0],
+      z: s.pos[2],
+      radius:
+        s.kind === 'macaron'
+          ? 2.0 * s.scale
+          : s.kind === 'boulder'
+            ? 2.1 * s.scale
+            : s.kind === 'lolli'
+              ? 0.45 * s.scale
+              : 0.85 * s.scale,
+    }))
+    for (const a of arches) {
+      const cosY = Math.cos(a.yaw)
+      const sinY = Math.sin(a.yaw)
+      circles.push(
+        { x: a.pos[0] - span * cosY, z: a.pos[2] + span * sinY, radius: 0.45 },
+        { x: a.pos[0] + span * cosY, z: a.pos[2] - span * sinY, radius: 0.45 },
+      )
+    }
+    return registerSolidCircles(circles)
+  }, [arches, decorSpots])
+
   return (
     <group>
       {arches.map((a, i) => (
         <TrailArch key={`arch-${i}`} {...a} />
       ))}
 
-      {JUNCTIONS.map(([x, z], i) => {
-        const spots: { d: [number, number]; scale: number; tint?: string; kind: 'tree' | 'lolli' | 'macaron' | 'boulder' }[] = [
-          {
-            d: [0, 0],
-            scale: 0.88 + (i % 3) * 0.16,
-            tint: [candy.strawberryDeep, candy.candyPurple, candy.mintDeep][i % 3],
-            kind: i % 4 === 1 ? 'macaron' : 'tree',
-          },
-          {
-            d: [6.5, -4.5],
-            scale: 0.85,
-            tint: [candy.candyRed, candy.candyTeal, candy.candyBlue, candy.candyPink][i % 4],
-            kind: i % 2 === 0 ? 'lolli' : 'tree',
-          },
-          {
-            d: [-5.5, 5.5],
-            scale: 0.82,
-            tint: candy.candyPink,
-            kind: i % 3 === 0 ? 'boulder' : 'tree',
-          },
-        ]
-        return (
-          <group key={i}>
-            {spots.map((s, k) => {
-              const tx = x + s.d[0]
-              const tz = z + s.d[1]
-              if (!treeSiteClear(tx, tz)) return null
-              const pos: [number, number, number] = [tx, getTerrainHeight(tx, tz), tz]
-              if (s.kind === 'lolli') {
-                return <GiantLollipopTree key={k} pos={pos} scale={s.scale} tint={s.tint} rotY={i * 0.7} />
-              }
-              if (s.kind === 'macaron') {
-                return <MacaronStackTower key={k} pos={pos} scale={s.scale} />
-              }
-              if (s.kind === 'boulder') {
-                return <GlazedBoulderCluster key={k} pos={pos} scale={s.scale} />
-              }
-              return <FeatureTree key={k} pos={pos} scale={s.scale} tint={s.tint} />
-            })}
-          </group>
-        )
+      {decorSpots.map((s) => {
+        if (s.kind === 'lolli') {
+          return <GiantLollipopTree key={s.key} pos={s.pos} scale={s.scale} tint={s.tint} rotY={s.rotY} />
+        }
+        if (s.kind === 'macaron') {
+          return <MacaronStackTower key={s.key} pos={s.pos} scale={s.scale} />
+        }
+        if (s.kind === 'boulder') {
+          return <GlazedBoulderCluster key={s.key} pos={s.pos} scale={s.scale} />
+        }
+        return <FeatureTree key={s.key} pos={s.pos} scale={s.scale} tint={s.tint} />
       })}
     </group>
   )

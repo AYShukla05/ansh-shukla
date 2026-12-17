@@ -24,9 +24,16 @@ export interface TimelineEntry {
   highlights?: string[]
 }
 
+export interface ProjectArchitectureStep {
+  stage: string
+  detail: string
+}
+
 export interface ProjectEntry {
   title: string
   description: string
+  metrics?: Stat[]
+  architecture?: ProjectArchitectureStep[]
   highlights?: string[]
   tags: string[]
   links: ContentLink[]

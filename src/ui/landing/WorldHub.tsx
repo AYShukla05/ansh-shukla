@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { WorldEntry } from '../../config/worldRegistry'
-import { worldRegistry } from '../../config/worldRegistry'
+import { preloadWorld, worldRegistry } from '../../config/worldRegistry'
 import { DEFAULT_THEME_ID } from '../../config/siteConfig'
 import { GlassSphere } from '../../scene/preview/GlassSphere'
 import { useInView } from '../../hooks/useInView'
@@ -21,8 +21,12 @@ function WorldCard({ world, onEnter }: { world: WorldEntry; onEnter: () => void 
     <button
       type="button"
       className="world-card"
+      data-world={world.id}
       style={style}
       onClick={onEnter}
+      onPointerEnter={() => preloadWorld(world.id)}
+      onFocus={() => preloadWorld(world.id)}
+      onTouchStart={() => preloadWorld(world.id)}
       aria-label={`Enter ${world.name}: ${world.tagline}`}
     >
       <span className="world-card-preview" ref={ref}>
@@ -31,6 +35,7 @@ function WorldCard({ world, onEnter }: { world: WorldEntry; onEnter: () => void 
             <GlassSphere
               rimColor={world.accentColor}
               skyColor={world.backdropColor ?? '#0c1020'}
+              daylight={world.id === 'choco-island'}
             >
               <PreviewScene />
             </GlassSphere>

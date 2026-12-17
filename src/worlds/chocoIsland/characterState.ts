@@ -18,6 +18,9 @@ export const characterState = {
   swim: 0,
   /** What the avatar is currently standing on / in. */
   surface: 'ground' as CharacterSurface,
+  /** True while actively pressing backward in camera-relative chase mode so
+   *  the chase camera holds its yaw steady instead of spinning the player in circles. */
+  backingUp: false,
 }
 
 export function resetCharacterSpawn(): void {
@@ -28,4 +31,5 @@ export function resetCharacterSpawn(): void {
   characterState.airHeight = 0
   characterState.swim = 0
   characterState.surface = 'ground'
+  characterState.backingUp = false
 }

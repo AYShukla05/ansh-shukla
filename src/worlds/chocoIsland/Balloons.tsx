@@ -23,11 +23,13 @@ const STRIPES: [string, string][] = [
 function Balloon({ i }: { i: number }) {
   const ref = useRef<Group>(null)
   const spec = useMemo(() => {
-    const radius = 220 + hash(i, 1) * 260
-    const height = 95 + hash(i, 2) * 90
-    const speed = 0.03 + hash(i, 3) * 0.05
-    const phase = hash(i, 4) * Math.PI * 2
-    const scale = 5 + hash(i, 5) * 4
+    const midValley = i >= 7
+    const valleyPhases = [-0.2, 1.8, 4.1]
+    const radius = midValley ? 130 + (i - 7) * 34 + hash(i, 1) * 14 : 220 + hash(i, 1) * 260
+    const height = midValley ? 68 + (i - 7) * 16 + hash(i, 2) * 10 : 95 + hash(i, 2) * 90
+    const speed = midValley ? 0.022 + (i - 7) * 0.008 : 0.03 + hash(i, 3) * 0.05
+    const phase = midValley ? valleyPhases[(i - 7) % valleyPhases.length] : hash(i, 4) * Math.PI * 2
+    const scale = midValley ? 4.4 + (i - 7) * 0.7 : 5 + hash(i, 5) * 4
     return { radius, height, speed, phase, scale, stripe: STRIPES[i % STRIPES.length] }
   }, [i])
 
@@ -73,7 +75,7 @@ function Balloon({ i }: { i: number }) {
   )
 }
 
-export function Balloons({ count = 7 }: { count?: number }) {
+export function Balloons({ count = 10 }: { count?: number }) {
   return (
     <group>
       {Array.from({ length: count }, (_, i) => (

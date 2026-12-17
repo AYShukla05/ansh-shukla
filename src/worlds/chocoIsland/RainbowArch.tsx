@@ -15,17 +15,17 @@ const BAND_RADIUS = 1.95
 const BAND_SPACING = 3.5
 
 const LEFT_CLOUD_PUFFS: { pos: [number, number, number]; r: number }[] = [
-  { pos: [-118, 26, 108], r: 10 },
-  { pos: [-126, 25, 104], r: 7.5 },
-  { pos: [-110, 24, 112], r: 8 },
-  { pos: [-119, 31, 106], r: 6.5 },
+  { pos: [-132, 22, 68], r: 10.5 },
+  { pos: [-140, 21, 64], r: 7.8 },
+  { pos: [-124, 20, 72], r: 8.2 },
+  { pos: [-133, 27, 66], r: 6.8 },
 ]
 
 const RIGHT_CLOUD_PUFFS: { pos: [number, number, number]; r: number }[] = [
-  { pos: [132, 18, 62], r: 9.5 },
-  { pos: [140, 17, 66], r: 7.2 },
-  { pos: [124, 16, 58], r: 7.5 },
-  { pos: [133, 23, 61], r: 6.2 },
+  { pos: [156, 14, 30], r: 10 },
+  { pos: [164, 13, 34], r: 7.5 },
+  { pos: [148, 12, 26], r: 7.8 },
+  { pos: [157, 19, 29], r: 6.4 },
 ]
 
 /** Sweeping translucent pastel Rainbow Frosting Arch framing the sky from Cake
@@ -40,11 +40,11 @@ export function RainbowArch() {
       const lift = idx * BAND_SPACING
       const curve = new CatmullRomCurve3(
         [
-          new Vector3(-118, 22 + lift * 0.15, 108),
-          new Vector3(-62, 104 + lift * 0.85, 88),
-          new Vector3(10, 134 + lift, 68),
-          new Vector3(78, 98 + lift * 0.85, 62),
-          new Vector3(132, 14 + lift * 0.15, 62),
+          new Vector3(-132, 22 + lift * 0.15, 68),
+          new Vector3(-54, 106 + lift * 0.85, 36),
+          new Vector3(28, 134 + lift, 12),
+          new Vector3(104, 96 + lift * 0.85, 14),
+          new Vector3(156, 14 + lift * 0.15, 30),
         ],
         false,
         'catmullrom',
@@ -64,7 +64,7 @@ export function RainbowArch() {
     const t = clock.elapsedTime
     matRefs.current.forEach((mat, idx) => {
       if (!mat) return
-      mat.emissiveIntensity = 0.28 + Math.sin(t * 1.1 - idx * 0.45) * 0.09
+      mat.emissiveIntensity = 0.36 + Math.sin(t * 1.1 - idx * 0.45) * 0.09
     })
     if (cloudsRef.current) {
       cloudsRef.current.position.y = Math.sin(t * 0.6) * 0.7
@@ -81,10 +81,10 @@ export function RainbowArch() {
             }}
             color={BAND_COLORS[idx]}
             emissive={BAND_COLORS[idx]}
-            emissiveIntensity={0.3}
+            emissiveIntensity={0.36}
             roughness={0.25}
             transparent
-            opacity={0.46}
+            opacity={0.56}
             depthWrite={false}
           />
         </mesh>

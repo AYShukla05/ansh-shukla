@@ -16,15 +16,15 @@ function Eye({ x, r = 0.25 }: { x: number; r?: number }) {
     <group position={[x, 0, 0]} rotation={[0, x > 0 ? -0.16 : 0.16, 0]} scale={[0.72, 1, 0.5]}>
       <mesh castShadow>
         <sphereGeometry args={[r, 22, 20]} />
-        <meshStandardMaterial color="#2b2545" roughness={0.26} />
+        <meshStandardMaterial color={candy.licorice} roughness={0.26} />
       </mesh>
       <mesh position={[0, -0.11 * (r / 0.25), 0.06]} scale={[0.9, 0.55, 1]}>
         <sphereGeometry args={[r * 0.92, 18, 16]} />
-        <meshStandardMaterial color="#7db4ec" roughness={0.3} emissive="#4a86d4" emissiveIntensity={0.3} />
+        <meshStandardMaterial color={candy.skyMid} roughness={0.3} emissive={candy.candyBlue} emissiveIntensity={0.3} />
       </mesh>
       <mesh position={[-0.06, 0.11, 0.16]}>
         <sphereGeometry args={[0.07, 12, 12]} />
-        <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.65} />
+        <meshStandardMaterial color={candy.marshmallow} emissive={candy.marshmallow} emissiveIntensity={0.65} />
       </mesh>
     </group>
   )
@@ -43,20 +43,20 @@ function Mouth({ y, z }: { y: number; z: number }) {
   return (
     <mesh position={[0, y, z]} rotation={[0.12, 0, Math.PI]}>
       <torusGeometry args={[0.07, 0.02, 10, 18, Math.PI * 0.95]} />
-      <meshStandardMaterial color="#6b4452" roughness={0.5} />
+      <meshStandardMaterial color={candy.cocoa} roughness={0.5} />
     </mesh>
   )
 }
 
-/** slow turn + idle breathe/hop + blink so the concept reads alive */
-function Alive({ children, offset = 0 }: { children: ReactNode; offset?: number }) {
+/** Idle breathe/hop + optional showcase turn (disabled when driven by Character.tsx). */
+function Alive({ children, offset = 0, showcase = true }: { children: ReactNode; offset?: number; showcase?: boolean }) {
   const g = useRef<Group>(null)
   const eyes = useRef<Group>(null)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + offset
     if (g.current) {
-      g.current.rotation.y = -0.3 + Math.sin(t * 0.35) * 0.6
-      g.current.position.y = Math.abs(Math.sin(t * 1.4)) * 0.06
+      g.current.rotation.y = showcase ? -0.3 + Math.sin(t * 0.35) * 0.6 : 0
+      g.current.position.y = Math.abs(Math.sin(t * 1.4)) * (showcase ? 0.06 : 0.03)
       const s = 1 + Math.sin(t * 2.6) * 0.02
       g.current.scale.set(2 - s, s, 2 - s)
     }
@@ -72,14 +72,18 @@ function Alive({ children, offset = 0 }: { children: ReactNode; offset?: number 
   )
 }
 
+export interface VariantProps {
+  showcase?: boolean
+}
+
 // ---------------------------------------------------------------------------
 // 2 · Marshmallow Blob — roundest & simplest, one frosting tuft + cherry
-export function MarshmallowBlob() {
+export function MarshmallowBlob({ showcase = true }: VariantProps = {}) {
   return (
-    <Alive offset={11}>
+    <Alive offset={11} showcase={showcase}>
       <mesh castShadow position={[0, 0.86, 0]}>
         <sphereGeometry args={[0.86, 34, 28]} />
-        <meshStandardMaterial color="#fff8f4" roughness={0.9} />
+        <meshStandardMaterial color={FROST} roughness={0.9} />
       </mesh>
       {/* mint underside band */}
       <mesh position={[0, 0.42, 0]} scale={[1, 0.55, 1]}>
@@ -90,7 +94,7 @@ export function MarshmallowBlob() {
       {[-1, 1].map((s) => (
         <mesh key={s} castShadow position={[s * 0.82, 0.78, 0.06]} scale={[0.7, 1, 0.7]}>
           <sphereGeometry args={[0.16, 14, 12]} />
-          <meshStandardMaterial color="#fff8f4" roughness={0.9} />
+          <meshStandardMaterial color={FROST} roughness={0.9} />
         </mesh>
       ))}
       {[-1, 1].map((s) => (
@@ -128,7 +132,7 @@ export function MarshmallowBlob() {
 
 // ---------------------------------------------------------------------------
 // 3 · Chip Creature — cream body, choc-chip spots, floppy chocolate ears
-export function ChipCreature() {
+export function ChipCreature({ showcase = true }: VariantProps = {}) {
   const chips: [number, number, number][] = [
     [0.32, 1.0, 0.66],
     [-0.4, 0.78, 0.6],
@@ -137,7 +141,7 @@ export function ChipCreature() {
     [0.46, 1.3, 0.42],
   ]
   return (
-    <Alive offset={4}>
+    <Alive offset={4} showcase={showcase}>
       <mesh castShadow position={[0, 0.92, 0]} scale={[1, 1.04, 0.98]}>
         <sphereGeometry args={[0.82, 34, 28]} />
         <meshStandardMaterial color={CREAM} roughness={0.86} />
@@ -187,9 +191,9 @@ export function ChipCreature() {
 
 // ---------------------------------------------------------------------------
 // 4 · Puff Animal — a four-legged fantasy critter with a candy-swirl tail
-export function PuffAnimal() {
+export function PuffAnimal({ showcase = true }: VariantProps = {}) {
   return (
-    <Alive offset={7}>
+    <Alive offset={7} showcase={showcase}>
       {/* horizontal fluffy body */}
       <mesh castShadow position={[0, 0.7, -0.1]} scale={[1, 0.92, 1.25]}>
         <sphereGeometry args={[0.62, 30, 24]} />
@@ -247,7 +251,7 @@ export function PuffAnimal() {
 
 // ---------------------------------------------------------------------------
 // 5 · Berry Sprout — grew out of the frosting; strawberry head, cream body
-export function BerrySprout() {
+export function BerrySprout({ showcase = true }: VariantProps = {}) {
   const seeds: [number, number][] = [
     [-0.22, 1.18],
     [0.18, 1.06],
@@ -257,7 +261,7 @@ export function BerrySprout() {
     [0.08, 0.86],
   ]
   return (
-    <Alive offset={2}>
+    <Alive offset={2} showcase={showcase}>
       {/* strawberry head */}
       <mesh castShadow position={[0, 1.18, 0]} scale={[1, 1.08, 0.95]}>
         <sphereGeometry args={[0.62, 30, 24]} />
@@ -274,7 +278,7 @@ export function BerrySprout() {
       </mesh>
       {/* seed freckles */}
       {seeds.map(([x, y], i) => (
-        <mesh key={i} position={[x, y, 0.58 + Math.random() * 0.02]} rotation={[0.4, 0, 0.3]}>
+        <mesh key={i} position={[x, y, 0.58 + (i % 3) * 0.008]} rotation={[0.4, 0, 0.3]}>
           <sphereGeometry args={[0.028, 8, 8]} />
           <meshStandardMaterial color={candy.vanillaDeep} roughness={0.5} />
         </mesh>

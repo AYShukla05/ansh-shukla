@@ -12,13 +12,31 @@ import { useInteractionKeys } from '../../interaction/useInteractionKeys'
 import { useAudioInit } from '../../audio/useAudioInit'
 import { usePanelSound } from '../../audio/usePanelSound'
 import { useGameStore } from '../../store/useGameStore'
-import { getSection } from '../../content/sections'
-import { districts } from './districtLayout'
+import { getSection, sections } from '../../content/sections'
+import { projects } from '../../content/projects'
+import { districts, type SectionId } from './districtLayout'
+import { HARBOUR_PROJECT_STOPS } from './harbourLayout'
+import {
+  clearPostcardCamera,
+  clearWalkTarget,
+  finishGlideNow,
+  hopToDistrict,
+  hopToProjectShip,
+  hopToSpot,
+  resetClimbProgress,
+  stopGlide,
+  stopRainbowSlide,
+} from './navigation'
 import { resetCharacterSpawn } from './characterState'
-import { armCameraIntro, resetCameraMode } from './cameraMode'
+import { armCameraIntro, cancelCameraIntro, resetCameraMode } from './cameraMode'
 import { resetRaftState } from './raftState'
 import { useChocoStore } from './chocoStore'
+import { stopChocoAmbience } from './chocoAudio'
 import { CameraModeControls } from './ui/CameraModeControls'
+import { ChocoTopBar } from './ui/ChocoTopBar'
+import { PostcardOverlay } from './ui/PostcardOverlay'
+import { TelescopeOverlay } from './ui/TelescopeOverlay'
+import { SummitActionPrompt } from './ui/SummitActionPrompt'
 import { Minimap } from './ui/Minimap'
 import { WaferRaftPrompt } from './ui/WaferRaftPrompt'
 import { CandidatePickerScene } from './CandidatePickerScene'
@@ -29,37 +47,140 @@ import type { WorldComponentProps } from '../../config/worldRegistry'
 const CHAR_PICK =
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('charpick')
 
-// No in-world portal to another world exists yet, so neither callback is
-// used here — kept as an unused, underscore-prefixed parameter since
-// WorldComponentProps is a fixed contract every registry entry satisfies.
+const CHOCO_PATH = '/worlds/choco-island'
+
 export function ChocoIslandWorld(_props: WorldComponentProps) {
   const htmlPortalRef = useRef<HTMLDivElement>(null)
+  const didBootstrapRef = useRef(false)
   const openPanel = useGameStore((s) => s.openPanel)
+  const openSectionId = useGameStore((s) => s.openSectionId)
+  const focusedProjectTitle = useGameStore((s) => s.focusedProjectTitle)
   const starCelebrationAt = useChocoStore((s) => s.starCelebrationAt)
+  const summitCelebrationAt = useChocoStore((s) => s.summitCelebrationAt)
+  const postcardMode = useChocoStore((s) => s.postcardMode)
+  const toastMessage = useChocoStore((s) => s.toastMessage)
   const [dismissedAt, setDismissedAt] = useState<number | null>(null)
+  const [dismissedSummitAt, setDismissedSummitAt] = useState<number | null>(null)
+  const [dismissedToastAt, setDismissedToastAt] = useState<number | null>(null)
 
   useInteractionKeys()
   useAudioInit()
   usePanelSound()
 
-  // appReady is a store-level flag that would otherwise stay stale-true
-  // from a previous world visit, since WorldManager recreates the Canvas
-  // (a fresh, uncompiled WebGL context) on every mount. useLayoutEffect so
-  // the reset commits before paint, avoiding a one-frame flash of an
-  // already-hidden LoadingScreen.
   useLayoutEffect(() => {
     useGameStore.getState().setAppReady(false)
   }, [])
 
-  // characterState/cameraModeState are module-level singletons that
-  // otherwise carry over from a previous visit this session — re-arm both
-  // explicitly on every mount instead of trusting wherever they were left.
+  // Reset ephemeral singletons and honor optional deep-link query params
+  // (?project=SmartKart, ?section=skills, ?spot=summit|trail).
   useEffect(() => {
     resetCharacterSpawn()
     resetCameraMode()
-    armCameraIntro()
     resetRaftState()
+    clearWalkTarget()
+    resetClimbProgress()
+    stopRainbowSlide()
+    stopGlide()
+    clearPostcardCamera()
     useChocoStore.getState().resetChocoSession()
+
+    let handledDeepLink = false
+    if (typeof window !== 'undefined' && !CHAR_PICK) {
+      const params = new URLSearchParams(window.location.search)
+      const projectParam = params.get('project')
+      const sectionParam = params.get('section')
+      const spotParam = params.get('spot')
+
+      if (projectParam) {
+        const match = projects.find((p) => p.title.toLowerCase() === projectParam.toLowerCase())
+        if (match) {
+          cancelCameraIntro()
+          hopToProjectShip(match.title, true)
+          useGameStore.getState().openPanel(`project::${match.title}`)
+          handledDeepLink = true
+        }
+      } else if (sectionParam) {
+        const match = sections.find((s) => s.id.toLowerCase() === sectionParam.toLowerCase())
+        if (match) {
+          cancelCameraIntro()
+          hopToDistrict(match.id as SectionId, true)
+          useGameStore.getState().openPanel(match.id)
+          handledDeepLink = true
+        }
+      } else if (spotParam === 'summit' || spotParam === 'trail') {
+        cancelCameraIntro()
+        hopToSpot(spotParam, true)
+        handledDeepLink = true
+      }
+    }
+
+    if (!handledDeepLink) {
+      armCameraIntro()
+    }
+    didBootstrapRef.current = true
+
+    return () => {
+      didBootstrapRef.current = false
+      clearWalkTarget()
+      stopRainbowSlide()
+      stopGlide()
+      clearPostcardCamera()
+      resetClimbProgress()
+      stopChocoAmbience()
+      document.body.classList.remove('choco-postcard-mode')
+      document.body.classList.remove('choco-telescope-mode')
+      document.body.style.cursor = ''
+    }
+  }, [])
+
+  // Sync URL query params with the open folio/project for shareable links.
+  useEffect(() => {
+    if (!didBootstrapRef.current || CHAR_PICK || typeof window === 'undefined') return
+    if (!window.location.pathname.startsWith(CHOCO_PATH)) return
+    const url = new URL(window.location.href)
+    if (openSectionId) {
+      url.searchParams.delete('spot')
+      if (openSectionId === 'project' && focusedProjectTitle) {
+        url.searchParams.delete('section')
+        url.searchParams.set('project', focusedProjectTitle)
+      } else {
+        url.searchParams.delete('project')
+        url.searchParams.set('section', openSectionId)
+      }
+    } else {
+      url.searchParams.delete('section')
+      url.searchParams.delete('project')
+    }
+    const next = `${url.pathname}${url.search}${url.hash}`
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
+    if (next !== current) {
+      window.history.replaceState(null, '', next)
+    }
+  }, [openSectionId, focusedProjectTitle])
+
+  // Toggle body class for Postcard Mode so outer WorldManager chrome hides cleanly.
+  useEffect(() => {
+    document.body.classList.toggle('choco-postcard-mode', postcardMode)
+    return () => {
+      document.body.classList.remove('choco-postcard-mode')
+    }
+  }, [postcardMode])
+
+  // Escape hierarchy for Bonbon Isle overlays (ContentPanel handles its own Esc first).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape') return
+      if (useGameStore.getState().openSectionId) return
+      const choco = useChocoStore.getState()
+      if (choco.gliding) finishGlideNow()
+      else if (choco.telescopeActive) choco.closeTelescope()
+      else if (choco.postcardMode) {
+        clearPostcardCamera()
+        choco.setPostcardMode(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
   useEffect(() => {
@@ -70,30 +191,67 @@ export function ChocoIslandWorld(_props: WorldComponentProps) {
     return () => window.clearTimeout(timer)
   }, [starCelebrationAt])
 
+  useEffect(() => {
+    if (summitCelebrationAt === null) return
+    const timer = window.setTimeout(() => {
+      setDismissedSummitAt(summitCelebrationAt)
+    }, 4800)
+    return () => window.clearTimeout(timer)
+  }, [summitCelebrationAt])
+
+  useEffect(() => {
+    if (!toastMessage) return
+    const timer = window.setTimeout(() => {
+      setDismissedToastAt(toastMessage.at)
+    }, 2400)
+    return () => window.clearTimeout(timer)
+  }, [toastMessage])
+
   if (CHAR_PICK) return <CandidatePickerScene />
 
   const showStarCelebration = starCelebrationAt !== null && dismissedAt !== starCelebrationAt
+  const showSummitCelebration = summitCelebrationAt !== null && dismissedSummitAt !== summitCelebrationAt
+  const showToast = toastMessage !== null && dismissedToastAt !== toastMessage.at
 
   return (
     <>
-      <LoadingScreen />
+      <LoadingScreen kicker="Bonbon Isle" hint="Warming up the frosting & laying the cookie trail..." />
       <HtmlPortalContext.Provider value={htmlPortalRef}>
         <Scene />
       </HtmlPortalContext.Provider>
+      <ChocoTopBar />
       <ContentPanel theme="choco" />
+      <PostcardOverlay />
+      <TelescopeOverlay />
       <TouchControls />
       <Minimap />
       <CameraModeControls />
       {showStarCelebration && (
         <div className="choco-star-celebration" role="status" aria-live="polite">
           <div className="choco-star-celebration-title">★ Sugar Rush Unlocked! ★</div>
-          <div className="choco-star-celebration-body">All 5 Sugar Stars collected — +20% sparkle glide boost active</div>
+          <div className="choco-star-celebration-body">
+            All 5 Sugar Stars collected — +20% walk speed &amp; Golden Star Crown equipped
+          </div>
         </div>
       )}
-      <ProximityPrompt stops={districts} onEnter={(id) => openPanel(id)} />
+      {showSummitCelebration && (
+        <div className="choco-star-celebration choco-summit-celebration" role="status" aria-live="polite">
+          <div className="choco-star-celebration-title">Cherry Summit Conquered!</div>
+          <div className="choco-star-celebration-body">
+            You climbed the spiral trail — Cherry Summit Topper equipped!
+          </div>
+        </div>
+      )}
+      {showToast && toastMessage && (
+        <div key={toastMessage.at} className="choco-toast" role="status" aria-live="polite">
+          {toastMessage.text}
+        </div>
+      )}
+      <ProximityPrompt stops={[...districts, ...HARBOUR_PROJECT_STOPS]} onEnter={(id) => openPanel(id)} />
       <WaferRaftPrompt />
+      <SummitActionPrompt />
       <OnboardingHint
-        desktopHint="W/S walk · A/D turn · V first-person · T bird's eye · F wafer boat · E enter landmark"
+        desktopHint="WASD move · Shift sprint · Space hop · Click ground to walk · M map · E enter"
         touchHint="Drag to walk · tap ENTER to open a section"
       />
       <AudioControl />
@@ -102,4 +260,3 @@ export function ChocoIslandWorld(_props: WorldComponentProps) {
     </>
   )
 }
-

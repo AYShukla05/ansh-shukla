@@ -1,10 +1,24 @@
 import { useContext, useEffect, useMemo, useRef, type RefObject } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, DoubleSide, type Group, type Mesh, Vector3 } from 'three'
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  CatmullRomCurve3,
+  DoubleSide,
+  type Group,
+  type InstancedMesh,
+  Matrix4,
+  type Mesh,
+  Vector3,
+} from 'three'
 import { SPAWN_POINT, SPAWN_YAW } from './islandConfig'
 import { getTerrainHeight } from './terrainHeight'
-import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
+import { registerSolidCircles, registerStructureCollider, unregisterStructureCollider } from './structureColliders'
+import { interactionPulseState } from './navigation'
+import { playTrainBellSound } from './chocoAudio'
+import { useChocoStore } from './chocoStore'
 import {
   candy,
   icingMaterialProps,
@@ -369,9 +383,25 @@ function Canopy() {
 }
 
 function Rails() {
-  const railStripe = candyStripeMaterialProps(candy.cream, candy.chocolateDeep, 14)
+  const railStripe = useMemo(() => candyStripeMaterialProps(candy.cream, candy.chocolateDeep, 14), [])
+  const sleeperMat = useMemo(() => cookieMaterialProps(candy.gingerbreadDeep), [])
+  const sleepersRef = useRef<InstancedMesh>(null)
   const len = TRACK_Z1 - TRACK_Z0
   const cz = (TRACK_Z0 + TRACK_Z1) / 2
+  const sleeperCount = Math.round(len / 1.4)
+
+  useEffect(() => {
+    const mesh = sleepersRef.current
+    if (!mesh) return
+    const mat = new Matrix4()
+    for (let i = 0; i < sleeperCount; i++) {
+      mat.makeTranslation(0, 0.06, -len / 2 + 0.7 + i * 1.4)
+      mesh.setMatrixAt(i, mat)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [len, sleeperCount])
+
   return (
     <group position={[TRACK_X, DECK, cz]}>
       <mesh position={[0, -0.05, 0]} receiveShadow>
@@ -384,12 +414,10 @@ function Rails() {
           <meshStandardMaterial {...railStripe} />
         </mesh>
       ))}
-      {Array.from({ length: Math.round(len / 1.4) }, (_, i) => (
-        <mesh key={i} position={[0, 0.06, -len / 2 + 0.7 + i * 1.4]} castShadow>
-          <boxGeometry args={[2.4, 0.14, 0.4]} />
-          <meshStandardMaterial {...cookieMaterialProps(candy.gingerbreadDeep)} />
-        </mesh>
-      ))}
+      <instancedMesh ref={sleepersRef} args={[undefined, undefined, sleeperCount]} castShadow>
+        <boxGeometry args={[2.4, 0.14, 0.4]} />
+        <meshStandardMaterial {...sleeperMat} />
+      </instancedMesh>
     </group>
   )
 }
@@ -478,11 +506,17 @@ function LocomotiveSteam({ position }: { position: [number, number, number] }) {
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
+    const bellElapsed = (performance.now() - interactionPulseState.trainBellAt) / 1000
+    const burst = bellElapsed >= 0 && bellElapsed < 2.2 ? 1 - bellElapsed / 2.2 : 0
     puffsRef.current.forEach((mesh, i) => {
       if (!mesh) return
-      const phase = (t * 0.44 + i / 6) % 1
-      mesh.position.set(Math.sin(t * 1.1 + i * 1.4) * 0.42 * phase, phase * 5.8, -phase * 2.2)
-      const s = 0.28 + phase * 1.05
+      const phase = (t * (0.44 + burst * 0.7) + i / 6) % 1
+      mesh.position.set(
+        Math.sin(t * 1.1 + i * 1.4) * (0.42 + burst * 0.6) * phase,
+        phase * (5.8 + burst * 3.4),
+        -phase * (2.2 + burst * 0.8),
+      )
+      const s = 0.28 + phase * (1.05 + burst * 0.85)
       mesh.scale.setScalar(s)
     })
   })
@@ -512,10 +546,12 @@ function Locomotive({ wheelAngleRef }: { wheelAngleRef: { current: number } }) {
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
+    const bellElapsed = (performance.now() - interactionPulseState.trainBellAt) / 1000
+    const hop = bellElapsed >= 0 && bellElapsed < 0.75 ? Math.sin((bellElapsed / 0.75) * Math.PI * 3) * (1 - bellElapsed / 0.75) * 0.2 : 0
     if (bodyRef.current) {
-      // gentle engine suspension breathing + chug rock
-      bodyRef.current.position.y = Math.sin(t * 3.4) * 0.032
-      bodyRef.current.rotation.z = Math.sin(t * 1.7) * 0.012
+      // gentle engine suspension breathing + chug rock + bell whistle bounce
+      bodyRef.current.position.y = Math.sin(t * 3.4) * 0.032 + Math.abs(hop)
+      bodyRef.current.rotation.z = Math.sin(t * 1.7) * 0.012 + hop * 0.14
     }
     const crankAngle = wheelAngleRef.current / 0.62
     const cy = 0.62 + Math.cos(crankAngle) * 0.34
@@ -524,8 +560,20 @@ function Locomotive({ wheelAngleRef }: { wheelAngleRef: { current: number } }) {
     if (rightRodRef.current) rightRodRef.current.position.set(0.9, cy, cz)
   })
 
+  const handleLocoClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 5) return
+    e.stopPropagation()
+    interactionPulseState.trainBellAt = performance.now()
+    playTrainBellSound()
+    useChocoStore.getState().showToast('All aboard the Ansh Express!')
+  }
+
   return (
-    <group>
+    <group
+      onClick={handleLocoClick}
+      onPointerOver={() => { document.body.style.cursor = 'pointer' }}
+      onPointerOut={() => { document.body.style.cursor = '' }}
+    >
       <Wheels count={3} spacing={1.6} radius={0.62} wheelAngleRef={wheelAngleRef} />
       {/* animated brass piston connecting rods */}
       <mesh ref={leftRodRef} position={[-0.9, 0.62, 0]} castShadow>
@@ -731,10 +779,32 @@ function Luggage({ position }: { position: [number, number, number] }) {
 
 export function ArrivalStation() {
   useEffect(() => {
-    const hx = SX + Math.sin(SPAWN_YAW) * HALL_Z
-    const hz = SZ + Math.cos(SPAWN_YAW) * HALL_Z
-    const id = registerStructureCollider(hx, hz, COLLIDER_R)
-    return () => unregisterStructureCollider(id)
+    const cosY = Math.cos(SPAWN_YAW)
+    const sinY = Math.sin(SPAWN_YAW)
+    const toWorld = (lx: number, lz: number, radius: number) => ({
+      x: SX + lx * cosY + lz * sinY,
+      z: SZ - lx * sinY + lz * cosY,
+      radius,
+    })
+    const hx = SX + sinY * HALL_Z
+    const hz = SZ + cosY * HALL_Z
+    const id = registerStructureCollider(hx, hz, COLLIDER_R, { solid: false })
+    const trainZs = [-23.5, -20.5, -17.5, -14.5, -11.5, -8.5, -5.5, -2.5, 0.5, 3.0]
+    const clearSolids = registerSolidCircles([
+      // Station hall footprint behind the platform
+      toWorld(-3.2, HALL_Z, 4.1),
+      toWorld(0, HALL_Z, 4.2),
+      toWorld(3.2, HALL_Z, 4.1),
+      // Ansh Express locomotive + three coaches along the left track
+      ...trainZs.map((z) => toWorld(TRACK_X, z, 1.45)),
+      // Twin welcome arch pillars (leaving the wide central walkway open)
+      toWorld(-ARCH_HALF_W, ARCH_Z, 1.0),
+      toWorld(ARCH_HALF_W, ARCH_Z, 1.0),
+    ])
+    return () => {
+      unregisterStructureCollider(id)
+      clearSolids()
+    }
   }, [])
 
   return (

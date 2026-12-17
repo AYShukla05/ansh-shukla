@@ -2,7 +2,8 @@ import { MathUtils } from 'three'
 import { characterState } from './characterState'
 import { SPAWN_YAW } from './islandConfig'
 import { useGameStore } from '../../store/useGameStore'
-import { useChocoStore } from './chocoStore'
+import { LIGHTING_LABELS, useChocoStore } from './chocoStore'
+import { resetBirdZoom } from './cameraZoom'
 
 export type CameraMode = 'chase' | 'orbit' | 'topdown' | 'firstperson'
 
@@ -10,6 +11,9 @@ const MIN_PITCH = 0.12
 const MAX_PITCH = 1.3
 const MIN_FP_PITCH = -0.42
 const MAX_FP_PITCH = 0.55
+const DEFAULT_BIRD_PITCH = 0.54
+const MIN_BIRD_PITCH = 0.28
+const MAX_BIRD_PITCH = 1.38
 
 const YAW_SPEED = 0.006
 const PITCH_SPEED = 0.006
@@ -21,10 +25,13 @@ const DOUBLE_TAP_DIST = 24
 export const cameraModeState = {
   mode: 'chase' as CameraMode,
   previousMode: 'chase' as CameraMode,
+  chaseYaw: SPAWN_YAW,
   orbitYaw: 0,
   orbitPitch: 0,
   birdYaw: SPAWN_YAW,
+  birdPitch: DEFAULT_BIRD_PITCH,
   snapPending: true,
+  dragVersion: 0,
 }
 
 export const cameraIntroState = {
@@ -68,6 +75,17 @@ function clampFirstPersonPitch(pitch: number) {
   return MathUtils.clamp(pitch, MIN_FP_PITCH, MAX_FP_PITCH)
 }
 
+function clampBirdPitch(pitch: number) {
+  return MathUtils.clamp(pitch, MIN_BIRD_PITCH, MAX_BIRD_PITCH)
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  )
+}
+
 function syncModeUI() {
   useChocoStore.getState().setCameraModeUI(cameraModeState.mode)
 }
@@ -77,9 +95,12 @@ export function resetCameraMode(): void {
   cancelCameraIntro()
   cameraModeState.mode = 'chase'
   cameraModeState.previousMode = 'chase'
+  cameraModeState.chaseYaw = characterState.yaw
   cameraModeState.orbitYaw = characterState.yaw
   cameraModeState.orbitPitch = defaultPitch
   cameraModeState.birdYaw = SPAWN_YAW
+  cameraModeState.birdPitch = DEFAULT_BIRD_PITCH
+  resetBirdZoom()
   cameraModeState.snapPending = true
   syncModeUI()
 }
@@ -90,10 +111,16 @@ export function toggleTopDown(): void {
   if (cameraModeState.mode === 'topdown') {
     cameraModeState.mode = cameraModeState.previousMode
   } else {
+    const alignYaw =
+      cameraModeState.mode === 'orbit' || cameraModeState.mode === 'firstperson'
+        ? cameraModeState.orbitYaw
+        : characterState.yaw
     cameraModeState.previousMode = cameraModeState.mode
+    cameraModeState.birdYaw = alignYaw
+    cameraModeState.birdPitch = DEFAULT_BIRD_PITCH
     cameraModeState.mode = 'topdown'
   }
-  cameraModeState.snapPending = true
+  cameraModeState.snapPending = prefersReducedMotion()
   syncModeUI()
 }
 
@@ -126,12 +153,13 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
   let lastReleaseY = 0
 
   function controlsEnabled() {
-    return useGameStore.getState().controlsEnabled
+    const game = useGameStore.getState()
+    return game.controlsEnabled && game.appReady
   }
 
   function beginOrbitDrag() {
     if (cameraModeState.mode === 'chase') {
-      cameraModeState.orbitYaw = characterState.yaw
+      cameraModeState.orbitYaw = cameraModeState.chaseYaw
       cameraModeState.orbitPitch = defaultPitch
       cameraModeState.mode = 'orbit'
       syncModeUI()
@@ -139,7 +167,15 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
   }
 
   function handlePointerDown(e: PointerEvent) {
-    if (!controlsEnabled() || pointerId !== null) return
+    const choco = useChocoStore.getState()
+    if (
+      (!controlsEnabled() && !choco.postcardMode) ||
+      choco.telescopeActive ||
+      choco.sliding ||
+      choco.gliding ||
+      pointerId !== null
+    )
+      return
     pointerId = e.pointerId
     dragging = true
     committed = false
@@ -156,11 +192,12 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
       const total = Math.hypot(e.clientX - startX, e.clientY - startY)
       if (total < DRAG_THRESHOLD) return
       committed = true
+      cameraModeState.dragVersion += 1
     }
 
     if (cameraModeState.mode === 'topdown') {
-      // Allow horizontal panning around the aerial view while keeping pitch steady
       cameraModeState.birdYaw += dx * YAW_SPEED
+      cameraModeState.birdPitch = clampBirdPitch(cameraModeState.birdPitch - dy * PITCH_SPEED)
     } else if (cameraModeState.mode === 'firstperson') {
       cameraModeState.orbitYaw -= dx * YAW_SPEED
       cameraModeState.orbitPitch = clampFirstPersonPitch(cameraModeState.orbitPitch - dy * PITCH_SPEED)
@@ -197,10 +234,27 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
   }
 
   function handleKeyDown(e: KeyboardEvent) {
+    const choco = useChocoStore.getState()
+    if (choco.telescopeActive || choco.sliding || choco.gliding) return
+    if (e.code === 'KeyP' && (controlsEnabled() || choco.postcardMode) && !useGameStore.getState().openSectionId) {
+      choco.setPostcardMode(!choco.postcardMode)
+      return
+    }
     if (!controlsEnabled()) return
-    if (e.code === 'KeyT') toggleTopDown()
-    else if (e.code === 'KeyV') toggleFirstPerson()
-    else if (e.code === 'KeyR') resetCameraMode()
+    if (e.code === 'KeyT') {
+      toggleTopDown()
+    } else if (e.code === 'KeyV') {
+      toggleFirstPerson()
+    } else if (e.code === 'KeyR') {
+      resetCameraMode()
+    } else if (e.code === 'KeyG') {
+      choco.toggleLightingMode()
+      choco.showToast(`Sky: ${LIGHTING_LABELS[useChocoStore.getState().lightingMode]}`)
+    } else if (e.code === 'KeyC') {
+      choco.toggleMoveMode()
+      const next = useChocoStore.getState().moveMode
+      choco.showToast(next === 'camera' ? 'Walk steering: Camera-relative' : 'Walk steering: Classic turn')
+    }
   }
 
   domElement.addEventListener('pointerdown', handlePointerDown)

@@ -762,3 +762,280 @@ export function createPlaqueTexture(name: string): CanvasTexture {
   plaqueCache.set(name, tex)
   return tex
 }
+
+let contactShadowCache: CanvasTexture | null = null
+/** Soft radial dark-cocoa blob texture used for lightweight contact shadows
+ *  under the avatar and scattered props when real shadow maps are disabled. */
+export function getContactShadowTexture(): CanvasTexture {
+  if (contactShadowCache) return contactShadowCache
+  const size = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const half = size / 2
+  const grad = ctx.createRadialGradient(half, half, size * 0.04, half, half, half)
+  grad.addColorStop(0, 'rgba(42, 22, 12, 0.56)')
+  grad.addColorStop(0.55, 'rgba(42, 22, 12, 0.24)')
+  grad.addColorStop(1, 'rgba(42, 22, 12, 0)')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, size, size)
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  contactShadowCache = tex
+  return tex
+}
+
+export interface CompassEntry {
+  label: string
+  /** World bearing atan2(dz, dx) from the summit overlook center. */
+  angleRad: number
+  color: string
+  distLabel?: string
+}
+
+let compassCache: CanvasTexture | null = null
+/** Etched brass-and-cookie circular compass rose inlaid into the Cherry Summit
+ *  overlook deck, pointing toward the actual world bearings of island landmarks. */
+export function createSummitCompassTexture(entries: readonly CompassEntry[]): CanvasTexture {
+  if (compassCache) return compassCache
+  const size = 1024
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const cx = size / 2
+  const cy = size / 2
+  const r = size * 0.48
+
+  // Warm cream-cookie disc with subtle radial shading
+  const bg = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r)
+  bg.addColorStop(0, '#fff7e6')
+  bg.addColorStop(0.68, '#f5deb3')
+  bg.addColorStop(0.92, '#e2b878')
+  bg.addColorStop(1, '#9c6e21')
+  ctx.fillStyle = bg
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.fill()
+
+  // Concentric brass rings
+  ctx.strokeStyle = '#9c6e21'
+  ctx.lineWidth = 18
+  ctx.beginPath()
+  ctx.arc(cx, cy, r - 14, 0, Math.PI * 2)
+  ctx.stroke()
+
+  ctx.strokeStyle = '#c8922e'
+  ctx.lineWidth = 6
+  ctx.beginPath()
+  ctx.arc(cx, cy, r - 44, 0, Math.PI * 2)
+  ctx.stroke()
+
+  ctx.strokeStyle = 'rgba(110, 62, 24, 0.35)'
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.arc(cx, cy, r * 0.48, 0, Math.PI * 2)
+  ctx.stroke()
+
+  // Degree tick marks
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2
+    const major = i % 6 === 0
+    const inner = r - (major ? 44 : 30)
+    const outer = r - 20
+    ctx.strokeStyle = major ? '#6e3d18' : 'rgba(110, 62, 24, 0.45)'
+    ctx.lineWidth = major ? 5 : 2.5
+    ctx.beginPath()
+    ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner)
+    ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer)
+    ctx.stroke()
+  }
+
+  // Classic 8-point brass star in center
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2
+    const len = i % 2 === 0 ? r * 0.34 : r * 0.2
+    const w = i % 2 === 0 ? 0.22 : 0.16
+    ctx.fillStyle = i % 2 === 0 ? '#d9a441' : '#b77f28'
+    ctx.beginPath()
+    ctx.moveTo(cx, cy)
+    ctx.lineTo(cx + Math.cos(a - w) * (len * 0.32), cy + Math.sin(a - w) * (len * 0.32))
+    ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len)
+    ctx.closePath()
+    ctx.fill()
+
+    ctx.fillStyle = i % 2 === 0 ? '#7a4a18' : '#8e5920'
+    ctx.beginPath()
+    ctx.moveTo(cx, cy)
+    ctx.lineTo(cx + Math.cos(a + w) * (len * 0.32), cy + Math.sin(a + w) * (len * 0.32))
+    ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len)
+    ctx.closePath()
+    ctx.fill()
+  }
+
+  // Center cherry-gold medallion
+  ctx.fillStyle = '#e04f7a'
+  ctx.beginPath()
+  ctx.arc(cx, cy, 42, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = '#ffd046'
+  ctx.lineWidth = 8
+  ctx.stroke()
+  ctx.fillStyle = '#fff9ec'
+  ctx.font = '700 22px Georgia, serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('YOU', cx, cy)
+
+  // Landmark bearing arrows & readable etched labels
+  for (const entry of entries) {
+    const a = entry.angleRad
+    const cos = Math.cos(a)
+    const sin = Math.sin(a)
+    const tipR = r - 66
+    const baseR = r * 0.38
+
+    // Colored pointer ray
+    ctx.strokeStyle = entry.color
+    ctx.lineWidth = 10
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(cx + cos * baseR, cy + sin * baseR)
+    ctx.lineTo(cx + cos * (tipR - 20), cy + sin * (tipR - 20))
+    ctx.stroke()
+
+    // Arrowhead
+    ctx.fillStyle = entry.color
+    ctx.beginPath()
+    ctx.moveTo(cx + cos * tipR, cy + sin * tipR)
+    ctx.lineTo(cx + Math.cos(a - 0.085) * (tipR - 36), cy + Math.sin(a - 0.085) * (tipR - 36))
+    ctx.lineTo(cx + Math.cos(a + 0.085) * (tipR - 36), cy + Math.sin(a + 0.085) * (tipR - 36))
+    ctx.closePath()
+    ctx.fill()
+
+    // Pill label angled along the radius (flipped upright on left half)
+    ctx.save()
+    const labelR = r * 0.65
+    ctx.translate(cx + cos * labelR, cy + sin * labelR)
+    let rot = a
+    if (cos < 0) rot += Math.PI
+    ctx.rotate(rot)
+    ctx.font = '700 26px Georgia, "Times New Roman", serif'
+    const text = entry.distLabel ? `${entry.label} · ${entry.distLabel}` : entry.label
+    const tw = ctx.measureText(text).width
+    const padX = 14
+    const bh = 38
+    ctx.fillStyle = 'rgba(255, 248, 232, 0.94)'
+    ctx.strokeStyle = entry.color
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.roundRect(-tw / 2 - padX, -bh / 2, tw + padX * 2, bh, 14)
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = '#4e2812'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, 0, 1)
+    ctx.restore()
+  }
+
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  tex.anisotropy = 4
+  compassCache = tex
+  return tex
+}
+
+let rainbowSlideCache: CanvasTexture | null = null
+/** Glossy rainbow frosting stripes running parallel along the U axis (so U spans
+ *  the slide width and V runs smoothly down the length of the chute). */
+export function getRainbowSlideTexture(): CanvasTexture {
+  if (rainbowSlideCache) return rainbowSlideCache
+  const w = 512
+  const h = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  const stripes = [
+    '#fff5e6', // cream bolster left
+    '#ff6b9d', // strawberry
+    '#ff9f5a', // peach-tangerine
+    '#ffe066', // lemon drop
+    '#7be3a8', // mint
+    '#6bc5ff', // blueberry sky
+    '#c08cff', // lavender
+    '#fff5e6', // cream bolster right
+  ]
+  const sw = w / stripes.length
+  stripes.forEach((col, i) => {
+    ctx.fillStyle = col
+    ctx.fillRect(i * sw, 0, sw + 1, h)
+  })
+  // Subtle glossy sparkle dots along the frosting bands
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.34)'
+  for (let i = 0; i < 42; i++) {
+    const px = hash(i, 1, 7) * w
+    const py = hash(i, 2, 7) * h
+    ctx.beginPath()
+    ctx.arc(px, py, 2 + hash(i, 3, 7) * 3, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  tex.wrapS = RepeatWrapping
+  tex.wrapT = RepeatWrapping
+  tex.repeat.set(1, 16)
+  tex.anisotropy = 4
+  rainbowSlideCache = tex
+  return tex
+}
+
+let photoSpotCache: CanvasTexture | null = null
+/** Cute strawberry-and-cream camera medallion marking the summit Postcard Photo Spot. */
+export function getPhotoSpotTexture(): CanvasTexture {
+  if (photoSpotCache) return photoSpotCache
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const cx = size / 2
+  const cy = size / 2
+
+  ctx.fillStyle = '#ff6d9c'
+  ctx.beginPath()
+  ctx.arc(cx, cy, 120, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = '#fff7e8'
+  ctx.lineWidth = 14
+  ctx.beginPath()
+  ctx.arc(cx, cy, 108, 0, Math.PI * 2)
+  ctx.stroke()
+
+  // Minimal camera icon
+  ctx.fillStyle = '#fff7e8'
+  ctx.beginPath()
+  ctx.roundRect(cx - 54, cy - 30, 108, 70, 14)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.roundRect(cx - 24, cy - 48, 48, 22, 8)
+  ctx.fill()
+  ctx.fillStyle = '#ff6d9c'
+  ctx.beginPath()
+  ctx.arc(cx, cy + 5, 22, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#ffd86b'
+  ctx.beginPath()
+  ctx.arc(cx, cy + 5, 11, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.fillStyle = '#fff7e8'
+  ctx.font = '700 22px system-ui, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.fillText('PHOTO SPOT', cx, cy + 72)
+
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  tex.anisotropy = 4
+  photoSpotCache = tex
+  return tex
+}

@@ -15,6 +15,9 @@ import { getDistrict } from './districtLayout'
 import { getTerrainHeight } from './terrainHeight'
 import { registerStructureCollider, unregisterStructureCollider } from './structureColliders'
 import { CandyEntranceSign } from './CandyEntranceSign'
+import { interactionPulseState } from './navigation'
+import { playSparkleBurstSound } from './chocoAudio'
+import { useChocoStore } from './chocoStore'
 import {
   candy,
   caramelMaterialProps,
@@ -152,29 +155,43 @@ function createPetalGeometry(): ExtrudeGeometry {
 export function ToffeeBeanstalk() {
   const moteRefs = useRef<(Mesh | null)[]>([])
   const crownRef = useRef<Group>(null)
+  const stalkRef = useRef<Group>(null)
+  const petalDropRefs = useRef<(Mesh | null)[]>([])
+  const petalSeeds = useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, i) => {
+        const a = (i / 14) * Math.PI * 2
+        return {
+          a,
+          r: 2.5 + (i % 4) * 1.9,
+          delay: (i % 5) * 0.14,
+          fallSpeed: 9.5 + (i % 3) * 2.4,
+          color:
+            i % 3 === 0
+              ? candy.strawberry
+              : i % 3 === 1
+                ? candy.candyOrange
+                : candy.candyYellow,
+        }
+      }),
+    [],
+  )
 
   useEffect(() => {
-    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS)
-    return () => unregisterStructureCollider(id)
+    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS, { solidRadius: 6.2 })
+    return () => {
+      unregisterStructureCollider(id)
+      document.body.style.cursor = ''
+    }
   }, [])
 
-  useFrame(({ clock }) => {
-    const now = clock.elapsedTime
-    moteRefs.current.forEach((mote, i) => {
-      if (!mote) return
-      const a = i * 2.1 + now * 0.5
-      const frac = 0.1 + (i / 12) * 0.72
-      const rr = 8.2 - frac * 5.2
-      mote.position.set(
-        Math.cos(a) * rr,
-        5 + frac * (H - 8) + Math.sin(now * 1.9 + i) * 0.75,
-        Math.sin(a) * rr,
-      )
-    })
-    if (crownRef.current) {
-      crownRef.current.rotation.y = Math.sin(now * 0.35) * 0.12
-    }
-  })
+  const handleBeanstalkClick = (e: { delta: number; stopPropagation: () => void }) => {
+    if (e.delta > 5) return
+    e.stopPropagation()
+    interactionPulseState.beanstalkAt = performance.now()
+    playSparkleBurstSound()
+    useChocoStore.getState().showToast('Toffee Beanstalk breeze!')
+  }
 
   const { mainTubeGeo, tendrilTubeGeo, railCurve, leafGeo, petalGeo, leaves, pods, steps, roots, crownPos } = useMemo(() => {
     const mainPts: Vector3[] = []
@@ -265,6 +282,53 @@ export function ToffeeBeanstalk() {
     }
   }, [])
 
+  useFrame(({ clock }) => {
+    const now = clock.elapsedTime
+    const age = (performance.now() - interactionPulseState.beanstalkAt) / 1000
+    const swayActive = age >= 0 && age < 2.6
+    moteRefs.current.forEach((mote, i) => {
+      if (!mote) return
+      const a = i * 2.1 + now * 0.5
+      const frac = 0.1 + (i / 12) * 0.72
+      const rr = 8.2 - frac * 5.2
+      mote.position.set(
+        Math.cos(a) * rr,
+        5 + frac * (H - 8) + Math.sin(now * 1.9 + i) * 0.75,
+        Math.sin(a) * rr,
+      )
+    })
+    if (crownRef.current) {
+      crownRef.current.rotation.y = Math.sin(now * 0.35) * 0.12 + (swayActive ? Math.sin(age * 11) * Math.exp(-age * 1.7) * 0.38 : 0)
+    }
+    if (stalkRef.current) {
+      if (swayActive) {
+        const amp = Math.exp(-age * 1.75) * 0.065
+        stalkRef.current.rotation.z = Math.sin(age * 9.5) * amp
+        stalkRef.current.rotation.x = Math.cos(age * 7.8) * amp * 0.6
+      } else {
+        stalkRef.current.rotation.set(0, 0, 0)
+      }
+    }
+    for (let i = 0; i < petalDropRefs.current.length; i++) {
+      const m = petalDropRefs.current[i]
+      if (!m) continue
+      const s = petalSeeds[i]
+      const local = age - s.delay
+      const falling = local > 0 && local < 3.0
+      m.visible = falling
+      if (!falling) continue
+      const ang = s.a + local * 1.4
+      const rad = s.r + local * 2.2
+      m.position.set(
+        crownPos.x + Math.cos(ang) * rad,
+        Math.max(1.4, H + 1.5 - local * s.fallSpeed),
+        crownPos.z + Math.sin(ang) * rad,
+      )
+      m.rotation.set(local * 3.8 + i, local * 2.6, local * 4.4)
+      m.scale.setScalar(Math.max(0.01, 1 - local / 3.0))
+    }
+  })
+
   return (
     <group position={[CX, GROUND, CZ]}>
       {/* lush mint-frosted earth mound & cookie base */}
@@ -300,7 +364,17 @@ export function ToffeeBeanstalk() {
         </mesh>
       ))}
 
-      {/* smooth double-helix vines */}
+      {/* smooth double-helix vines & clickable swaying stalk */}
+      <group
+        ref={stalkRef}
+        onClick={handleBeanstalkClick}
+        onPointerOver={() => {
+          document.body.style.cursor = 'pointer'
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = ''
+        }}
+      >
       <mesh geometry={mainTubeGeo} castShadow receiveShadow>
         <meshStandardMaterial {...caramelMaterialProps(candy.toffee)} />
       </mesh>
@@ -405,6 +479,21 @@ export function ToffeeBeanstalk() {
         <BlobCluster position={[0, 2.2, 0]} baseRadius={1.35} satelliteCount={6} spread={0.75} colors={[candy.candyYellow, candy.goldBright]} materialKind="candyShell" seed={5} />
         <Cherry radius={0.78} position={[0, 4.1, 0]} />
       </group>
+      </group>
+
+      {/* Falling pastel blossom petals triggered on click */}
+      {petalSeeds.map((s, i) => (
+        <mesh
+          key={`pt-${i}`}
+          ref={(el) => {
+            petalDropRefs.current[i] = el
+          }}
+          visible={false}
+        >
+          <circleGeometry args={[0.72, 8]} />
+          <meshStandardMaterial color={s.color} emissive={s.color} emissiveIntensity={0.45} side={DoubleSide} />
+        </mesh>
+      ))}
 
       <CandyEntranceSign label="EXPERIENCE · BEANSTALK" position={[-5.2, 1.0, -9.2]} rotationY={Math.PI + 0.55} postColor={candy.candyYellow} />
     </group>

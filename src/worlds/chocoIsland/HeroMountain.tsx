@@ -1,7 +1,13 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Sparkles } from '@react-three/drei'
+import type { Group, Mesh } from 'three'
 import { MOUNTAIN_CENTER, MOUNTAIN_BASE_RADIUS } from './islandConfig'
 import { getTerrainHeight } from './terrainHeight'
+import { registerSolidCircles } from './structureColliders'
+import { interactionPulseState } from './navigation'
+import { playSparkleBurstSound } from './chocoAudio'
+import { useChocoStore } from './chocoStore'
 import { candy, frostyMaterialProps } from './materials/candyPalette'
 import { Cherry, SwirlCone, Sprinkles, Pennant } from './materials/detailKit'
 
@@ -27,6 +33,56 @@ const SIDE_PEAKS: { angle: number; radiusFrac: number; color: string; scale: num
   { angle: 0.7, radiusFrac: 0.3, color: candy.strawberryDeep, scale: 0.7 },
 ]
 
+const BURST_COLORS = [candy.goldBright, candy.candyPink, candy.starCore, candy.candyTeal, candy.strawberryRich, candy.candyBlue]
+
+function CherrySparkleBurst({ y }: { y: number }) {
+  const groupRef = useRef<Group>(null)
+  const itemsRef = useRef<(Mesh | null)[]>([])
+
+  useFrame(() => {
+    const g = groupRef.current
+    if (!g) return
+    const elapsed = (performance.now() - interactionPulseState.summitBurstAt) / 1000
+    if (elapsed < 0 || elapsed > 2.4) {
+      g.visible = false
+      return
+    }
+    g.visible = true
+    const t = elapsed / 2.4
+    const fade = 1 - t
+    itemsRef.current.forEach((mesh, i) => {
+      if (!mesh) return
+      const a = (i / 18) * Math.PI * 2 + elapsed * 1.1
+      const r = 6 + elapsed * (11 + (i % 4) * 3.5)
+      const vy = 10 + (i % 3) * 4.5
+      mesh.position.set(Math.cos(a) * r, vy * elapsed - 4.5 * elapsed * elapsed, Math.sin(a) * r)
+      mesh.rotation.set(elapsed * 5 + i, elapsed * 4, elapsed * 3)
+      mesh.scale.setScalar((0.75 + (i % 3) * 0.25) * fade)
+    })
+  })
+
+  return (
+    <group ref={groupRef} position={[0, y, 0]} visible={false}>
+      {Array.from({ length: 18 }, (_, i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            itemsRef.current[i] = el
+          }}
+        >
+          <octahedronGeometry args={[0.95, 0]} />
+          <meshStandardMaterial
+            color={BURST_COLORS[i % BURST_COLORS.length]}
+            emissive={BURST_COLORS[i % BURST_COLORS.length]}
+            emissiveIntensity={1.1}
+            roughness={0.2}
+          />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
 export function HeroMountain() {
   const summitY = useMemo(() => getTerrainHeight(MX, MZ), [])
   const peaks = useMemo(
@@ -38,6 +94,15 @@ export function HeroMountain() {
         return { ...p, x, z, y: getTerrainHeight(MX + x, MZ + z) }
       }),
     [],
+  )
+
+  useEffect(
+    () =>
+      registerSolidCircles([
+        { x: MX, z: MZ, radius: DOME_RX + 2.5 },
+        ...peaks.map((p) => ({ x: MX + p.x, z: MZ + p.z, radius: 13.5 * p.scale })),
+      ]),
+    [peaks],
   )
 
   const domeBaseY = summitY + 1
@@ -74,7 +139,20 @@ export function HeroMountain() {
       />
 
       {/* the topper — an oversized glossy cherry with a little gold pennant & sugar shimmer */}
-      <Cherry radius={8.5} position={[0, domeBaseY + DOME_RY + 3.5, 0]} />
+      <group
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          if (e.delta > 5) return
+          e.stopPropagation()
+          interactionPulseState.summitBurstAt = performance.now()
+          playSparkleBurstSound()
+          useChocoStore.getState().showToast('Cherry Summit sparkle!')
+        }}
+        onPointerOver={() => { document.body.style.cursor = 'pointer' }}
+        onPointerOut={() => { document.body.style.cursor = '' }}
+      >
+        <Cherry radius={8.5} position={[0, domeBaseY + DOME_RY + 3.5, 0]} />
+      </group>
+      <CherrySparkleBurst y={domeBaseY + DOME_RY + 9} />
       <Sparkles
         count={28}
         scale={[26, 18, 26]}

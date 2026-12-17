@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import {
   CatmullRomCurve3,
   Color,
@@ -108,6 +108,11 @@ export interface IcingDripTrimProps {
   color?: string
 }
 
+const _dm = new Matrix4()
+const _dp = new Vector3()
+const _dq = new Quaternion()
+const _ds = new Vector3()
+
 export function IcingDripTrim({
   points,
   y = 0,
@@ -115,19 +120,32 @@ export function IcingDripTrim({
   droop = 0.16,
   color = candy.cream,
 }: IcingDripTrimProps) {
+  const ref = useRef<InstancedMesh>(null)
+  const matProps = useMemo(() => icingMaterialProps(color), [color])
+
+  useEffect(() => {
+    const mesh = ref.current
+    if (!mesh || points.length === 0) return
+    _dq.identity()
+    for (let i = 0; i < points.length; i++) {
+      const [x, z] = points[i]
+      const sag = Math.abs(Math.sin(i * 1.7)) * droop
+      const scale = 0.85 + Math.abs(Math.sin(i * 2.3)) * 0.35
+      _dp.set(x, y - sag, z)
+      _ds.setScalar(scale)
+      _dm.compose(_dp, _dq, _ds)
+      mesh.setMatrixAt(i, _dm)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [points, y, droop])
+
+  if (points.length === 0) return null
   return (
-    <group>
-      {points.map(([x, z], i) => {
-        const sag = Math.abs(Math.sin(i * 1.7)) * droop
-        const scale = 0.85 + Math.abs(Math.sin(i * 2.3)) * 0.35
-        return (
-          <mesh key={i} position={[x, y - sag, z]} scale={scale} castShadow>
-            <sphereGeometry args={[beadRadius, 10, 9]} />
-            <meshStandardMaterial {...icingMaterialProps(color)} />
-          </mesh>
-        )
-      })}
-    </group>
+    <instancedMesh key={points.length} ref={ref} args={[undefined, undefined, points.length]} castShadow>
+      <sphereGeometry args={[beadRadius, 10, 9]} />
+      <meshStandardMaterial {...matProps} />
+    </instancedMesh>
   )
 }
 
@@ -149,42 +167,114 @@ export function ScallopEdge({
   rotationY?: number
   position?: [number, number, number]
 }) {
+  const ref = useRef<InstancedMesh>(null)
+  const matProps = useMemo(() => icingMaterialProps(color), [color])
+
+  useEffect(() => {
+    const mesh = ref.current
+    if (!mesh || count <= 0) return
+    const denom = Math.max(1, count - 1)
+    for (let i = 0; i < count; i++) {
+      const x = count === 1 ? 0 : -length / 2 + (i / denom) * length
+      _dm.makeTranslation(x, 0, 0)
+      mesh.setMatrixAt(i, _dm)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [length, count])
+
+  if (count <= 0) return null
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {Array.from({ length: count }, (_, i) => {
-        const x = -length / 2 + (i / (count - 1)) * length
-        return (
-          <mesh key={i} position={[x, 0, 0]} castShadow>
-            <sphereGeometry args={[radius, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshStandardMaterial {...icingMaterialProps(color)} />
-          </mesh>
-        )
-      })}
-    </group>
+    <instancedMesh
+      key={count}
+      ref={ref}
+      position={position}
+      rotation={[0, rotationY, 0]}
+      args={[undefined, undefined, count]}
+      castShadow
+    >
+      <sphereGeometry args={[radius, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      <meshStandardMaterial {...matProps} />
+    </instancedMesh>
   )
 }
 
 // ---------------------------------------------------------------------
 // GumdropRow — glossy candy domes along a point list (walls, roof rings).
 // ---------------------------------------------------------------------
+const DEFAULT_GUMDROP_COLORS = [
+  candy.candyRed,
+  candy.candyBlue,
+  candy.candyYellow,
+  candy.candyTeal,
+  candy.candyPurple,
+]
+
+function PointInstanceBatch({
+  positions,
+  radius,
+  color,
+}: {
+  positions: [number, number, number][]
+  radius: number
+  color: string
+}) {
+  const ref = useRef<InstancedMesh>(null)
+  const matProps = useMemo(() => candyShellMaterialProps(color), [color])
+
+  useEffect(() => {
+    const mesh = ref.current
+    if (!mesh || positions.length === 0) return
+    for (let i = 0; i < positions.length; i++) {
+      const [x, y, z] = positions[i]
+      _dm.makeTranslation(x, y, z)
+      mesh.setMatrixAt(i, _dm)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [positions])
+
+  if (positions.length === 0) return null
+  return (
+    <instancedMesh key={positions.length} ref={ref} args={[undefined, undefined, positions.length]} castShadow>
+      <sphereGeometry args={[radius, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+      <meshStandardMaterial {...matProps} />
+    </instancedMesh>
+  )
+}
+
 export function GumdropRow({
   points,
   y = 0,
   radius = 0.4,
-  colors = [candy.candyRed, candy.candyBlue, candy.candyYellow, candy.candyTeal, candy.candyPurple],
+  colors = DEFAULT_GUMDROP_COLORS,
 }: {
   points: [number, number][]
   y?: number
   radius?: number
   colors?: string[]
 }) {
+  const colorKey = colors.join('|')
+  const batches = useMemo(() => {
+    const map = new Map<string, [number, number, number][]>()
+    for (let i = 0; i < points.length; i++) {
+      const col = colors[i % colors.length]
+      let arr = map.get(col)
+      if (!arr) {
+        arr = []
+        map.set(col, arr)
+      }
+      arr.push([points[i][0], y, points[i][1]])
+    }
+    return Array.from(map.entries())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [points, y, colorKey])
+
+  if (points.length === 0) return null
   return (
     <group>
-      {points.map(([x, z], i) => (
-        <mesh key={i} position={[x, y, z]} castShadow>
-          <sphereGeometry args={[radius, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
-          <meshStandardMaterial {...candyShellMaterialProps(colors[i % colors.length])} />
-        </mesh>
+      {batches.map(([col, positions]) => (
+        <PointInstanceBatch key={col} color={col} positions={positions} radius={radius} />
       ))}
     </group>
   )
@@ -247,27 +337,38 @@ export function SwirlCone({
   position?: [number, number, number]
   materialKind?: 'frosty' | 'icing'
 }) {
-  const matFn = materialKind === 'frosty' ? frostyMaterialProps : icingMaterialProps
+  const ref = useRef<InstancedMesh>(null)
+  const matProps = useMemo(
+    () => (materialKind === 'frosty' ? frostyMaterialProps(color) : icingMaterialProps(color)),
+    [materialKind, color],
+  )
+
+  useEffect(() => {
+    const mesh = ref.current
+    if (!mesh || rings <= 0) return
+    const denom = Math.max(1, rings - 1)
+    _dq.identity()
+    for (let i = 0; i < rings; i++) {
+      const f = rings === 1 ? 0 : i / denom
+      const r = baseRadius * (1 - f) ** 0.85 + 0.05
+      const y = f * height
+      const a = f * turns * Math.PI * 2
+      const wobble = baseRadius * 0.12 * (1 - f)
+      _dp.set(Math.cos(a) * wobble, y, Math.sin(a) * wobble)
+      _ds.setScalar(r)
+      _dm.compose(_dp, _dq, _ds)
+      mesh.setMatrixAt(i, _dm)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [baseRadius, height, turns, rings])
+
+  if (rings <= 0) return null
   return (
-    <group position={position}>
-      {Array.from({ length: rings }, (_, i) => {
-        const f = i / (rings - 1)
-        const r = baseRadius * (1 - f) ** 0.85 + 0.05
-        const y = f * height
-        const a = f * turns * Math.PI * 2
-        const wobble = baseRadius * 0.12 * (1 - f)
-        return (
-          <mesh
-            key={i}
-            position={[Math.cos(a) * wobble, y, Math.sin(a) * wobble]}
-            castShadow
-          >
-            <sphereGeometry args={[r, 18, 14]} />
-            <meshStandardMaterial {...matFn(color)} />
-          </mesh>
-        )
-      })}
-    </group>
+    <instancedMesh key={rings} ref={ref} position={position} args={[undefined, undefined, rings]} castShadow>
+      <sphereGeometry args={[1, 16, 12]} />
+      <meshStandardMaterial {...matProps} />
+    </instancedMesh>
   )
 }
 
@@ -380,12 +481,44 @@ export function Pennant({
 // ---------------------------------------------------------------------
 // Bunting — a sagging string of triangular pennants between two points.
 // ---------------------------------------------------------------------
+const DEFAULT_BUNTING_COLORS = [
+  candy.candyRed,
+  candy.candyYellow,
+  candy.candyTeal,
+  candy.candyBlue,
+  candy.candyPurple,
+]
+
+function BuntingBatch({ positions, color }: { positions: [number, number, number][]; color: string }) {
+  const ref = useRef<InstancedMesh>(null)
+
+  useEffect(() => {
+    const mesh = ref.current
+    if (!mesh || positions.length === 0) return
+    for (let i = 0; i < positions.length; i++) {
+      const [x, y, z] = positions[i]
+      _dm.makeTranslation(x, y, z)
+      mesh.setMatrixAt(i, _dm)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [positions])
+
+  if (positions.length === 0) return null
+  return (
+    <instancedMesh key={positions.length} ref={ref} args={[undefined, undefined, positions.length]} castShadow>
+      <coneGeometry args={[0.28, 0.7, 3]} />
+      <meshStandardMaterial color={color} roughness={0.5} side={DoubleSide} />
+    </instancedMesh>
+  )
+}
+
 export function Bunting({
   from,
   to,
   count = 10,
   sag = 1.2,
-  colors = [candy.candyRed, candy.candyYellow, candy.candyTeal, candy.candyBlue, candy.candyPurple],
+  colors = DEFAULT_BUNTING_COLORS,
 }: {
   from: [number, number, number]
   to: [number, number, number]
@@ -393,22 +526,37 @@ export function Bunting({
   sag?: number
   colors?: string[]
 }) {
-  const a = new Vector3(...from)
-  const b = new Vector3(...to)
-  const mid = a.clone().lerp(b, 0.5)
-  mid.y -= sag
-  const curve = new CatmullRomCurve3([a, mid, b])
+  const [fx, fy, fz] = from
+  const [tx, ty, tz] = to
+  const colorKey = colors.join('|')
+  const batches = useMemo(() => {
+    if (count <= 0) return []
+    const a = new Vector3(fx, fy, fz)
+    const b = new Vector3(tx, ty, tz)
+    const mid = a.clone().lerp(b, 0.5)
+    mid.y -= sag
+    const curve = new CatmullRomCurve3([a, mid, b])
+    const map = new Map<string, [number, number, number][]>()
+    for (let i = 0; i < count; i++) {
+      const p = curve.getPoint((i + 0.5) / count)
+      const col = colors[i % colors.length]
+      let arr = map.get(col)
+      if (!arr) {
+        arr = []
+        map.set(col, arr)
+      }
+      arr.push([p.x, p.y - 0.35, p.z])
+    }
+    return Array.from(map.entries())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fx, fy, fz, tx, ty, tz, count, sag, colorKey])
+
+  if (count <= 0) return null
   return (
     <group>
-      {Array.from({ length: count }, (_, i) => {
-        const p = curve.getPoint((i + 0.5) / count)
-        return (
-          <mesh key={i} position={[p.x, p.y - 0.35, p.z]} castShadow>
-            <coneGeometry args={[0.28, 0.7, 3]} />
-            <meshStandardMaterial color={colors[i % colors.length]} roughness={0.5} side={DoubleSide} />
-          </mesh>
-        )
-      })}
+      {batches.map(([col, positions]) => (
+        <BuntingBatch key={col} color={col} positions={positions} />
+      ))}
     </group>
   )
 }
@@ -446,12 +594,12 @@ export function Sprinkles({
   /** optional (x,z) -> y so sprinkles sit on a curved surface */
   drape?: (x: number, z: number) => number
 }) {
-  const ref = (mesh: InstancedMesh | null) => {
-    if (!mesh) return
-    const m = new Matrix4()
-    const q = new Quaternion()
-    const pos = new Vector3()
-    const scl = new Vector3(1, 1, 1)
+  const ref = useRef<InstancedMesh>(null)
+
+  useEffect(() => {
+    const mesh = ref.current
+    if (!mesh || count <= 0) return
+    _ds.set(1, 1, 1)
     for (let i = 0; i < count; i++) {
       let x: number
       let z: number
@@ -465,23 +613,25 @@ export function Sprinkles({
         z = (hash(i, seed + 1) - 0.5) * area
       }
       const yy = (drape ? drape(x, z) : 0) + y
-      pos.set(x, yy, z)
+      _dp.set(x, yy, z)
       // Bias flat: capsule long axis mostly horizontal (a small random
       // tilt), so a scatter reads as sprinkles lying on a surface rather
       // than a bed of spikes.
-      q.setFromAxisAngle(_X, Math.PI / 2 + (hash(i, seed + 2) - 0.5) * 0.5)
+      _dq.setFromAxisAngle(_X, Math.PI / 2 + (hash(i, seed + 2) - 0.5) * 0.5)
       _spin.setFromAxisAngle(_Y, hash(i, seed + 5) * Math.PI * 2)
-      q.multiply(_spin)
-      m.compose(pos, q, scl)
-      mesh.setMatrixAt(i, m)
+      _dq.multiply(_spin)
+      _dm.compose(_dp, _dq, _ds)
+      mesh.setMatrixAt(i, _dm)
       mesh.setColorAt(i, colorFor(i, seed))
     }
     mesh.instanceMatrix.needsUpdate = true
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-  }
+    mesh.computeBoundingSphere()
+  }, [count, area, shape, y, seed, drape])
 
+  if (count <= 0) return null
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, count]} castShadow>
+    <instancedMesh key={count} ref={ref} args={[undefined, undefined, count]} castShadow>
       <capsuleGeometry args={[thickness, length, 4, 6]} />
       <meshStandardMaterial roughness={0.35} />
     </instancedMesh>

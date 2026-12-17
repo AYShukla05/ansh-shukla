@@ -1,4 +1,5 @@
 import { bridges } from './bridgeLayout'
+import { tryWalkToClick } from './navigation'
 import {
   candy,
   waffleMaterialProps,
@@ -37,6 +38,9 @@ export function Bridges() {
                   rotation={[-Math.atan(slopeAt(t)), 0, 0]}
                   castShadow
                   receiveShadow
+                  onClick={(e) => {
+                    if (tryWalkToClick(e)) e.stopPropagation()
+                  }}
                 >
                   <boxGeometry args={[b.width, 0.55, plankLen]} />
                   <meshStandardMaterial {...waffleMaterialProps(p % 2 ? candy.graham : candy.grahamDeep)} />

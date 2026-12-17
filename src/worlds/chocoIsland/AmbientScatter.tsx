@@ -1,12 +1,15 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
+import { DoubleSide, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
 import { getTerrainHeight, getMountainHeight } from './terrainHeight'
 import { getRiverChannelInfo, riverCurve, SHELF_LANDINGS } from './riverPath'
 import { getPathDistance, PATH_HALF_WIDTH } from './pathNetwork'
 import { districts, ambientLandmarks, dressingAnchors } from './districtLayout'
 import { SPAWN_POINT, MOUNTAIN_CENTER, MOUNTAIN_BASE_RADIUS, ISLAND_HALF_X, ISLAND_HALF_Z } from './islandConfig'
+import { TRAILHEAD_POINT } from './mountainTrailLayout'
+import { registerSolidCircles } from './structureColliders'
 import { candy } from './materials/candyPalette'
+import { getContactShadowTexture } from './materials/proceduralTextures'
 
 // Ambient scatter — the density pass. Seeded, deterministic placement of
 // candy trees / gumdrop bushes / lollipops / marshmallow boulders / jelly
@@ -27,6 +30,7 @@ function rand(i: number, salt: number): number {
 
 const EXCLUDE: { x: number; z: number; r: number }[] = [
   { x: SPAWN_POINT[0], z: SPAWN_POINT[1], r: 28 },
+  { x: TRAILHEAD_POINT[0], z: TRAILHEAD_POINT[1], r: 15 },
   { x: MOUNTAIN_CENTER[0], z: MOUNTAIN_CENTER[1], r: MOUNTAIN_BASE_RADIUS * 0.62 },
   ...districts.map((d) => ({ x: d.position[0], z: d.position[1], r: d.triggerRadius + 16 })),
   ...ambientLandmarks.map((a) => ({ x: a.position[0], z: a.position[1], r: 30 })),
@@ -252,6 +256,7 @@ function Field({
     if (!mesh || items.length === 0) return
     items.forEach((p, i) => fill(mesh, p, i))
     mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
   }
   useFrame(({ clock }, delta) => {
     if (!animate || !ref.current || items.length === 0) return
@@ -286,8 +291,35 @@ function fillStatic(mesh: InstancedMesh, p: P, i: number, yOff: number, scl: num
   mesh.setMatrixAt(i, _m)
 }
 
-export function AmbientScatter({ count = 1380 }: { count?: number }) {
+const _xAxis = new Vector3(1, 0, 0)
+
+function ScatterContactShadows({ items }: { items: P[] }) {
+  const tex = useMemo(() => getContactShadowTexture(), [])
+  const onRef = (mesh: InstancedMesh | null) => {
+    if (!mesh || items.length === 0) return
+    items.forEach((p, i) => {
+      const r = p.kind === TREE ? p.canopyW * 1.15 : 1.35 * Math.min(p.s, 1.05)
+      _p.set(p.x, p.y + 0.08, p.z)
+      _q.setFromAxisAngle(_xAxis, -Math.PI / 2)
+      _sc.set(r * 2, r * 2, 1)
+      _m.compose(_p, _q, _sc)
+      mesh.setMatrixAt(i, _m)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }
+  if (items.length === 0) return null
+  return (
+    <instancedMesh ref={onRef} args={[undefined, undefined, items.length]} renderOrder={1}>
+      <planeGeometry args={[1, 1]} />
+      <meshBasicMaterial map={tex} transparent depthWrite={false} opacity={0.62} side={DoubleSide} />
+    </instancedMesh>
+  )
+}
+
+export function AmbientScatter({ count = 1380, lowPerf = false }: { count?: number; lowPerf?: boolean }) {
   const items = useMemo(() => buildPlacements(count), [count])
+  const shadowCasters = useMemo(() => items.filter((p) => p.kind === TREE || p.kind === BOULDER), [items])
   const riverStones = useMemo<P[]>(() => [...buildRiverStones(), ...buildWaterfallRocks()], [])
   const byKindTint = useMemo(() => {
     const map = new Map<string, P[]>()
@@ -299,6 +331,23 @@ export function AmbientScatter({ count = 1380 }: { count?: number }) {
     }
     return map
   }, [items])
+
+  useEffect(() => {
+    const circles = items
+      .filter((p) => p.kind === TREE || p.kind === BOULDER)
+      .map((p) => ({
+        x: p.x,
+        z: p.z,
+        radius:
+          p.kind === TREE
+            ? isConifer(p)
+              ? 0.78 * p.s
+              : Math.max(0.45, 0.52 * p.s)
+            : 0.95 * Math.min(p.s, 1.05),
+      }))
+    return registerSolidCircles(circles)
+  }, [items])
+
   const get = (kind: number, tint: number) => byKindTint.get(`${kind}:${tint}`) ?? []
 
   return (
@@ -476,6 +525,7 @@ export function AmbientScatter({ count = 1380 }: { count?: number }) {
           fill={(mesh, p, i) => fillStatic(mesh, p, i, 0.5 * p.s, p.s, p.rot)}
         />
       ))}
+      {lowPerf && <ScatterContactShadows items={shadowCasters} />}
     </group>
   )
 }

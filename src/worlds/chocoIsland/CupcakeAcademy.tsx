@@ -8,6 +8,9 @@ import { CandyEntranceSign } from './CandyEntranceSign'
 import { candy, frostyMaterialProps, icingMaterialProps, caramelMaterialProps, candyShellMaterialProps } from './materials/candyPalette'
 import { ArchWindow, Cherry, GumdropRow, IcingDripTrim, SwirlCone, Sprinkles, CandyStripePost } from './materials/detailKit'
 import { circleRimPoints } from './materials/trimPoints'
+import { interactionPulseState } from './navigation'
+import { playSchoolBellSound } from './chocoAudio'
+import { useChocoStore } from './chocoStore'
 
 // Cupcake Academy — the Education landmark. A giant cupcake: a fluted
 // lavender paper-wrapper drum ringed with glowing arched windows, a big
@@ -24,17 +27,45 @@ const FLUTES = 30
 
 export function CupcakeAcademy() {
   const starCrownRef = useRef<Group>(null)
+  const bodyRef = useRef<Group>(null)
+  const crownAngleRef = useRef(0)
 
   useEffect(() => {
-    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS)
-    return () => unregisterStructureCollider(id)
+    const id = registerStructureCollider(CX, CZ, COLLIDER_RADIUS, { solidRadius: 13 })
+    return () => {
+      unregisterStructureCollider(id)
+      document.body.style.cursor = ''
+    }
   }, [])
 
-  useFrame(({ clock }) => {
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05)
+    const age = (performance.now() - interactionPulseState.academyAt) / 1000
+    const active = age >= 0 && age < 1.8
+    const boost = active ? Math.exp(-age * 2.1) * 5.8 : 0
+    crownAngleRef.current += dt * (0.55 + boost)
     if (starCrownRef.current) {
-      starCrownRef.current.rotation.y = clock.elapsedTime * 0.55
+      starCrownRef.current.rotation.y = crownAngleRef.current
+    }
+    if (bodyRef.current) {
+      if (active) {
+        const wave = Math.sin(age * 16) * Math.exp(-age * 2.8) * 0.085
+        const sy = 1 + wave
+        const sxz = 1 / Math.sqrt(sy)
+        bodyRef.current.scale.set(sxz, sy, sxz)
+      } else {
+        bodyRef.current.scale.set(1, 1, 1)
+      }
     }
   })
+
+  const handleAcademyClick = (e: { delta: number; stopPropagation: () => void }) => {
+    if (e.delta > 5) return
+    e.stopPropagation()
+    interactionPulseState.academyAt = performance.now()
+    playSchoolBellSound()
+    useChocoStore.getState().showToast('Cupcake Academy bell!')
+  }
 
   const domeDrape = (x: number, z: number) => {
     const r = Math.hypot(x, z)
@@ -42,7 +73,18 @@ export function CupcakeAcademy() {
   }
 
   return (
-    <group position={[CX, GROUND, CZ]} rotation={[0, 0.4, 0]}>
+    <group
+      position={[CX, GROUND, CZ]}
+      rotation={[0, 0.4, 0]}
+      onClick={handleAcademyClick}
+      onPointerOver={() => {
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = ''
+      }}
+    >
+      <group ref={bodyRef}>
       {/* sunk base ring + a piped kerb, a gumdrop stud course and a low step
           so the wrapper meets the ground with the same layered trim as the
           castle platform rather than just sinking into the meadow */}
@@ -155,6 +197,7 @@ export function CupcakeAcademy() {
         })}
       </group>
 
+      </group>
       <CandyEntranceSign label="EDUCATION · ACADEMY" position={[6.5, 0.35, 13.5]} rotationY={-0.3} postColor={candy.candyPurple} />
     </group>
   )

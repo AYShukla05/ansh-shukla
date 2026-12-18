@@ -39,6 +39,7 @@ import { TelescopeOverlay } from './ui/TelescopeOverlay'
 import { SummitActionPrompt } from './ui/SummitActionPrompt'
 import { Minimap } from './ui/Minimap'
 import { WaferRaftPrompt } from './ui/WaferRaftPrompt'
+import { ChocoWorldPortalModal } from './ui/ChocoWorldPortalModal'
 import { CandidatePickerScene } from './CandidatePickerScene'
 import type { WorldComponentProps } from '../../config/worldRegistry'
 
@@ -49,15 +50,21 @@ const CHAR_PICK =
 
 const CHOCO_PATH = '/worlds/choco-island'
 
-export function ChocoIslandWorld(_props: WorldComponentProps) {
+export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProps) {
   const htmlPortalRef = useRef<HTMLDivElement>(null)
   const didBootstrapRef = useRef(false)
   const openPanel = useGameStore((s) => s.openPanel)
   const openSectionId = useGameStore((s) => s.openSectionId)
+  const nearBuildingId = useGameStore((s) => s.nearBuildingId)
   const focusedProjectTitle = useGameStore((s) => s.focusedProjectTitle)
   const starCelebrationAt = useChocoStore((s) => s.starCelebrationAt)
   const summitCelebrationAt = useChocoStore((s) => s.summitCelebrationAt)
   const postcardMode = useChocoStore((s) => s.postcardMode)
+  const telescopeActive = useChocoStore((s) => s.telescopeActive)
+  const gliding = useChocoStore((s) => s.gliding)
+  const sliding = useChocoStore((s) => s.sliding)
+  const nearPortal = useChocoStore((s) => s.nearPortal)
+  const portalOpen = useChocoStore((s) => s.portalOpen)
   const toastMessage = useChocoStore((s) => s.toastMessage)
   const [dismissedAt, setDismissedAt] = useState<number | null>(null)
   const [dismissedSummitAt, setDismissedSummitAt] = useState<number | null>(null)
@@ -166,17 +173,45 @@ export function ChocoIslandWorld(_props: WorldComponentProps) {
     }
   }, [postcardMode])
 
-  // Escape hierarchy for Bonbon Isle overlays (ContentPanel handles its own Esc first).
+  useEffect(() => {
+    if (openSectionId) return
+    useGameStore.getState().setControlsEnabled(!portalOpen)
+  }, [openSectionId, portalOpen])
+
+  // Escape & World Portal shortcuts for Bonbon Isle (ContentPanel handles its own Esc first).
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Escape') return
-      if (useGameStore.getState().openSectionId) return
+      if (e.repeat) return
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
+        return
+      }
+      const game = useGameStore.getState()
+      if (game.openSectionId) return
       const choco = useChocoStore.getState()
-      if (choco.gliding) finishGlideNow()
-      else if (choco.telescopeActive) choco.closeTelescope()
-      else if (choco.postcardMode) {
-        clearPostcardCamera()
-        choco.setPostcardMode(false)
+      if (e.code === 'Escape') {
+        if (choco.gliding) finishGlideNow()
+        else if (choco.portalOpen) choco.setPortalOpen(false)
+        else if (choco.telescopeActive) choco.closeTelescope()
+        else if (choco.postcardMode) {
+          clearPostcardCamera()
+          choco.setPostcardMode(false)
+        }
+        return
+      }
+      if (choco.gliding || choco.sliding || choco.telescopeActive || choco.postcardMode) return
+      if (e.code === 'KeyG') {
+        e.preventDefault()
+        choco.setPortalOpen(!choco.portalOpen)
+      } else if (
+        (e.code === 'KeyE' || e.code === 'Enter') &&
+        choco.nearPortal &&
+        !choco.portalOpen &&
+        !game.nearBuildingId &&
+        !choco.nearSummitAction
+      ) {
+        e.preventDefault()
+        choco.setPortalOpen(true)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -221,6 +256,7 @@ export function ChocoIslandWorld(_props: WorldComponentProps) {
       </HtmlPortalContext.Provider>
       <ChocoTopBar />
       <ContentPanel theme="choco" />
+      <ChocoWorldPortalModal onEnterWorld={onEnterWorld} onExitWorld={onExitWorld} />
       <PostcardOverlay />
       <TelescopeOverlay />
       <TouchControls />
@@ -248,10 +284,27 @@ export function ChocoIslandWorld(_props: WorldComponentProps) {
         </div>
       )}
       <ProximityPrompt stops={[...districts, ...HARBOUR_PROJECT_STOPS]} onEnter={(id) => openPanel(id)} />
+      {!openSectionId &&
+        !portalOpen &&
+        !postcardMode &&
+        !telescopeActive &&
+        !gliding &&
+        !sliding &&
+        nearPortal &&
+        !nearBuildingId && (
+          <button
+            type="button"
+            className="enter-prompt choco-portal-prompt"
+            onClick={() => useChocoStore.getState().setPortalOpen(true)}
+          >
+            <span>World Portal</span>
+            <strong>Press E or Tap</strong>
+          </button>
+        )}
       <WaferRaftPrompt />
       <SummitActionPrompt />
       <OnboardingHint
-        desktopHint="WASD move · Shift sprint · Space hop · Click ground to walk · M map · E enter"
+        desktopHint="WASD move · Shift sprint · Space hop · Click ground to walk · M map · G portal · E enter"
         touchHint="Drag to walk · tap ENTER to open a section"
       />
       <AudioControl />

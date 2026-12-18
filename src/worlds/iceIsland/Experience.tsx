@@ -53,7 +53,7 @@ function PolarAudioRig({ fogRef }: { fogRef: React.RefObject<Fog | null> }) {
   return null
 }
 
-export function Experience() {
+export function Experience({ isEco = false }: { isEco?: boolean }) {
   const fogRef = useRef<Fog>(null)
   const proximityStops = useMemo<ProximityStop[]>(
     () =>
@@ -72,7 +72,7 @@ export function Experience() {
       <Lighting />
 
       {/* Baked arctic sky/aurora reflection cubemap for glossy lagoon ice, brass astrolabe & crystal spires */}
-      <Environment resolution={128} environmentIntensity={0.38}>
+      <Environment resolution={isEco ? 64 : 128} environmentIntensity={0.38}>
         <Lightformer color="#7dd3fc" intensity={1.35} position={[0, 14, 10]} scale={[22, 10, 1]} />
         <Lightformer color="#c084fc" intensity={0.95} position={[-8, 12, -2]} scale={[16, 16, 1]} rotation={[Math.PI / 2, 0, 0]} />
         <Lightformer color="#f472b6" intensity={0.75} position={[8, 10, 8]} scale={[14, 8, 1]} />
@@ -85,7 +85,7 @@ export function Experience() {
       <GroundMesh />
       <GlacierMountain />
       <AuroraAtmosphere />
-      <Snowfall />
+      {!isEco && <Snowfall />}
       <ArcticDressing />
 
       <HotSpringCamp />

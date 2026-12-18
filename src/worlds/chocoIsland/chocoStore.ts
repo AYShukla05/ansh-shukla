@@ -146,6 +146,8 @@ export interface ChocoWorldState {
   starCelebrationAt: number | null
   summitCelebrationAt: number | null
   mobileMapOpen: boolean
+  nearPortal: boolean
+  portalOpen: boolean
   nearRaft: boolean
   ridingRaft: boolean
   sliding: boolean
@@ -176,6 +178,8 @@ export interface ChocoWorldState {
   unlockSummit: () => void
   setTotalStars: (count: number) => void
   setMobileMapOpen: (open: boolean) => void
+  setNearPortal: (near: boolean) => void
+  setPortalOpen: (open: boolean) => void
   setNearRaft: (near: boolean) => void
   setRidingRaft: (riding: boolean) => void
   setSliding: (sliding: boolean) => void
@@ -242,6 +246,8 @@ export const useChocoStore = create<ChocoWorldState>((set) => ({
   starCelebrationAt: null,
   summitCelebrationAt: null,
   mobileMapOpen: false,
+  nearPortal: false,
+  portalOpen: false,
   nearRaft: false,
   ridingRaft: false,
   sliding: false,
@@ -337,6 +343,10 @@ export const useChocoStore = create<ChocoWorldState>((set) => ({
     }),
   setTotalStars: (count) => set({ totalStars: count }),
   setMobileMapOpen: (open) => set({ mobileMapOpen: open }),
+  setNearPortal: (nearPortal) =>
+    set((state) => (state.nearPortal === nearPortal ? state : { nearPortal })),
+  setPortalOpen: (portalOpen) =>
+    set({ portalOpen, mobileMapOpen: false }),
   setNearRaft: (near) =>
     set((state) => (state.nearRaft === near ? state : { nearRaft: near })),
   setRidingRaft: (riding) =>
@@ -396,6 +406,8 @@ export const useChocoStore = create<ChocoWorldState>((set) => ({
         starCelebrationAt: null,
         summitCelebrationAt: null,
         mobileMapOpen: false,
+        nearPortal: false,
+        portalOpen: false,
         nearRaft: false,
         ridingRaft: false,
         sliding: false,

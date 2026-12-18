@@ -248,6 +248,7 @@ export function Minimap() {
   const totalStars = useChocoStore((s) => s.totalStars)
   const mobileMapOpen = useChocoStore((s) => s.mobileMapOpen)
   const setMobileMapOpen = useChocoStore((s) => s.setMobileMapOpen)
+  const portalOpen = useChocoStore((s) => s.portalOpen)
   const compact = useCompactMap()
 
   // Toggle expanded map with M (and close with Escape) when no dialog is open
@@ -257,7 +258,7 @@ export function Minimap() {
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
         return
       }
-      if (openSectionId || garagePortalOpen) return
+      if (openSectionId || garagePortalOpen || portalOpen) return
       if (e.key === 'm' || e.key === 'M') {
         e.preventDefault()
         if (compact) {
@@ -278,7 +279,7 @@ export function Minimap() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [compact, expanded, openSectionId, garagePortalOpen, setMobileMapOpen])
+  }, [compact, expanded, openSectionId, garagePortalOpen, portalOpen, setMobileMapOpen])
 
   const geometry = useMemo(() => {
     const rawCoast = islandOutline(96).map(([x, z]) => worldToMap(x, z))

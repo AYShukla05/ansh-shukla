@@ -1,11 +1,15 @@
 import { create } from 'zustand'
 
-const VISITED_STORAGE_KEY = 'portfolio_visited_sections_v1'
+const VISITED_KEY_PREFIX = 'portfolio_visited_'
 
-function loadVisitedSections(): string[] {
+function visitedStorageKey(worldId: string): string {
+  return `${VISITED_KEY_PREFIX}${worldId}_v1`
+}
+
+function loadVisitedSections(worldId: string): string[] {
   if (typeof window === 'undefined') return []
   try {
-    const raw = window.localStorage.getItem(VISITED_STORAGE_KEY)
+    const raw = window.localStorage.getItem(visitedStorageKey(worldId))
     if (!raw) return []
     const parsed = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
@@ -15,16 +19,18 @@ function loadVisitedSections(): string[] {
   }
 }
 
-function saveVisitedSections(ids: string[]): void {
+function saveVisitedSections(worldId: string, ids: string[]): void {
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(VISITED_STORAGE_KEY, JSON.stringify(ids))
+    window.localStorage.setItem(visitedStorageKey(worldId), JSON.stringify(ids))
   } catch {
     // Ignore restricted/full storage environments
   }
 }
 
 interface GameState {
+  activeWorldId: string
+  setActiveWorld: (worldId: string) => void
   controlsEnabled: boolean
   setControlsEnabled: (enabled: boolean) => void
   /** id of the building the car is currently close enough to enter, or null */
@@ -40,7 +46,7 @@ interface GameState {
   garagePortalOpen: boolean
   openGaragePortal: () => void
   closeGaragePortal: () => void
-  /** ids of sections the visitor has opened at least once, for minimap progress */
+  /** ids of sections the visitor has opened in the active world */
   visitedSectionIds: string[]
   resetVisitedSections: () => void
   /** flips true once the canvas has actually rendered a frame — see ReadySignal */
@@ -49,6 +55,18 @@ interface GameState {
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
+  activeWorldId: 'default',
+  setActiveWorld: (worldId) => {
+    set({
+      activeWorldId: worldId,
+      visitedSectionIds: loadVisitedSections(worldId),
+      openSectionId: null,
+      focusedProjectTitle: null,
+      nearBuildingId: null,
+      garagePortalOpen: false,
+      controlsEnabled: true,
+    })
+  },
   controlsEnabled: true,
   setControlsEnabled: (enabled) => set({ controlsEnabled: enabled }),
   nearBuildingId: null,
@@ -57,9 +75,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   focusedProjectTitle: null,
   openPanel: (rawId) => {
     const [sectionId, focus] = rawId.split('::')
-    const current = get().visitedSectionIds
+    const { visitedSectionIds: current, activeWorldId } = get()
     const nextVisited = current.includes(sectionId) ? current : [...current, sectionId]
-    if (nextVisited !== current) saveVisitedSections(nextVisited)
+    if (nextVisited !== current) saveVisitedSections(activeWorldId, nextVisited)
     set({
       openSectionId: sectionId,
       focusedProjectTitle: focus ?? null,
@@ -71,9 +89,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   garagePortalOpen: false,
   openGaragePortal: () => set({ garagePortalOpen: true, controlsEnabled: false }),
   closeGaragePortal: () => set({ garagePortalOpen: false, controlsEnabled: true }),
-  visitedSectionIds: loadVisitedSections(),
+  visitedSectionIds: [],
   resetVisitedSections: () => {
-    saveVisitedSections([])
+    saveVisitedSections(get().activeWorldId, [])
     set({ visitedSectionIds: [] })
   },
   appReady: false,

@@ -402,8 +402,15 @@ export function HotSpringCamp() {
       <group
         position={[PORTAL_X, PORTAL_Y - 0.08, PORTAL_Z]}
         onClick={(e) => {
+          if (e.delta > 5) return
           e.stopPropagation()
           useIceShowcaseStore.getState().setPortalOpen(true)
+        }}
+        onPointerOver={() => {
+          document.body.style.cursor = 'pointer'
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = ''
         }}
       >
         <mesh position={[0, 0.35, 0]} castShadow receiveShadow>

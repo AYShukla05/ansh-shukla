@@ -7,6 +7,7 @@ import { Experience } from './Experience'
 import { controlsMap } from '../../input/controls'
 import { candy } from './materials/candyPalette'
 import { useChocoStore } from './chocoStore'
+import { useGraphicsStore } from '../../store/useGraphicsStore'
 
 function isPhoneViewport(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
@@ -35,14 +36,17 @@ function detectLowPerf(gl: WebGLRenderer): boolean {
 }
 
 export function Scene() {
-  const [lowPerf, setLowPerf] = useState(false)
+  const [hwLowPerf, setHwLowPerf] = useState(false)
+  const quality = useGraphicsStore((s) => s.quality)
+  const lowPerf = quality === 'eco' || hwLowPerf
 
   const handleCreated = useCallback(({ gl }: { gl: WebGLRenderer }) => {
     if (detectLowPerf(gl)) {
       gl.shadowMap.enabled = false
       gl.shadowMap.autoUpdate = false
       gl.setPixelRatio(1)
-      setLowPerf(true)
+      setHwLowPerf(true)
+      useGraphicsStore.getState().applyAutoLowPerf()
     }
   }, [])
 

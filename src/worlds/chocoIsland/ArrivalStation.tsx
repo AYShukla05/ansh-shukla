@@ -72,8 +72,24 @@ const ARCH_Z = 9.5 // monumental owner welcome arch straight ahead of spawn
 const ARCH_HALF_W = 6.2
 const ARCH_PILLAR_H = 8.4
 
+const PORTAL_LX = 8.4
+const PORTAL_LZ = 4.8
+const PORTAL_COS = Math.cos(SPAWN_YAW)
+const PORTAL_SIN = Math.sin(SPAWN_YAW)
+const PORTAL_WX = SX + PORTAL_LX * PORTAL_COS + PORTAL_LZ * PORTAL_SIN
+const PORTAL_WZ = SZ - PORTAL_LX * PORTAL_SIN + PORTAL_LZ * PORTAL_COS
+const PORTAL_LOCAL_Y = getTerrainHeight(PORTAL_WX, PORTAL_WZ) - GROUND - 0.06
+
 const NAME = 'BONBON ISLE'
 const SIGN_TEX = createSignTexture(NAME, { bg: candy.cream, fg: candy.cocoa, borderColor: candy.gold, width: 960, height: 216 })
+const PORTAL_TEX = createSignTexture('PORTAL', {
+  bg: candy.cream,
+  fg: candy.chocolate,
+  borderColor: candy.strawberryRich,
+  subtitle: 'WORLD GATE',
+  width: 440,
+  height: 150,
+})
 const OWNER_ARCH_TEX = createSignTexture(siteMeta.name.toUpperCase(), {
   bg: candy.cream,
   fg: candy.chocolate,
@@ -777,6 +793,78 @@ function Luggage({ position }: { position: [number, number, number] }) {
   )
 }
 
+function CandyWorldPortal() {
+  const ringRef = useRef<Group>(null)
+  const coreRef = useRef<Mesh>(null)
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05)
+    const t = clock.elapsedTime
+    const nearPortal = Math.hypot(characterState.position.x - PORTAL_WX, characterState.position.z - PORTAL_WZ) < 5.6
+    useChocoStore.getState().setNearPortal(nearPortal)
+
+    if (ringRef.current) {
+      ringRef.current.rotation.y += dt * (nearPortal ? 1.85 : 0.78)
+      ringRef.current.rotation.z = Math.sin(t * 1.15) * 0.2
+    }
+    if (coreRef.current) {
+      coreRef.current.rotation.y -= dt * 1.25
+      coreRef.current.position.y = 2.35 + Math.sin(t * 2.2) * 0.14
+    }
+  })
+
+  return (
+    <group
+      position={[PORTAL_LX, PORTAL_LOCAL_Y, PORTAL_LZ]}
+      onClick={(e) => {
+        if (e.delta > 5) return
+        e.stopPropagation()
+        useChocoStore.getState().setPortalOpen(true)
+      }}
+      onPointerOver={() => {
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = ''
+      }}
+    >
+      {/* Wafer & frosting plinth */}
+      <mesh position={[0, 0.36, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.18, 1.42, 0.72, 12]} />
+        <meshStandardMaterial {...cookieMaterialProps(candy.grahamDeep)} />
+      </mesh>
+      <mesh position={[0, 0.94, 0]} castShadow>
+        <cylinderGeometry args={[0.7, 0.94, 0.6, 12]} />
+        <meshStandardMaterial {...icingMaterialProps(candy.strawberry)} />
+      </mesh>
+      {/* Glowing mint sugar ground halo */}
+      <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[1.48, 1.78, 32]} />
+        <meshBasicMaterial color={candy.mintRich} transparent opacity={0.62} />
+      </mesh>
+      {/* Spinning caramel-gold & mint-sugar portal rings */}
+      <group ref={ringRef} position={[0, 2.35, 0]}>
+        <mesh rotation={[Math.PI / 3, 0, 0]}>
+          <torusGeometry args={[0.9, 0.075, 10, 28]} />
+          <meshStandardMaterial {...candyShellMaterialProps(candy.goldBright)} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 4, Math.PI / 2, 0]}>
+          <torusGeometry args={[0.7, 0.055, 8, 24]} />
+          <meshStandardMaterial color={candy.mintRich} emissive={candy.mintRich} emissiveIntensity={1.15} />
+        </mesh>
+      </group>
+      {/* Floating sugar-crystal core */}
+      <mesh ref={coreRef} position={[0, 2.35, 0]}>
+        <octahedronGeometry args={[0.42, 0]} />
+        <meshStandardMaterial color={candy.strawberry} emissive={candy.strawberryRich} emissiveIntensity={1.65} roughness={0.18} />
+      </mesh>
+      {/* Crisp signboard facing back toward spawn */}
+      <NameBoard width={2.3} height={0.85} position={[0, 3.65, 0]} rotationY={-Math.PI / 4} texture={PORTAL_TEX} />
+      <pointLight position={[0, 2.4, 0]} color={candy.strawberry} intensity={10} distance={16} decay={2} />
+    </group>
+  )
+}
+
 export function ArrivalStation() {
   useEffect(() => {
     const cosY = Math.cos(SPAWN_YAW)
@@ -800,6 +888,8 @@ export function ArrivalStation() {
       // Twin welcome arch pillars (leaving the wide central walkway open)
       toWorld(-ARCH_HALF_W, ARCH_Z, 1.0),
       toWorld(ARCH_HALF_W, ARCH_Z, 1.0),
+      // Spawn World Portal pedestal
+      toWorld(PORTAL_LX, PORTAL_LZ, 1.55),
     ])
     return () => {
       unregisterStructureCollider(id)
@@ -814,6 +904,7 @@ export function ArrivalStation() {
       <Canopy />
       <StationHall />
       <OwnerWelcomeArch />
+      <CandyWorldPortal />
 
       <Rails />
       <ArrivingTrain />

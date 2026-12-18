@@ -1,12 +1,15 @@
 import { useIceShowcaseStore } from '../iceShowcaseState'
+import { useGraphicsStore } from '../../../store/useGraphicsStore'
 import { captureExpeditionPostcard } from '../postcard'
 
-/** Compact top-left Aurora Isle action bar (Logbook, Postcard, Sky Mood & Shard count). */
+/** Compact top-left Aurora Isle action bar (Logbook, Sky Mood, Postcard, Quality & Shard count). */
 export function IceTopBar() {
   const skyMood = useIceShowcaseStore((s) => s.skyMood)
   const crystalCount = useIceShowcaseStore((s) => s.collectedCrystals.length)
   const totalCrystals = useIceShowcaseStore((s) => s.totalCrystals)
   const auroraRush = useIceShowcaseStore((s) => s.auroraRush)
+  const quality = useGraphicsStore((s) => s.quality)
+  const toggleQuality = useGraphicsStore((s) => s.toggleQuality)
 
   return (
     <div className="ice-topbar-wrap">
@@ -34,6 +37,19 @@ export function IceTopBar() {
           title="Save Expedition Postcard PNG (P)"
         >
           Postcard
+        </button>
+        <button
+          type="button"
+          className={`ice-topbar-btn${quality === 'eco' ? ' is-active' : ''}`}
+          onClick={toggleQuality}
+          title={
+            quality === 'high'
+              ? 'Switch to Eco graphics for smoother performance on battery or weaker devices'
+              : 'Switch back to High graphics quality'
+          }
+          aria-pressed={quality === 'eco'}
+        >
+          {quality === 'eco' ? 'Quality: Eco' : 'Quality: High'}
         </button>
         <span
           className={`ice-topbar-shards${auroraRush ? ' is-complete' : ''}`}

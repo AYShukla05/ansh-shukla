@@ -18,7 +18,7 @@ import { AutoPilotController } from './AutoPilotController'
 import { DistantSkyline } from './DistantSkyline'
 import { ReadySignal } from './ReadySignal'
 
-export function Experience() {
+export function Experience({ isEco = false }: { isEco?: boolean }) {
   return (
     <>
       {/* Cool, low ambient so nothing goes pure black in shadow, plus a
@@ -63,7 +63,7 @@ export function Experience() {
           the ground, the car body — a plausible colored sheen tying back
           to the scene's own palette, which is really what "premium wet
           asphalt" reads as at a glance anyway. */}
-      <Environment resolution={128} environmentIntensity={0.5}>
+      <Environment resolution={isEco ? 64 : 128} environmentIntensity={0.5}>
         <Lightformer color="#3b82f6" intensity={3} position={[6, 5, -6]} scale={[8, 4, 1]} />
         <Lightformer color="#8b7cf6" intensity={3} position={[-7, 5, 5]} scale={[8, 4, 1]} />
         <Lightformer color="#22d3c8" intensity={2} position={[0, 6, 9]} scale={[10, 3, 1]} />

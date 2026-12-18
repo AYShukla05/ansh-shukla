@@ -44,30 +44,23 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
         {!isCompact && <OrbitMap />}
       </div>
       {isCompact && <CometTrail />}
-      {/* The resume content itself is an actual grid, not a stack of
-          full-width cards one below another — About full-width up top (the
-          introduction reads oddly squeezed into a column), then Skills/
-          Project/Experience share one row as three columns, each sized to
-          its own content (see .resume-bento-trio in landing.css for why
-          that's align-items: start, not stretch). Worlds and Contact stay
-          full-width below: Worlds is already its own grid of world-cards,
-          and Contact reads better as a single closing "ask" than as one
-          more competing tile. */}
+      {/* Each resume section gets a deliberate full-width bento row with balanced
+          internal multi-column grids on desktop (2x2 skills, 2-col projects,
+          2-col experience, compact 2-zone education) instead of forcing
+          wildly uneven section heights side-by-side. */}
       <div className="resume-bento">
         <Reveal>
           <AboutSection />
         </Reveal>
-        <div className="resume-bento-trio">
-          <Reveal>
-            <SkillsSection />
-          </Reveal>
-          <Reveal>
-            <ProjectSection />
-          </Reveal>
-          <Reveal>
-            <ExperienceSection />
-          </Reveal>
-        </div>
+        <Reveal>
+          <SkillsSection />
+        </Reveal>
+        <Reveal>
+          <ProjectSection />
+        </Reveal>
+        <Reveal>
+          <ExperienceSection />
+        </Reveal>
         <Reveal>
           <EducationSection />
         </Reveal>

@@ -1,0 +1,222 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { chromium } from 'playwright'
+
+const PORT = Number(process.env.SMOKE_PORT || 4173)
+const BASE_URL = `http://127.0.0.1:${PORT}`
+
+function resolveChromiumExecutable() {
+  if (!process.env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync('/ms-playwright')) {
+    process.env.PLAYWRIGHT_BROWSERS_PATH = '/ms-playwright'
+  }
+  const defaultPath = chromium.executablePath()
+  if (defaultPath && fs.existsSync(defaultPath)) return defaultPath
+
+  for (const baseDir of ['/ms-playwright', path.join(process.env.HOME || '', '.cache/ms-playwright')]) {
+    if (!baseDir || !fs.existsSync(baseDir)) continue
+    for (const entry of fs.readdirSync(baseDir)) {
+      const candidates = [
+        path.join(baseDir, entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
+        path.join(baseDir, entry, 'chrome-linux64', 'chrome'),
+        path.join(baseDir, entry, 'chrome-linux', 'chrome'),
+      ]
+      for (const candidate of candidates) {
+        if (fs.existsSync(candidate)) return candidate
+      }
+    }
+  }
+  return undefined
+}
+
+async function waitForServer(url, timeoutMs = 15000) {
+  const start = Date.now()
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(url)
+      if (res.ok) return
+    } catch {
+      // Server not ready yet
+    }
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  throw new Error(`Timed out waiting for preview server at ${url}`)
+}
+
+async function run() {
+  const distDir = path.resolve('dist')
+  if (!fs.existsSync(distDir)) {
+    throw new Error('dist/ directory missing. Run "npm run build" before "npm run test:smoke".')
+  }
+
+  const executablePath = resolveChromiumExecutable()
+
+  const server = spawn(
+    process.execPath,
+    ['./node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+
+  let browser
+  let page
+  const pageErrors = []
+  const consoleErrors = []
+  try {
+    await waitForServer(BASE_URL)
+
+    browser = await chromium.launch({
+      ...(executablePath ? { executablePath } : {}),
+      headless: true,
+      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+    })
+
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    page = await context.newPage()
+
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+    page.on('console', (msg) => {
+      if (msg.type() !== 'error') return
+      const text = msg.text()
+      // Ignore third-party external telemetry/offline blocks inside headless sandbox
+      if (text.includes('ERR_NAME_NOT_RESOLVED') || text.includes('Failed to fetch') || text.includes('ERR_INTERNET_DISCONNECTED')) {
+        return
+      }
+      consoleErrors.push(text)
+    })
+
+    // 1. Landing page layout & content checks
+    await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' })
+    await page.locator('#about').waitFor({ state: 'visible', timeout: 10000 })
+
+    const layoutCheck = await page.evaluate(() => {
+      const trio = document.querySelector('.resume-bento-trio')
+      const ids = ['about', 'skills', 'project', 'experience', 'education']
+      const boxes = Object.fromEntries(
+        ids.map((id) => {
+          const el = document.getElementById(id)
+          const r = el?.getBoundingClientRect()
+          return [id, r ? { left: Math.round(r.left), width: Math.round(r.width), top: Math.round(r.top) } : null]
+        }),
+      )
+      const jumpLinks = Array.from(document.querySelectorAll('#project a, #project button')).filter((el) =>
+        /3d|bonbon|aurora/i.test(el.textContent || ''),
+      ).length
+      const worldButtons = Array.from(document.querySelectorAll('button[data-world]')).map((el) =>
+        el.getAttribute('data-world'),
+      )
+      return { hasTrio: Boolean(trio), boxes, jumpLinks, worldButtons }
+    })
+
+    assert.equal(layoutCheck.hasTrio, false, 'Mismatched .resume-bento-trio wrapper should be removed')
+    assert.equal(layoutCheck.jumpLinks, 0, 'Project cards should not include jump-to-3D links')
+    assert.ok(layoutCheck.worldButtons.includes('choco-island'), 'WorldHub should list Bonbon Isle')
+    assert.ok(layoutCheck.worldButtons.includes('ice-island'), 'WorldHub should list Aurora Isle')
+    for (const id of ['about', 'skills', 'project', 'experience', 'education']) {
+      assert.ok(layoutCheck.boxes[id], `Section #${id} must render`)
+      assert.ok(layoutCheck.boxes[id].width > 700, `Section #${id} should use balanced full width on desktop`)
+      assert.equal(
+        layoutCheck.boxes[id].left,
+        layoutCheck.boxes.about.left,
+        `Section #${id} left edge should align with #about`,
+      )
+    }
+
+    async function clickAtCenter(locator) {
+      await locator.waitFor({ state: 'visible', timeout: 45000 })
+      const box = await locator.boundingBox()
+      assert.ok(box && box.width > 8 && box.height > 8, 'Target button must have non-zero rendered bounds')
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    }
+
+    // 2. Enter Bonbon Isle, test graphics toggle + Spawn World Portal switch to Aurora Isle
+    await page.evaluate(() => document.getElementById('worlds')?.scrollIntoView({ behavior: 'instant', block: 'center' }))
+    const chocoCard = page.locator('button[data-world="choco-island"]')
+    await clickAtCenter(chocoCard)
+    await page.waitForURL('**/worlds/choco-island', { waitUntil: 'commit', timeout: 60000 })
+    await page.waitForFunction(
+      () => document.querySelector('.loading-screen')?.classList.contains('loading-screen-hidden'),
+      null,
+      { polling: 500, timeout: 100000 },
+    )
+    await page.locator('canvas').first().waitFor({ state: 'visible', timeout: 15000 })
+
+    const chocoQualityBtn = page.locator('.choco-topbar-btn', { hasText: /Quality:/ })
+    await chocoQualityBtn.waitFor({ state: 'visible', timeout: 15000 })
+    const initialQualityText = (await chocoQualityBtn.textContent())?.trim()
+    await clickAtCenter(chocoQualityBtn)
+    const toggledQualityText = (await chocoQualityBtn.textContent())?.trim()
+    assert.notEqual(toggledQualityText, initialQualityText, 'Bonbon Isle Quality button should toggle High/Eco')
+    const storedQuality = await page.evaluate(() => window.localStorage.getItem('portfolio_graphics_quality_v1'))
+    assert.ok(storedQuality === 'high' || storedQuality === 'eco', 'Graphics quality should persist in localStorage')
+
+    // Open Bonbon Isle Spawn World Portal via G shortcut and travel directly to Aurora Isle
+    await page.keyboard.press('KeyG')
+    const chocoPortal = page.locator('section[aria-label="Arrival Station World Portal"]')
+    await chocoPortal.waitFor({ state: 'visible', timeout: 15000 })
+    await clickAtCenter(chocoPortal.locator('button', { hasText: 'Aurora Isle' }))
+
+    // 3. Verify Aurora Isle loaded straight from portal, test Quality toggle + deep link
+    await page.waitForURL('**/worlds/ice-island', { waitUntil: 'commit', timeout: 30000 })
+    await page.waitForFunction(
+      () => document.querySelector('.loading-screen')?.classList.contains('loading-screen-hidden'),
+      null,
+      { polling: 500, timeout: 100000 },
+    )
+    await page.locator('canvas').first().waitFor({ state: 'visible', timeout: 15000 })
+
+    const iceQualityBtn = page.locator('.ice-topbar-btn', { hasText: /Quality:/ })
+    await iceQualityBtn.waitFor({ state: 'visible', timeout: 15000 })
+    const iceBefore = (await iceQualityBtn.textContent())?.trim()
+    await clickAtCenter(iceQualityBtn)
+    const iceAfter = (await iceQualityBtn.textContent())?.trim()
+    assert.notEqual(iceAfter, iceBefore, 'Aurora Isle Quality button should toggle High/Eco')
+
+    // Open Aurora Isle World Compass portal via G shortcut
+    await page.keyboard.press('KeyG')
+    const icePortal = page.locator('section[aria-label="World Compass Gateway"]')
+    await icePortal.waitFor({ state: 'visible', timeout: 15000 })
+    await icePortal.locator('button', { hasText: 'Bonbon Isle' }).waitFor({ state: 'visible' })
+    await page.keyboard.press('Escape')
+    await icePortal.waitFor({ state: 'hidden', timeout: 10000 })
+
+    // 4. Verify Aurora Isle deep link (?project=SmartKart)
+    await page.goto(`${BASE_URL}/worlds/ice-island?project=SmartKart`, { waitUntil: 'domcontentloaded' })
+    await page.locator('.ice-discovery-lens').waitFor({ state: 'visible', timeout: 30000 })
+    await page.locator('.ice-project-metrics').waitFor({ state: 'visible', timeout: 10000 })
+    await page.locator('.ice-project-arch').waitFor({ state: 'visible', timeout: 10000 })
+
+    assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join(' | ')}`)
+    assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join(' | ')}`)
+
+    console.log('Smoke suite passed: landing layout, Bonbon Isle portal -> Aurora Isle, quality toggle, and deep links OK.')
+  } catch (err) {
+    console.error('Captured pageErrors:', pageErrors)
+    console.error('Captured consoleErrors:', consoleErrors)
+    if (page) {
+      const diag = await page.evaluate(() => {
+        const btns = Array.from(document.querySelectorAll('.choco-topbar-btn')).map((b) => {
+          const r = b.getBoundingClientRect()
+          const cs = getComputedStyle(b)
+          return { text: b.textContent?.trim(), w: r.width, h: r.height, vis: cs.visibility, disp: cs.display, op: cs.opacity }
+        })
+        return {
+          url: window.location.href,
+          loadingClass: document.querySelector('.loading-screen')?.className ?? null,
+          hasCanvas: Boolean(document.querySelector('canvas')),
+          topbarBtns: btns,
+        }
+      }).catch(() => null)
+      console.error('DOM diagnostics:', JSON.stringify(diag))
+    }
+    throw err
+  } finally {
+    if (browser) await browser.close().catch(() => {})
+    server.kill('SIGTERM')
+  }
+}
+
+run().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})

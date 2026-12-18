@@ -28,6 +28,8 @@ import { IceTouchActions } from './ui/IceTouchActions'
 import { Minimap } from './ui/Minimap'
 import { TelescopeModal } from './ui/TelescopeModal'
 import { WorldPortalModal } from './ui/WorldPortalModal'
+import { IceTourBanner } from './ui/IceTourBanner'
+import { stopIceTour } from './tour'
 import type { WorldComponentProps } from '../../config/worldRegistry'
 
 function useIceDiscoveryChime(totalStations: number) {
@@ -146,11 +148,13 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
 
     return () => {
       telemetryController.abort()
+      stopIceTour(false)
       disposePolarAudio()
       const store = useIceShowcaseStore.getState()
       store.setNearProject(null, null)
       store.setHudHidden(false)
       store.setLogbookOpen(false)
+      store.setMapExpanded(false)
       store.setPortalOpen(false)
       store.setNearPortal(false)
       store.setTelescopeOpen(false)
@@ -201,6 +205,10 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
       }
       const showcase = useIceShowcaseStore.getState()
       if (e.code === 'Escape') {
+        if (showcase.tourActive) {
+          stopIceTour(true)
+          return
+        }
         if (showcase.telescopeOpen) showcase.setTelescopeOpen(false)
         else if (showcase.logbookOpen) showcase.setLogbookOpen(false)
         else if (showcase.portalOpen) showcase.setPortalOpen(false)
@@ -247,6 +255,7 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
         <>
           <TouchControls />
           {!anyModalOpen && <IceTopBar />}
+          {!anyModalOpen && <IceTourBanner />}
           {!anyModalOpen && <Minimap />}
           {!anyModalOpen && <CameraModeControls />}
           {!anyModalOpen && <IceTouchActions />}
@@ -277,7 +286,7 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
               touchHint="Drag or tap ground · Belly Slide · tap ENTER to open"
             />
           )}
-          <AudioControl />
+          <AudioControl soundscapeName="Polar Wind & Aurora Synth" />
           <CompletionToast sectionIds={districts.filter((d) => getSection(d.id)).map((d) => d.id)} />
           <div className={`completion-toast ice-summit-toast${summitToastVisible ? '' : ' completion-toast-hidden'}`}>
             <div className="completion-toast-title">Southern Alps Summit Reached</div>

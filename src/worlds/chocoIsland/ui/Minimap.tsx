@@ -234,7 +234,6 @@ export function Minimap() {
   const markerRef = useRef<SVGGElement>(null)
   const glideLineRef = useRef<SVGLineElement>(null)
   const starClueRef = useRef<HTMLDivElement>(null)
-  const [expanded, setExpanded] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
 
   const visited = useGameStore((s) => s.visitedSectionIds)
@@ -248,8 +247,14 @@ export function Minimap() {
   const totalStars = useChocoStore((s) => s.totalStars)
   const mobileMapOpen = useChocoStore((s) => s.mobileMapOpen)
   const setMobileMapOpen = useChocoStore((s) => s.setMobileMapOpen)
+  const expanded = useChocoStore((s) => s.mapExpanded)
+  const setExpanded = useChocoStore((s) => s.setMapExpanded)
   const portalOpen = useChocoStore((s) => s.portalOpen)
   const compact = useCompactMap()
+
+  useEffect(() => {
+    if (expanded) setCollapsed(false)
+  }, [expanded])
 
   // Toggle expanded map with M (and close with Escape) when no dialog is open
   useEffect(() => {
@@ -265,7 +270,7 @@ export function Minimap() {
           setMobileMapOpen(!useChocoStore.getState().mobileMapOpen)
         } else {
           setCollapsed(false)
-          setExpanded((prev) => !prev)
+          setExpanded(!useChocoStore.getState().mapExpanded)
         }
       } else if (e.key === 'Escape') {
         if (expanded) {
@@ -279,7 +284,7 @@ export function Minimap() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [compact, expanded, openSectionId, garagePortalOpen, portalOpen, setMobileMapOpen])
+  }, [compact, expanded, openSectionId, garagePortalOpen, portalOpen, setExpanded, setMobileMapOpen])
 
   const geometry = useMemo(() => {
     const rawCoast = islandOutline(96).map(([x, z]) => worldToMap(x, z))

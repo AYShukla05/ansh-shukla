@@ -1620,7 +1620,7 @@ canvas {
   pointer-events: none;
 }
 
-.audio-control {
+.audio-control-wrap {
   position: fixed;
   right: calc(env(safe-area-inset-right, 0px) + 20px);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
@@ -1629,15 +1629,62 @@ canvas {
      same bottom-right corner) sits visually behind it, unreachable, any
      time a section panel is open. */
   z-index: 105;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.audio-discovery-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(6, 9, 17, 0.88);
+  border: 1px solid rgba(52, 245, 197, 0.65);
+  color: #e6fff8;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  box-shadow: 0 8px 22px rgba(4, 12, 28, 0.48), 0 0 18px rgba(52, 245, 197, 0.22);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  animation: audio-cue-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes audio-cue-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.audio-discovery-cue:hover,
+.audio-discovery-cue:focus-visible {
+  border-color: #5eead4;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.audio-control {
+  position: relative;
   padding: 8px 14px;
   min-width: 44px;
   min-height: 44px;
   box-sizing: border-box;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   border-radius: 10px;
-  background: rgba(6, 9, 17, 0.6);
+  background: rgba(6, 9, 17, 0.68);
   border: 1px solid rgba(59, 130, 246, 0.5);
   color: #e8ecff;
   font-family: inherit;
@@ -1645,6 +1692,52 @@ canvas {
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
+}
+
+.audio-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.audio-eq-bars span {
+  width: 2.5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.72;
+}
+
+.audio-control.is-live .audio-eq-bars span,
+.audio-discovery-cue .audio-eq-bars span {
+  opacity: 1;
+  animation: audio-eq-bounce 0.9s ease-in-out infinite;
+}
+
+.audio-control.is-live .audio-eq-bars span:nth-child(2),
+.audio-discovery-cue .audio-eq-bars span:nth-child(2) {
+  animation-delay: 0.22s;
+}
+
+.audio-control.is-live .audio-eq-bars span:nth-child(3),
+.audio-discovery-cue .audio-eq-bars span:nth-child(3) {
+  animation-delay: 0.44s;
+}
+
+.audio-control.is-muted .audio-eq-bars span {
+  height: 3px;
+  opacity: 0.42;
+  animation: none;
+}
+
+@keyframes audio-eq-bounce {
+  0%, 100% {
+    height: 4px;
+  }
+  50% {
+    height: 11px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1817,7 +1910,8 @@ canvas {
 
 /* Unified Bonbon Isle chrome for Back & Audio controls */
 .world-back-button--choco-island,
-.world-shell--choco-island .audio-control {
+.world-shell--choco-island .audio-control,
+.world-shell--choco-island .audio-discovery-cue {
   background: linear-gradient(135deg, rgba(255, 248, 236, 0.94), rgba(247, 223, 192, 0.94));
   border: 1.5px solid #e0688f;
   color: #5a3018;
@@ -1826,14 +1920,16 @@ canvas {
 
 @media (hover: hover) and (pointer: fine) {
   .world-back-button--choco-island:hover,
-  .world-shell--choco-island .audio-control:hover {
+  .world-shell--choco-island .audio-control:hover,
+  .world-shell--choco-island .audio-discovery-cue:hover {
     border-color: #cf4f7d;
     background: #fff8ec;
   }
 }
 
 .world-back-button--choco-island:focus-visible,
-.world-shell--choco-island .audio-control:focus-visible {
+.world-shell--choco-island .audio-control:focus-visible,
+.world-shell--choco-island .audio-discovery-cue:focus-visible {
   outline: 2px solid #e0688f;
   outline-offset: 2px;
 }
@@ -2508,7 +2604,7 @@ canvas {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  max-width: min(440px, calc(100vw - 180px));
+  max-width: min(560px, calc(100vw - 270px));
 }
 
 .choco-topbar-btn {
@@ -2900,6 +2996,8 @@ body.choco-postcard-mode .choco-camera-controls,
 body.choco-postcard-mode .onboarding-hint,
 body.choco-postcard-mode .proximity-prompt,
 body.choco-postcard-mode .world-shell--choco-island .audio-control,
+body.choco-postcard-mode .world-shell--choco-island .audio-control-wrap,
+body.choco-postcard-mode .choco-tour-banner,
 body.choco-postcard-mode .touch-controls,
 body.choco-postcard-mode .choco-star-celebration,
 body.choco-postcard-mode .choco-summit-celebration,
@@ -2919,6 +3017,8 @@ body.choco-telescope-mode .choco-camera-controls,
 body.choco-telescope-mode .onboarding-hint,
 body.choco-telescope-mode .proximity-prompt,
 body.choco-telescope-mode .world-shell--choco-island .audio-control,
+body.choco-telescope-mode .world-shell--choco-island .audio-control-wrap,
+body.choco-telescope-mode .choco-tour-banner,
 body.choco-telescope-mode .touch-controls,
 body.choco-telescope-mode .choco-star-celebration,
 body.choco-telescope-mode .choco-summit-celebration,
@@ -4660,7 +4760,7 @@ body.choco-telescope-mode .choco-postcard-frame {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  max-width: min(480px, calc(100vw - 180px));
+  max-width: min(600px, calc(100vw - 270px));
 }
 
 .ice-topbar-btn {
@@ -5064,6 +5164,234 @@ body.choco-telescope-mode .choco-postcard-frame {
 .enter-prompt.choco-portal-prompt strong {
   color: #cf4f7d;
 }
+
+/* -------------------------------------------------------------------------
+ * Guided Tour Banners & Aurora Isle Expanded Map Overlay
+ * ------------------------------------------------------------------------- */
+.choco-tour-banner,
+.ice-tour-banner {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 106;
+  width: min(460px, calc(100vw - 320px));
+  padding: 11px 14px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  backdrop-filter: blur(10px);
+  animation: choco-celebrate-pop 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.choco-tour-banner {
+  background: rgba(255, 250, 242, 0.95);
+  border: 1.5px solid #d982a3;
+  box-shadow: 0 14px 34px rgba(74, 36, 16, 0.26);
+  color: #4f220d;
+}
+
+.ice-tour-banner {
+  background: rgba(7, 20, 41, 0.92);
+  border: 1px solid rgba(52, 245, 197, 0.56);
+  box-shadow: 0 14px 36px rgba(4, 12, 28, 0.55), 0 0 24px rgba(52, 245, 197, 0.16);
+  color: #e0f2fe;
+}
+
+.choco-tour-meta,
+.ice-tour-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.choco-tour-pill,
+.ice-tour-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.choco-tour-pill {
+  background: rgba(207, 79, 125, 0.14);
+  color: #a8335f;
+}
+
+.ice-tour-pill {
+  background: rgba(52, 245, 197, 0.16);
+  color: #5eead4;
+}
+
+.choco-tour-dot,
+.ice-tour-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: choco-dot-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes choco-dot-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.75);
+  }
+}
+
+.choco-tour-title,
+.ice-tour-title {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.choco-tour-caption,
+.ice-tour-caption {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.88;
+}
+
+.choco-tour-actions,
+.ice-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.choco-tour-btn,
+.ice-tour-btn {
+  min-height: 30px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.choco-tour-btn {
+  border: 1.5px solid #cf4f7d;
+  background: linear-gradient(135deg, #cf4f7d, #a8335f);
+  color: #fffdf9;
+}
+
+.choco-tour-btn.is-stop {
+  border-color: rgba(154, 98, 49, 0.35);
+  background: rgba(255, 255, 255, 0.82);
+  color: #5a3018;
+}
+
+.ice-tour-btn {
+  border: 1px solid rgba(52, 245, 197, 0.65);
+  background: rgba(13, 148, 136, 0.88);
+  color: #f0fdfa;
+}
+
+.ice-tour-btn.is-stop {
+  border-color: rgba(125, 211, 252, 0.4);
+  background: rgba(15, 39, 72, 0.86);
+  color: #bae6fd;
+}
+
+@media (max-width: 960px) {
+  .choco-tour-banner,
+  .ice-tour-banner {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+    width: min(440px, calc(100vw - 24px));
+  }
+}
+
+.ice-map-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(4, 12, 28, 0.56);
+  backdrop-filter: blur(5px);
+}
+
+.minimap--ice.is-expanded {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  width: min(500px, 90vw);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  z-index: 95;
+  padding: 12px 14px;
+  gap: 8px;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(4, 12, 28, 0.68), 0 0 28px rgba(56, 189, 248, 0.22);
+}
+
+.minimap--ice.is-expanded .ice-minimap-svg {
+  max-height: calc(100dvh - 255px);
+}
+
+.ice-map-quickjump {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.ice-map-quickjump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(125, 211, 252, 0.36);
+  background: rgba(12, 34, 66, 0.88);
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ice-map-quickjump-btn:hover,
+.ice-map-quickjump-btn:focus-visible {
+  border-color: #34f5c5;
+  background: rgba(16, 48, 88, 0.96);
+  outline: none;
+}
+
+.ice-map-quickjump-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ice-map-quickjump-check {
+  color: #5eead4;
+}
+
+.ice-map-tip {
+  text-align: center;
+  font-size: 11px;
+  color: #93c5fd;
+}
+
 
 
 

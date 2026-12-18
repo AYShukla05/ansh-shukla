@@ -7,9 +7,10 @@ import { touchInput } from '../../input/touchState'
 import { useGameStore } from '../../store/useGameStore'
 import { ISLAND_HALF_X, ISLAND_HALF_Z, SUMMIT_POINT } from './islandConfig'
 import { getTerrainHeight } from './terrainHeight'
-import { getIceFactor, getSummitChuteMask, isOnIce } from './iceZones'
+import { getIceFactor, getSummitChuteMask, isOnIce, SUMMIT_CHUTE_POINTS } from './iceZones'
 import { getStructureColliders } from './structureColliders'
 import { isPenguinAtSummit, penguinState, penguinStats, triggerPenguinHop, clearWalkTarget, walkTargetState, type PenguinSurface } from './penguinState'
+import { iceTourGlideState, iceTourSlideState, stopIceTour } from './tour'
 import { cancelArrivalIntro } from './cameraMode'
 import { PenguinModel } from './PenguinModel'
 import { useIceShowcaseStore } from './iceShowcaseState'
@@ -31,6 +32,12 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v))
 }
 
+function shortestAngleDiff(from: number, to: number): number {
+  let diff = (to - from + Math.PI) % (Math.PI * 2)
+  if (diff < 0) diff += Math.PI * 2
+  return diff - Math.PI
+}
+
 const GRAVITY = 26
 
 export function PenguinCharacter() {
@@ -42,7 +49,8 @@ export function PenguinCharacter() {
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
     const controlsEnabled = useGameStore.getState().controlsEnabled
-    const auroraRush = useIceShowcaseStore.getState().auroraRush
+    const showcaseState = useIceShowcaseStore.getState()
+    const auroraRush = showcaseState.auroraRush
     const rushScale = auroraRush ? 1.2 : 1.0
     const keys = getKeys()
 
@@ -64,6 +72,91 @@ export function PenguinCharacter() {
       if (Math.abs(throttle) > 0.05 || Math.abs(turn) > 0.05 || slideKey) {
         cancelArrivalIntro()
         clearWalkTarget()
+        if (showcaseState.tourActive) {
+          stopIceTour(false)
+        }
+      }
+    }
+
+    if (walkTargetState.active && showcaseState.tourActive) {
+      stopIceTour(false)
+    }
+
+    // Smooth Guided Tour aurora flight between Aurora Isle showcase stops
+    if (controlsEnabled && iceTourGlideState.active) {
+      const rawT = Math.min(
+        1,
+        (performance.now() - iceTourGlideState.startedAt) / (iceTourGlideState.duration * 1000),
+      )
+      const u = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2
+      const gx = iceTourGlideState.sx + (iceTourGlideState.tx - iceTourGlideState.sx) * u
+      const gz = iceTourGlideState.sz + (iceTourGlideState.tz - iceTourGlideState.sz) * u
+      const baseY = iceTourGlideState.sy + (iceTourGlideState.ty - iceTourGlideState.sy) * u
+      const floorY = getTerrainHeight(gx, gz)
+      const arcY = Math.sin(Math.PI * rawT) * iceTourGlideState.arcHeight
+      const gy = Math.max(floorY + 0.55, baseY + arcY)
+
+      const flightYaw = Math.atan2(
+        iceTourGlideState.tx - iceTourGlideState.sx,
+        iceTourGlideState.tz - iceTourGlideState.sz,
+      )
+      let yaw = flightYaw
+      if (rawT > 0.78) {
+        const k = (rawT - 0.78) / 0.22
+        const smoothK = k * k * (3 - 2 * k)
+        yaw = flightYaw + shortestAngleDiff(flightYaw, iceTourGlideState.targetYaw) * smoothK
+      }
+
+      penguinState.position.set(gx, gy, gz)
+      penguinState.yaw = yaw
+      penguinState.speed = 30
+      penguinState.vx = 0
+      penguinState.vz = 0
+      penguinState.vy = 0
+      penguinState.airborne = false
+      penguinState.slideAmount = 0.85
+      penguinState.swimAmount = 0
+      penguinState.surface = 'snow'
+
+      if (rawT >= 1) {
+        iceTourGlideState.active = false
+        penguinState.position.set(iceTourGlideState.tx, iceTourGlideState.ty, iceTourGlideState.tz)
+        penguinState.yaw = iceTourGlideState.targetYaw
+        penguinState.speed = 0
+        penguinState.slideAmount = 0
+        penguinState.landingImpulse = 0.45
+      }
+
+      if (groupRef.current) {
+        groupRef.current.position.copy(penguinState.position)
+        groupRef.current.rotation.y = penguinState.yaw
+      }
+      return
+    }
+
+    // Guided Tour Glacier Chute downhill belly-slide autopilot
+    if (controlsEnabled && iceTourSlideState.active) {
+      const wp = SUMMIT_CHUTE_POINTS[iceTourSlideState.waypointIndex]
+      if (!wp || penguinState.position.y < 3.0) {
+        iceTourSlideState.active = false
+      } else {
+        const dx = wp[0] - penguinState.position.x
+        const dz = wp[1] - penguinState.position.z
+        if (Math.hypot(dx, dz) < 11) {
+          iceTourSlideState.waypointIndex += 1
+        }
+        const activeWp = SUMMIT_CHUTE_POINTS[iceTourSlideState.waypointIndex]
+        if (!activeWp) {
+          iceTourSlideState.active = false
+        } else {
+          const wdx = activeWp[0] - penguinState.position.x
+          const wdz = activeWp[1] - penguinState.position.z
+          const targetYaw = Math.atan2(wdx, wdz)
+          const diff = shortestAngleDiff(penguinState.yaw, targetYaw)
+          turn = clamp(diff * 2.5, -1, 1)
+          throttle = 1
+          slideKey = true
+        }
       }
     }
 

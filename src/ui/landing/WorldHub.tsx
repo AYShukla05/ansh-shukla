@@ -4,6 +4,7 @@ import { preloadWorld, worldRegistry } from '../../config/worldRegistry'
 import { DEFAULT_THEME_ID } from '../../config/siteConfig'
 import { GlassSphere } from '../../scene/preview/GlassSphere'
 import { useInView } from '../../hooks/useInView'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 
 const DEFAULT_MAX_LIVE_WEBGL = 3
 
@@ -34,10 +35,12 @@ function selectHighlightedIds(worlds: WorldEntry[], maxLiveGlobes: number): Set<
 function WorldCard({
   world,
   isHighlighted,
+  reelActive,
   onEnter,
 }: {
   world: WorldEntry
   isHighlighted: boolean
+  reelActive: boolean
   onEnter: () => void
 }) {
   const { ref, isInView } = useInView<HTMLSpanElement>({ rootMargin: '120px' })
@@ -45,10 +48,12 @@ function WorldCard({
   const [isFocused, setIsFocused] = useState(false)
   const [posterFailed, setPosterFailed] = useState(false)
   const [sphereReady, setSphereReady] = useState(false)
+  const [cueIndex, setCueIndex] = useState(0)
 
   const PreviewScene = world.previewComponent
   const shouldMountWebGL = isInView && (isHighlighted || isHovered || isFocused)
   const previewSrc = world.previewImage ?? `/previews/${world.id}.png`
+  const highlights = world.reelHighlights ?? []
 
   useEffect(() => {
     if (!shouldMountWebGL) {
@@ -56,12 +61,21 @@ function WorldCard({
     }
   }, [shouldMountWebGL])
 
+  useEffect(() => {
+    if (!reelActive || !isInView || highlights.length <= 1) return
+    const timer = window.setInterval(() => {
+      setCueIndex((i) => (i + 1) % highlights.length)
+    }, 3200)
+    return () => window.clearInterval(timer)
+  }, [reelActive, isInView, highlights.length])
+
   const style = {
     '--world-accent': world.accentColor,
     '--world-backdrop': world.backdropColor ?? '#0c1020',
   } as CSSProperties
 
   const webglMode = isHighlighted ? 'live' : shouldMountWebGL ? 'hover-live' : 'prebaked'
+  const activeCue = highlights[cueIndex % Math.max(1, highlights.length)]
 
   return (
     <button
@@ -108,6 +122,7 @@ function WorldCard({
                 daylight={world.id === 'choco-island'}
                 eyeLevel={world.id === 'ice-island'}
                 clearcoatGlass={world.id === 'ice-island'}
+                motionReel={reelActive}
                 onReady={() => setSphereReady(true)}
               >
                 <PreviewScene />
@@ -123,6 +138,12 @@ function WorldCard({
         <span className="world-card-preview-frame" aria-hidden="true" />
       </span>
       <span className="world-card-name">{world.name}</span>
+      {activeCue && (
+        <span className="world-card-reel-cue">
+          <span className={`world-card-reel-dot${reelActive ? ' is-live' : ''}`} aria-hidden="true" />
+          <span>{activeCue}</span>
+        </span>
+      )}
       <span className="world-card-tagline">{world.tagline}</span>
       <span className="world-card-enter">Enter →</span>
     </button>
@@ -130,6 +151,10 @@ function WorldCard({
 }
 
 export function WorldHub({ onEnterWorld, maxLiveGlobes = DEFAULT_MAX_LIVE_WEBGL }: WorldHubProps) {
+  const reducedMotion = usePrefersReducedMotion()
+  const [reelEnabled, setReelEnabled] = useState(true)
+  const reelActive = reelEnabled && !reducedMotion
+
   const worlds = useMemo(
     () =>
       worldRegistry
@@ -146,11 +171,29 @@ export function WorldHub({ onEnterWorld, maxLiveGlobes = DEFAULT_MAX_LIVE_WEBGL 
   return (
     <section id="worlds" className="landing-section" aria-labelledby="worlds-heading">
       <div className="landing-card landing-card-worlds">
-        <h2 id="worlds-heading">Explore My Worlds</h2>
+        <div className="world-hub-header">
+          <h2 id="worlds-heading">Explore My Worlds</h2>
+          {!reducedMotion && (
+            <button
+              type="button"
+              className={`world-reel-toggle${reelActive ? ' is-live' : ''}`}
+              onClick={() => setReelEnabled((v) => !v)}
+              aria-pressed={reelActive}
+              title={
+                reelActive
+                  ? 'Pause automated multi-angle 3D showcase reel'
+                  : 'Resume automated multi-angle 3D showcase reel'
+              }
+            >
+              <span className={`world-card-reel-dot${reelActive ? ' is-live' : ''}`} aria-hidden="true" />
+              <span>{reelActive ? '3D Reel: Live' : '3D Reel: Paused'}</span>
+            </button>
+          )}
+        </div>
         <p>
           Each world is a bespoke 3D interactive showcase built from this same profile, with its own
-          terrain, architecture, and navigation experience. Drag a highlighted snow-globe to inspect
-          it, or step inside.
+          terrain, architecture, and navigation experience. Watch the live multi-angle showcase reel,
+          drag a snow-globe to inspect it, or step inside for a 1-click Guided Tour.
         </p>
         {worlds.length > 0 ? (
           <div className="world-grid">
@@ -159,6 +202,7 @@ export function WorldHub({ onEnterWorld, maxLiveGlobes = DEFAULT_MAX_LIVE_WEBGL 
                 key={world.id}
                 world={world}
                 isHighlighted={highlightedIds.has(world.id)}
+                reelActive={reelActive}
                 onEnter={() => onEnterWorld(world.id)}
               />
             ))}

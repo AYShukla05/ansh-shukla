@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
@@ -17,6 +17,8 @@ interface GlassSphereProps {
   /** Use transparent clearcoat glass instead of transmission pass so internal
    *  transparent aurora curtains and snowfall particles remain sharp. */
   clearcoatGlass?: boolean
+  /** Enable automated multi-angle 3D showcase reel sweep when idle. */
+  motionReel?: boolean
   /** Optional callback fired once the WebGL canvas context initializes. */
   onReady?: () => void
 }
@@ -37,33 +39,59 @@ interface SpinState {
 function InteractiveContent({
   children,
   spinRef,
+  motionReel,
+  baseCamPos,
 }: {
   children: ReactNode
   spinRef: React.RefObject<SpinState>
+  motionReel: boolean
+  baseCamPos: [number, number, number]
 }) {
   const groupRef = useRef<THREE.Group>(null)
+  const { camera } = useThree()
   const reducedMotion = usePrefersReducedMotion()
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     const group = groupRef.current
     const spin = spinRef.current
     if (!group || !spin) return
 
     const dt = Math.min(delta, 0.05)
+    const reelActive = motionReel && !reducedMotion
+    const t = clock.elapsedTime
+
     if (!reducedMotion && !spin.dragging) {
-      spin.targetYaw += dt * (spin.hovered ? 0.1 : 0.24)
+      if (spin.hovered) {
+        spin.targetYaw += dt * 0.1
+      } else if (reelActive) {
+        // Gentle rhythmic showcase sweep slowing briefly near hero angles
+        const cadence = 0.34 + Math.max(0, Math.sin(t * 0.9)) * 0.22
+        spin.targetYaw += dt * cadence
+      } else {
+        spin.targetYaw += dt * 0.18
+      }
     }
 
+    const autoTilt = !spin.hovered && reelActive ? Math.sin(t * 0.72) * 0.11 : 0
+    const desiredTilt = spin.hovered && !reducedMotion ? spin.targetTiltX : autoTilt
+
     spin.currentYaw = THREE.MathUtils.damp(spin.currentYaw, spin.targetYaw, 8, dt)
-    spin.currentTiltX = THREE.MathUtils.damp(
-      spin.currentTiltX,
-      spin.hovered && !reducedMotion ? spin.targetTiltX : 0,
-      7,
-      dt,
-    )
+    spin.currentTiltX = THREE.MathUtils.damp(spin.currentTiltX, desiredTilt, 6, dt)
 
     group.rotation.y = spin.currentYaw
     group.rotation.x = spin.currentTiltX
+
+    // Subtle zoom & elevation parallax sweep in reel mode (stays safely outside glass wall)
+    const desiredY = !spin.hovered && !spin.dragging && reelActive
+      ? baseCamPos[1] + Math.sin(t * 0.58) * 0.28
+      : baseCamPos[1]
+    const desiredZ = !spin.hovered && !spin.dragging && reelActive
+      ? baseCamPos[2] - 0.16 + Math.cos(t * 0.68) * 0.22
+      : baseCamPos[2]
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, baseCamPos[0], 5, dt)
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, desiredY, 5, dt)
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, desiredZ, 5, dt)
+    camera.lookAt(0, 0, 0)
   })
 
   return <group ref={groupRef}>{children}</group>
@@ -247,6 +275,7 @@ export function GlassSphere({
   daylight = false,
   eyeLevel = false,
   clearcoatGlass = false,
+  motionReel = true,
   onReady,
 }: GlassSphereProps) {
   const spinRef = useRef<SpinState>({
@@ -262,6 +291,11 @@ export function GlassSphere({
     hovered: false,
   })
   const suppressNextClickRef = useRef(false)
+  const baseCamPos = useMemo<[number, number, number]>(
+    () => (daylight ? [0, 1.06, 4.18] : eyeLevel ? [0, 1.18, 4.04] : [0, 1.85, 3.85]),
+    [daylight, eyeLevel],
+  )
+  const camFov = daylight ? 42 : eyeLevel ? 44 : 43
 
   return (
     <div
@@ -312,13 +346,7 @@ export function GlassSphere({
     >
       <Canvas
         shadows={daylight}
-        camera={
-          daylight
-            ? { position: [0, 1.06, 4.18], fov: 42 }
-            : eyeLevel
-              ? { position: [0, 1.18, 4.04], fov: 44 }
-              : { position: [0, 1.85, 3.85], fov: 43 }
-        }
+        camera={{ position: baseCamPos, fov: camFov }}
         gl={{ alpha: true, antialias: true }}
         dpr={[1, 1.5]}
         onCreated={() => onReady?.()}
@@ -404,7 +432,9 @@ export function GlassSphere({
             </Environment>
           </>
         )}
-        <InteractiveContent spinRef={spinRef}>{children}</InteractiveContent>
+        <InteractiveContent spinRef={spinRef} motionReel={motionReel} baseCamPos={baseCamPos}>
+          {children}
+        </InteractiveContent>
         <Shell rimColor={rimColor} skyColor={skyColor} daylight={daylight} clearcoatGlass={clearcoatGlass} />
       </Canvas>
     </div>

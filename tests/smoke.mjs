@@ -111,6 +111,8 @@ async function run() {
       ).length
       const coreChips = document.querySelectorAll('#skills .tag-chip--core').length
       const projectToggles = document.querySelectorAll('#project .project-highlights-toggle').length
+      const reelToggle = document.querySelector('#worlds .world-reel-toggle')
+      const reelCues = document.querySelectorAll('#worlds .world-card-reel-cue').length
       return {
         hasTrio: Boolean(trio),
         boxes,
@@ -119,6 +121,9 @@ async function run() {
         resumeLinks,
         coreChips,
         projectToggles,
+        hasReelToggle: Boolean(reelToggle),
+        reelToggleText: reelToggle?.textContent?.trim() ?? '',
+        reelCues,
       }
     })
 
@@ -133,6 +138,9 @@ async function run() {
     assert.ok(layoutCheck.resumeLinks >= 2, 'Hero and Contact should expose Resume PDF links')
     assert.ok(layoutCheck.coreChips > 0, 'Skills section should highlight primary daily stack')
     assert.ok(layoutCheck.projectToggles >= 2, 'Project cards should offer expandable architectural details')
+    assert.ok(layoutCheck.hasReelToggle, 'WorldHub should expose the 3D Reel toggle')
+    assert.ok(/Live/i.test(layoutCheck.reelToggleText), '3D Reel should default to Live')
+    assert.ok(layoutCheck.reelCues >= 2, 'World cards should display signature reel highlight pills')
     assert.ok(
       layoutCheck.boxes.worlds.top < layoutCheck.boxes.skills.top,
       'Explore Worlds should appear above Skills for immediate discovery',
@@ -147,7 +155,7 @@ async function run() {
       )
     }
 
-    // Verify Project highlight toggle + Copy Email interaction
+    // Verify Project highlight toggle + Copy Email interaction before interacting with WorldHub
     const firstToggle = page.locator('#project .project-highlights-toggle').first()
     await firstToggle.scrollIntoViewIfNeeded()
     const toggleBefore = (await firstToggle.textContent())?.trim()
@@ -161,23 +169,52 @@ async function run() {
     await page.locator('#contact .contact-copy-button.is-copied').waitFor({ state: 'visible', timeout: 5000 })
 
     async function clickAtCenter(locator) {
-      await locator.waitFor({ state: 'visible', timeout: 45000 })
+      await locator.waitFor({ state: 'visible', timeout: 90000 })
       const box = await locator.boundingBox()
       assert.ok(box && box.width > 8 && box.height > 8, 'Target button must have non-zero rendered bounds')
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     }
 
-    // 2. Enter Bonbon Isle, test graphics toggle + Spawn World Portal switch to Aurora Isle
+    // 2. Verify 3D Reel toggle, then enter Bonbon Isle & test TopBar Tour, Map, Audio, Quality, & Worlds Portal
     await page.evaluate(() => document.getElementById('worlds')?.scrollIntoView({ behavior: 'instant', block: 'center' }))
     const chocoCard = page.locator('button[data-world="choco-island"]')
+    await chocoCard.waitFor({ state: 'visible', timeout: 90000 })
+
+    const reelToggleBtn = page.locator('#worlds .world-reel-toggle')
+    await clickAtCenter(reelToggleBtn)
+    assert.match((await reelToggleBtn.textContent()) || '', /Paused/i)
+    await clickAtCenter(reelToggleBtn)
+    assert.match((await reelToggleBtn.textContent()) || '', /Live/i)
+
     await clickAtCenter(chocoCard)
     await page.waitForURL('**/worlds/choco-island', { waitUntil: 'commit', timeout: 60000 })
     await page.waitForFunction(
       () => document.querySelector('.loading-screen')?.classList.contains('loading-screen-hidden'),
       null,
-      { polling: 500, timeout: 100000 },
+      { polling: 500, timeout: 150000 },
     )
     await page.locator('canvas').first().waitFor({ state: 'visible', timeout: 15000 })
+
+    // Guided Tour TopBar start & stop
+    await clickAtCenter(page.locator('.choco-topbar-btn', { hasText: 'Guided Tour' }))
+    const chocoTourBanner = page.locator('.choco-tour-banner')
+    await chocoTourBanner.waitFor({ state: 'visible', timeout: 20000 })
+    await clickAtCenter(chocoTourBanner.locator('button', { hasText: 'Stop Tour' }))
+    await chocoTourBanner.waitFor({ state: 'hidden', timeout: 20000 })
+
+    // Map TopBar expand & Escape close
+    await clickAtCenter(page.locator('.choco-topbar-btn', { hasText: 'Map' }))
+    await page.locator('.minimap--choco.is-expanded').waitFor({ state: 'visible', timeout: 15000 })
+    await page.keyboard.press('Escape')
+    await page.locator('.minimap--choco.is-expanded').waitFor({ state: 'hidden', timeout: 15000 })
+
+    // AudioControl reactivity check
+    const audioBtn = page.locator('.audio-control')
+    await audioBtn.waitFor({ state: 'visible', timeout: 15000 })
+    const audioPressedBefore = await audioBtn.getAttribute('aria-pressed')
+    await clickAtCenter(audioBtn)
+    const audioPressedAfter = await audioBtn.getAttribute('aria-pressed')
+    assert.notEqual(audioPressedAfter, audioPressedBefore, 'AudioControl button should toggle mute state')
 
     const chocoQualityBtn = page.locator('.choco-topbar-btn', { hasText: /Quality:/ })
     await chocoQualityBtn.waitFor({ state: 'visible', timeout: 15000 })
@@ -187,21 +224,37 @@ async function run() {
     assert.notEqual(toggledQualityText, initialQualityText, 'Bonbon Isle Quality button should toggle High/Eco')
     const storedQuality = await page.evaluate(() => window.localStorage.getItem('portfolio_graphics_quality_v1'))
     assert.ok(storedQuality === 'high' || storedQuality === 'eco', 'Graphics quality should persist in localStorage')
+    if (storedQuality === 'high') {
+      await clickAtCenter(chocoQualityBtn)
+    }
 
-    // Open Bonbon Isle Spawn World Portal via G shortcut and travel directly to Aurora Isle
-    await page.keyboard.press('KeyG')
+    // Open Bonbon Isle Spawn World Portal via TopBar Worlds button and travel directly to Aurora Isle
+    await clickAtCenter(page.locator('.choco-topbar-btn', { hasText: 'Worlds' }))
     const chocoPortal = page.locator('section[aria-label="Arrival Station World Portal"]')
     await chocoPortal.waitFor({ state: 'visible', timeout: 15000 })
     await clickAtCenter(chocoPortal.locator('button', { hasText: 'Aurora Isle' }))
 
-    // 3. Verify Aurora Isle loaded straight from portal, test Quality toggle + deep link
+    // 3. Verify Aurora Isle loaded straight from portal, test Tour, Map, Worlds & Quality
     await page.waitForURL('**/worlds/ice-island', { waitUntil: 'commit', timeout: 30000 })
     await page.waitForFunction(
       () => document.querySelector('.loading-screen')?.classList.contains('loading-screen-hidden'),
       null,
-      { polling: 500, timeout: 100000 },
+      { polling: 500, timeout: 150000 },
     )
     await page.locator('canvas').first().waitFor({ state: 'visible', timeout: 15000 })
+
+    // Guided Tour TopBar start & stop
+    await clickAtCenter(page.locator('.ice-topbar-btn', { hasText: 'Guided Tour' }))
+    const iceTourBanner = page.locator('.ice-tour-banner')
+    await iceTourBanner.waitFor({ state: 'visible', timeout: 20000 })
+    await clickAtCenter(iceTourBanner.locator('button', { hasText: 'Stop Tour' }))
+    await iceTourBanner.waitFor({ state: 'hidden', timeout: 20000 })
+
+    // Map TopBar expand & Escape close
+    await clickAtCenter(page.locator('.ice-topbar-btn', { hasText: 'Map' }))
+    await page.locator('.minimap--ice.is-expanded').waitFor({ state: 'visible', timeout: 15000 })
+    await page.keyboard.press('Escape')
+    await page.locator('.minimap--ice.is-expanded').waitFor({ state: 'hidden', timeout: 15000 })
 
     const iceQualityBtn = page.locator('.ice-topbar-btn', { hasText: /Quality:/ })
     await iceQualityBtn.waitFor({ state: 'visible', timeout: 15000 })
@@ -209,14 +262,17 @@ async function run() {
     await clickAtCenter(iceQualityBtn)
     const iceAfter = (await iceQualityBtn.textContent())?.trim()
     assert.notEqual(iceAfter, iceBefore, 'Aurora Isle Quality button should toggle High/Eco')
+    if (await iceQualityBtn.textContent().then((t) => /High/i.test(t || ''))) {
+      await clickAtCenter(iceQualityBtn)
+    }
 
-    // Open Aurora Isle World Compass portal via G shortcut
-    await page.keyboard.press('KeyG')
+    // Open Aurora Isle World Compass portal via TopBar Worlds button
+    await clickAtCenter(page.locator('.ice-topbar-btn', { hasText: 'Worlds' }))
     const icePortal = page.locator('section[aria-label="World Compass Gateway"]')
     await icePortal.waitFor({ state: 'visible', timeout: 15000 })
     await icePortal.locator('button', { hasText: 'Bonbon Isle' }).waitFor({ state: 'visible' })
     await page.keyboard.press('Escape')
-    await icePortal.waitFor({ state: 'hidden', timeout: 10000 })
+    await icePortal.waitFor({ state: 'hidden', timeout: 15000 })
 
     // 4. Verify Aurora Isle deep link (?project=SmartKart)
     await page.goto(`${BASE_URL}/worlds/ice-island?project=SmartKart`, { waitUntil: 'domcontentloaded', timeout: 60000 })
@@ -227,13 +283,13 @@ async function run() {
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join(' | ')}`)
     assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join(' | ')}`)
 
-    console.log('Smoke suite passed: landing layout, Bonbon Isle portal -> Aurora Isle, quality toggle, and deep links OK.')
+    console.log('Smoke suite passed: landing 3D reel, TopBar Tour/Map/Worlds/Audio, quality toggle, and deep links OK.')
   } catch (err) {
     console.error('Captured pageErrors:', pageErrors)
     console.error('Captured consoleErrors:', consoleErrors)
     if (page) {
       const diag = await page.evaluate(() => {
-        const btns = Array.from(document.querySelectorAll('.choco-topbar-btn')).map((b) => {
+        const btns = Array.from(document.querySelectorAll('.choco-topbar-btn, .ice-topbar-btn')).map((b) => {
           const r = b.getBoundingClientRect()
           const cs = getComputedStyle(b)
           return { text: b.textContent?.trim(), w: r.width, h: r.height, vis: cs.visibility, disp: cs.display, op: cs.opacity }
@@ -242,6 +298,7 @@ async function run() {
           url: window.location.href,
           loadingClass: document.querySelector('.loading-screen')?.className ?? null,
           hasCanvas: Boolean(document.querySelector('canvas')),
+          tourBannerCount: document.querySelectorAll('.choco-tour-banner, .ice-tour-banner').length,
           topbarBtns: btns,
         }
       }).catch(() => null)

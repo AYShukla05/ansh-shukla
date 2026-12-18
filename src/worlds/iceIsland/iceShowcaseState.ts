@@ -35,10 +35,16 @@ interface IceShowcaseState {
   nearProjectTitle: string | null
   hudHidden: boolean
   logbookOpen: boolean
+  mapExpanded: boolean
   portalOpen: boolean
   nearPortal: boolean
   telescopeOpen: boolean
   nearTelescope: boolean
+  tourActive: boolean
+  tourStepIndex: number
+  tourTotalSteps: number
+  tourTitle: string | null
+  tourCaption: string | null
   summitReached: boolean
   summitToastVisible: boolean
   liveKpIndex: number | null
@@ -56,10 +62,20 @@ interface IceShowcaseState {
   toggleHudHidden: () => void
   setHudHidden: (hidden: boolean) => void
   setLogbookOpen: (open: boolean) => void
+  setMapExpanded: (open: boolean) => void
+  toggleMapExpanded: () => void
   setPortalOpen: (open: boolean) => void
   setNearPortal: (near: boolean) => void
   setTelescopeOpen: (open: boolean) => void
   setNearTelescope: (near: boolean) => void
+  setTourState: (payload: {
+    active: boolean
+    stepIndex: number
+    totalSteps: number
+    title: string | null
+    caption: string | null
+  }) => void
+  clearTourState: () => void
   triggerSummitDiscovery: () => void
   dismissSummitToast: () => void
   setLiveKpIndex: (kp: number) => void
@@ -80,10 +96,16 @@ export const useIceShowcaseStore = create<IceShowcaseState>((set, get) => ({
   nearProjectTitle: null,
   hudHidden: false,
   logbookOpen: false,
+  mapExpanded: false,
   portalOpen: false,
   nearPortal: false,
   telescopeOpen: false,
   nearTelescope: false,
+  tourActive: false,
+  tourStepIndex: 0,
+  tourTotalSteps: 4,
+  tourTitle: null,
+  tourCaption: null,
   summitReached: false,
   summitToastVisible: false,
   liveKpIndex: null,
@@ -112,7 +134,9 @@ export const useIceShowcaseStore = create<IceShowcaseState>((set, get) => ({
   toggleHudHidden: () => set((s) => ({ hudHidden: !s.hudHidden })),
   setHudHidden: (hudHidden) => set({ hudHidden }),
   setLogbookOpen: (logbookOpen) => set({ logbookOpen }),
-  setPortalOpen: (portalOpen) => set({ portalOpen }),
+  setMapExpanded: (mapExpanded) => set({ mapExpanded }),
+  toggleMapExpanded: () => set((s) => ({ mapExpanded: !s.mapExpanded })),
+  setPortalOpen: (portalOpen) => set({ portalOpen, mapExpanded: false }),
   setNearPortal: (nearPortal) => {
     if (get().nearPortal !== nearPortal) set({ nearPortal })
   },
@@ -120,6 +144,21 @@ export const useIceShowcaseStore = create<IceShowcaseState>((set, get) => ({
   setNearTelescope: (nearTelescope) => {
     if (get().nearTelescope !== nearTelescope) set({ nearTelescope })
   },
+  setTourState: (payload) =>
+    set({
+      tourActive: payload.active,
+      tourStepIndex: payload.stepIndex,
+      tourTotalSteps: payload.totalSteps,
+      tourTitle: payload.title,
+      tourCaption: payload.caption,
+    }),
+  clearTourState: () =>
+    set({
+      tourActive: false,
+      tourStepIndex: 0,
+      tourTitle: null,
+      tourCaption: null,
+    }),
   triggerSummitDiscovery: () => {
     if (!get().summitReached) {
       set({ summitReached: true, summitToastVisible: true })

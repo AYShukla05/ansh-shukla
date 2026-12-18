@@ -14,6 +14,20 @@ let engineGain: GainNode | null = null
 
 let muted = false
 let volume = DEFAULT_VOLUME
+const listeners = new Set<() => void>()
+
+function notifyAudioListeners() {
+  for (const listener of listeners) listener()
+}
+
+export function subscribeAudioState(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export function isAudioInitialized(): boolean {
+  return audioCtx !== null
+}
 
 const ENGINE_IDLE_HZ = 55
 const ENGINE_MAX_HZ = 140
@@ -27,7 +41,12 @@ const ENGINE_MAX_GAIN = 0.9
  * required rather than asking for a separate one.
  */
 export function initAudio() {
-  if (audioCtx) return
+  if (audioCtx) {
+    if (audioCtx.state === 'suspended' && !muted) {
+      void audioCtx.resume().catch(() => {})
+    }
+    return
+  }
   const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
   audioCtx = new Ctx()
 
@@ -53,6 +72,7 @@ export function initAudio() {
   engineFilter.connect(engineGain)
   engineGain.connect(masterGain)
   engineOsc.start()
+  notifyAudioListeners()
 }
 
 /** Called every frame with 0-1 (fraction of max speed) — safe to call before initAudio(). */
@@ -146,9 +166,13 @@ export function playGarageShutterSound() {
 
 export function setMuted(next: boolean) {
   muted = next
+  if (!muted && audioCtx && audioCtx.state === 'suspended') {
+    void audioCtx.resume().catch(() => {})
+  }
   if (masterGain && audioCtx) {
     masterGain.gain.setTargetAtTime(muted ? 0 : volume, audioCtx.currentTime, 0.05)
   }
+  notifyAudioListeners()
 }
 
 export function isMuted() {

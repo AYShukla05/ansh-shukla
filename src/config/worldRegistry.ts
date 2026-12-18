@@ -55,6 +55,8 @@ export interface WorldEntry {
   previewImage?: string
   /** Pin this world into the live WebGL highlight budget (capped at 3 simultaneous globes). */
   highlighted?: boolean
+  /** Short feature cues rotated during the WorldHub 3D Reel motion preview. */
+  reelHighlights?: string[]
   loadingHint?: string
   featured: boolean
   comingSoon?: boolean
@@ -73,6 +75,7 @@ export const worldRegistry: WorldEntry[] = [
     backdropColor: '#a8d4fa',
     previewImage: '/previews/choco-island.png',
     highlighted: true,
+    reelHighlights: ['Ansh Express Train Loop', 'Rainbow Frosting Slide', '1-Click Guided Tour'],
     loadingHint: 'Warming up the frosting & laying the cookie trail...',
     featured: true,
     component: ChocoIslandWorld,
@@ -97,6 +100,7 @@ export const worldRegistry: WorldEntry[] = [
     backdropColor: '#0a0b0f',
     previewImage: '/previews/ice-island.png',
     highlighted: true,
+    reelHighlights: ['Belly-Slide & Glacier Chute', 'Live Space-Weather Aurora', '1-Click Guided Tour'],
     loadingHint: 'Sculpting the glaciers & igniting the aurora sky...',
     featured: true,
     component: IceIslandWorld,
@@ -108,6 +112,7 @@ export const worldRegistry: WorldEntry[] = [
     tagline: 'Drive a car through a neon-lit night city',
     accentColor: '#22d3c8',
     backdropColor: '#060911',
+    reelHighlights: ['Drift Physics Night City', 'Interactive Garage Portal'],
     featured: false,
     component: NightIslandWorld,
     previewComponent: NightIslandPreview,

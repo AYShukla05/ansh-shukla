@@ -1,10 +1,14 @@
 import { useIceShowcaseStore } from '../iceShowcaseState'
 import { useGraphicsStore } from '../../../store/useGraphicsStore'
 import { captureExpeditionPostcard } from '../postcard'
+import { startIceTour, stopIceTour } from '../tour'
 
-/** Compact top-left Aurora Isle action bar (Logbook, Sky Mood, Postcard, Quality & Shard count). */
+/** Compact top-left Aurora Isle action bar (Tour, Map, Worlds, Logbook, Sky, Postcard, Quality & Shards). */
 export function IceTopBar() {
   const skyMood = useIceShowcaseStore((s) => s.skyMood)
+  const tourActive = useIceShowcaseStore((s) => s.tourActive)
+  const mapExpanded = useIceShowcaseStore((s) => s.mapExpanded)
+  const portalOpen = useIceShowcaseStore((s) => s.portalOpen)
   const crystalCount = useIceShowcaseStore((s) => s.collectedCrystals.length)
   const totalCrystals = useIceShowcaseStore((s) => s.totalCrystals)
   const auroraRush = useIceShowcaseStore((s) => s.auroraRush)
@@ -16,8 +20,47 @@ export function IceTopBar() {
       <div className="ice-topbar" role="toolbar" aria-label="Aurora Isle actions">
         <button
           type="button"
+          className={`ice-topbar-btn${tourActive ? ' is-active' : ''}`}
+          onClick={() => {
+            if (tourActive) stopIceTour(true)
+            else startIceTour()
+          }}
+          title={tourActive ? 'Stop guided island tour' : 'Take an automated guided tour of key landmarks'}
+          aria-pressed={tourActive}
+        >
+          {tourActive ? 'Stop Tour' : 'Guided Tour'}
+        </button>
+        <button
+          type="button"
+          className={`ice-topbar-btn${mapExpanded ? ' is-active' : ''}`}
+          onClick={() => {
+            stopIceTour(false)
+            useIceShowcaseStore.getState().toggleMapExpanded()
+          }}
+          title="Open interactive island map & quick jump (M)"
+          aria-pressed={mapExpanded}
+        >
+          Map
+        </button>
+        <button
+          type="button"
+          className={`ice-topbar-btn${portalOpen ? ' is-active' : ''}`}
+          onClick={() => {
+            stopIceTour(false)
+            useIceShowcaseStore.getState().setPortalOpen(!portalOpen)
+          }}
+          title="Open World Compass Gateway to switch worlds (G)"
+          aria-pressed={portalOpen}
+        >
+          Worlds
+        </button>
+        <button
+          type="button"
           className="ice-topbar-btn"
-          onClick={() => useIceShowcaseStore.getState().setLogbookOpen(true)}
+          onClick={() => {
+            stopIceTour(false)
+            useIceShowcaseStore.getState().setLogbookOpen(true)
+          }}
           title="Open Expedition Logbook (L)"
         >
           Logbook
@@ -65,3 +108,4 @@ export function IceTopBar() {
     </div>
   )
 }
+

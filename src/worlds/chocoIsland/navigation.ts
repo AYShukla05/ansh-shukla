@@ -69,7 +69,6 @@ export function clearWalkTarget(): void {
   walkTargetState.openSectionId = null
 }
 
-/** Shared click-to-walk guard for ground, mountain trail, bridges, and harbour decks. */
 export function tryWalkToClick(e: ThreeEvent<MouseEvent>, minY = -0.25): boolean {
   if (e.delta > 5) return false
   if (!useGameStore.getState().controlsEnabled) return false
@@ -77,6 +76,7 @@ export function tryWalkToClick(e: ThreeEvent<MouseEvent>, minY = -0.25): boolean
   if (choco.postcardMode || choco.ridingRaft || choco.sliding || choco.gliding || choco.telescopeActive) return false
   const pt = e.point
   if (pt.y < minY) return false
+  if (choco.tourActive) choco.clearTourState()
   setWalkTarget(pt.x, pt.z, null, pt.y)
   return true
 }

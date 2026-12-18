@@ -140,12 +140,42 @@ export function Minimap() {
   const markerRef = useRef<SVGGElement>(null)
   const visited = useGameStore((s) => s.visitedSectionIds)
   const nearId = useGameStore((s) => s.nearBuildingId)
+  const openSectionId = useGameStore((s) => s.openSectionId)
   const summitReached = useIceShowcaseStore((s) => s.summitReached)
   const collectedCrystals = useIceShowcaseStore((s) => s.collectedCrystals)
   const totalCrystals = useIceShowcaseStore((s) => s.totalCrystals)
+  const mapExpanded = useIceShowcaseStore((s) => s.mapExpanded)
+  const setMapExpanded = useIceShowcaseStore((s) => s.setMapExpanded)
+  const portalOpen = useIceShowcaseStore((s) => s.portalOpen)
+  const logbookOpen = useIceShowcaseStore((s) => s.logbookOpen)
+  const telescopeOpen = useIceShowcaseStore((s) => s.telescopeOpen)
   const [collapsed, setCollapsed] = useState(
     () => isTouchDevice() || (typeof window !== 'undefined' && window.innerWidth <= 768),
   )
+
+  useEffect(() => {
+    if (mapExpanded) setCollapsed(false)
+  }, [mapExpanded])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
+        return
+      }
+      if (openSectionId || portalOpen || logbookOpen || telescopeOpen) return
+      if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault()
+        setCollapsed(false)
+        setMapExpanded(!useIceShowcaseStore.getState().mapExpanded)
+      } else if (e.key === 'Escape' && mapExpanded) {
+        e.preventDefault()
+        setMapExpanded(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [mapExpanded, openSectionId, portalOpen, logbookOpen, telescopeOpen, setMapExpanded])
 
   const { coastPath, iceShelfPath } = useMemo(() => {
     const raw = islandOutline(90).map(([x, z]) => worldToMap(x, z))
@@ -183,7 +213,7 @@ export function Minimap() {
   const spawnPos = worldToMap(SPAWN_POINT[0], SPAWN_POINT[1])
 
   useEffect(() => {
-    if (collapsed) return
+    if (collapsed && !mapExpanded) return
     let raf = 0
     const tick = () => {
       if (markerRef.current) {
@@ -195,14 +225,21 @@ export function Minimap() {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [collapsed])
+  }, [collapsed, mapExpanded])
 
   const near = districts.find((d) => d.id === nearId)
   const allExplored = visited.length >= sections.length
   const lagoonRx = LAGOON_RX * SCALE
   const lagoonRz = LAGOON_RZ * SCALE
 
-  if (collapsed) {
+  const jumpToDistrict = (x: number, z: number) => {
+    cancelArrivalIntro()
+    glideToLandmark(x, z, LAGOON_CENTER[0], LAGOON_CENTER[1])
+    cameraModeState.snapPending = true
+    setMapExpanded(false)
+  }
+
+  if (collapsed && !mapExpanded) {
     return (
       <button
         type="button"
@@ -221,7 +258,19 @@ export function Minimap() {
   }
 
   return (
-    <div className={`minimap minimap--ice${allExplored ? ' is-complete' : ''}`}>
+    <>
+      {mapExpanded && (
+        <div
+          className="ice-map-backdrop"
+          onClick={() => setMapExpanded(false)}
+          aria-hidden="true"
+        />
+      )}
+      <div
+        className={`minimap minimap--ice${allExplored ? ' is-complete' : ''}${mapExpanded ? ' is-expanded' : ''}`}
+        role={mapExpanded ? 'dialog' : 'region'}
+        aria-label="Aurora Isle map"
+      >
       <div className="ice-minimap-head">
         <span
           className="minimap-current"
@@ -236,20 +285,46 @@ export function Minimap() {
         <button
           type="button"
           className="ice-minimap-logbtn"
-          onClick={() => useIceShowcaseStore.getState().setLogbookOpen(true)}
+          onClick={() => {
+            setMapExpanded(false)
+            useIceShowcaseStore.getState().setLogbookOpen(true)
+          }}
           title="Open Expedition Logbook (L)"
         >
           Log
         </button>
-        <button
-          type="button"
-          className="ice-minimap-toggle"
-          onClick={() => setCollapsed(true)}
-          aria-label="Collapse map"
-          title="Minimize map"
-        >
-          −
-        </button>
+        {!mapExpanded ? (
+          <>
+            <button
+              type="button"
+              className="ice-minimap-logbtn"
+              onClick={() => setMapExpanded(true)}
+              aria-label="Expand map"
+              title="Expand map & Express Jump (M)"
+            >
+              Expand
+            </button>
+            <button
+              type="button"
+              className="ice-minimap-toggle"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse map"
+              title="Minimize map"
+            >
+              −
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="ice-minimap-logbtn"
+            onClick={() => setMapExpanded(false)}
+            aria-label="Close map"
+            title="Close map (M or Esc)"
+          >
+            Close
+          </button>
+        )}
       </div>
       <svg
         className="ice-minimap-svg"
@@ -381,11 +456,7 @@ export function Minimap() {
             <g
               key={d.id}
               className="ice-map-pin is-visited"
-              onClick={() => {
-                cancelArrivalIntro()
-                glideToLandmark(d.position[0], d.position[1], LAGOON_CENTER[0], LAGOON_CENTER[1])
-                cameraModeState.snapPending = true
-              }}
+              onClick={() => jumpToDistrict(d.position[0], d.position[1])}
             >
               <title>{`Glide to ${SHORT[d.id] ?? d.label}`}</title>
               <line x1={p.x} y1={p.y} x2={lx} y2={ly} stroke={c} strokeWidth={1} opacity={0.7} />
@@ -447,6 +518,42 @@ export function Minimap() {
           <polygon points="0,-8.5 5.8,6.2 0,2.8 -5.8,6.2" fill="#ffffff" stroke="#06b6d4" strokeWidth={1.6} />
         </g>
       </svg>
-    </div>
+      {mapExpanded && (
+        <>
+          <div className="ice-map-quickjump" role="group" aria-label="Jump to Aurora Isle landmark">
+            {districts.map((d) => {
+              const isVisited = visited.includes(d.id)
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={`ice-map-quickjump-btn${isVisited ? ' is-visited' : ''}`}
+                  onClick={() => jumpToDistrict(d.position[0], d.position[1])}
+                >
+                  <span className="ice-map-quickjump-dot" style={{ background: DOT_COLOR[d.id] }} aria-hidden="true" />
+                  <span>{SHORT[d.id] ?? d.label}</span>
+                  {isVisited && <span className="ice-map-quickjump-check" aria-label="visited">✓</span>}
+                </button>
+              )
+            })}
+            <button
+              type="button"
+              className="ice-map-quickjump-btn"
+              onClick={() => {
+                cancelArrivalIntro()
+                glideToSummit()
+                cameraModeState.snapPending = true
+                setMapExpanded(false)
+              }}
+            >
+              <span className="ice-map-quickjump-dot" style={{ background: '#fbbf24' }} aria-hidden="true" />
+              <span>Summit Overlook</span>
+            </button>
+          </div>
+          <div className="ice-map-tip">Tap any landmark to jump there · M or Esc to close</div>
+        </>
+      )}
+      </div>
+    </>
   )
 }

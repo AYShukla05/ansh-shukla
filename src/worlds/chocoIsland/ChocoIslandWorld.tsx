@@ -40,6 +40,8 @@ import { SummitActionPrompt } from './ui/SummitActionPrompt'
 import { Minimap } from './ui/Minimap'
 import { WaferRaftPrompt } from './ui/WaferRaftPrompt'
 import { ChocoWorldPortalModal } from './ui/ChocoWorldPortalModal'
+import { ChocoTourBanner } from './ui/ChocoTourBanner'
+import { stopChocoTour } from './tour'
 import { CandidatePickerScene } from './CandidatePickerScene'
 import type { WorldComponentProps } from '../../config/worldRegistry'
 
@@ -128,6 +130,7 @@ export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentPr
 
     return () => {
       didBootstrapRef.current = false
+      stopChocoTour(false)
       clearWalkTarget()
       stopRainbowSlide()
       stopGlide()
@@ -190,6 +193,10 @@ export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentPr
       if (game.openSectionId) return
       const choco = useChocoStore.getState()
       if (e.code === 'Escape') {
+        if (choco.tourActive) {
+          stopChocoTour(true)
+          return
+        }
         if (choco.gliding) finishGlideNow()
         else if (choco.portalOpen) choco.setPortalOpen(false)
         else if (choco.telescopeActive) choco.closeTelescope()
@@ -255,6 +262,7 @@ export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentPr
         <Scene />
       </HtmlPortalContext.Provider>
       <ChocoTopBar />
+      <ChocoTourBanner />
       <ContentPanel theme="choco" />
       <ChocoWorldPortalModal onEnterWorld={onEnterWorld} onExitWorld={onExitWorld} />
       <PostcardOverlay />
@@ -307,7 +315,7 @@ export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentPr
         desktopHint="WASD move · Shift sprint · Space hop · Click ground to walk · M map · G portal · E enter"
         touchHint="Drag to walk · tap ENTER to open a section"
       />
-      <AudioControl />
+      <AudioControl soundscapeName="Candy Chimes & Surf" />
       <CompletionToast sectionIds={districts.filter((d) => getSection(d.id)).map((d) => d.id)} />
       <div ref={htmlPortalRef} className="html-portal-layer" />
     </>

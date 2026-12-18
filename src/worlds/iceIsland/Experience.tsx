@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, type Fog } from 'three'
+import { Color, type Fog, type Group } from 'three'
 import { Environment, Lightformer } from '@react-three/drei'
 import { AuroraSky } from './AuroraSky'
 import { AuroraAtmosphere } from './AuroraAtmosphere'
@@ -28,6 +28,7 @@ import { AuroraCrystals } from './AuroraCrystals'
 import { WalkTargetRing } from './WalkTargetRing'
 import { CameraRig } from './CameraRig'
 import { ReadySignal } from './ReadySignal'
+import { StructuresSentinel } from '../../scene/WorldReadySignal'
 import { ProximityManager, type ProximityStop } from '../../ui/shared/ProximityManager'
 import { districts } from './districtLayout'
 import { penguinState } from './penguinState'
@@ -55,6 +56,9 @@ function PolarAudioRig({ fogRef }: { fogRef: React.RefObject<Fog | null> }) {
 
 export function Experience({ isEco = false }: { isEco?: boolean }) {
   const fogRef = useRef<Fog>(null)
+  const structuresRef = useRef<Group>(null)
+  const [structuresMounted, setStructuresMounted] = useState(false)
+  const handleStructuresMounted = useCallback(() => setStructuresMounted(true), [])
   const proximityStops = useMemo<ProximityStop[]>(
     () =>
       districts.map((d) => ({
@@ -72,7 +76,7 @@ export function Experience({ isEco = false }: { isEco?: boolean }) {
       <Lighting />
 
       {/* Baked arctic sky/aurora reflection cubemap for glossy lagoon ice, brass astrolabe & crystal spires */}
-      <Environment resolution={isEco ? 64 : 128} environmentIntensity={0.38}>
+      <Environment frames={1} resolution={isEco ? 64 : 128} environmentIntensity={0.38}>
         <Lightformer color="#7dd3fc" intensity={1.35} position={[0, 14, 10]} scale={[22, 10, 1]} />
         <Lightformer color="#c084fc" intensity={0.95} position={[-8, 12, -2]} scale={[16, 16, 1]} rotation={[Math.PI / 2, 0, 0]} />
         <Lightformer color="#f472b6" intensity={0.75} position={[8, 10, 8]} scale={[14, 8, 1]} />
@@ -80,24 +84,27 @@ export function Experience({ isEco = false }: { isEco?: boolean }) {
         <Lightformer color={ice.warmHearth} intensity={0.4} position={[6, 4, -10]} scale={[8, 6, 1]} />
       </Environment>
 
-      <PolarOcean />
-      <ShorelineFjord />
-      <GroundMesh />
-      <GlacierMountain />
-      <AuroraAtmosphere />
-      {!isEco && <Snowfall />}
-      <ArcticDressing />
+      <group ref={structuresRef} name="world-structures">
+        <PolarOcean />
+        <ShorelineFjord />
+        <GroundMesh />
+        <GlacierMountain />
+        <AuroraAtmosphere />
+        {!isEco && <Snowfall />}
+        <ArcticDressing />
 
-      <HotSpringCamp />
-      <IglooVillage />
-      <AuroraObservatory />
-      <GlacierGallery />
-      <AlpineChalet />
-      <StoneCircle />
-      <PolarRadioOutpost />
-      <LagoonSlalom />
-      <LandmarkBeacons />
-      <AuroraCrystals />
+        <HotSpringCamp />
+        <IglooVillage />
+        <AuroraObservatory />
+        <GlacierGallery />
+        <AlpineChalet />
+        <StoneCircle />
+        <PolarRadioOutpost />
+        <LagoonSlalom />
+        <LandmarkBeacons />
+        <AuroraCrystals />
+        <StructuresSentinel onMounted={handleStructuresMounted} />
+      </group>
       <WalkTargetRing />
 
       <PenguinCharacter />
@@ -107,7 +114,12 @@ export function Experience({ isEco = false }: { isEco?: boolean }) {
       <CameraRig />
       <PolarAudioRig fogRef={fogRef} />
       <ProximityManager stops={proximityStops} getPosition={() => penguinState.position} />
-      <ReadySignal />
+      <ReadySignal
+        structuresRef={structuresRef}
+        structuresMounted={structuresMounted}
+        minMeshes={28}
+        sceneVersion={isEco}
+      />
     </>
   )
 }

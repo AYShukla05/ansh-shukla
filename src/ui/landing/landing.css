@@ -31,6 +31,7 @@
 
   width: 100%;
   min-height: 100%;
+  overflow-x: clip;
   font-family: var(--landing-font-body);
 
   /* Without this, .liquid-chrome-bg's negative z-index is meaningless:
@@ -60,23 +61,12 @@
 }
 
 .hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  display: inline-block;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: #34f5c5;
   margin: 0 0 14px;
-}
-
-.hero-eyebrow-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #34f5c5;
-  box-shadow: 0 0 10px rgba(52, 245, 197, 0.85);
-  flex: none;
 }
 
 .hero-heading {
@@ -104,30 +94,34 @@
 .hero-stats {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   justify-content: flex-start;
-  gap: 10px;
+  gap: 10px 18px;
   margin: 0 0 28px;
 }
 
 .hero-stat {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--landing-glass-bg);
-  border: 1px solid var(--landing-border-soft);
-  backdrop-filter: blur(8px);
+  gap: 7px;
+  padding: 2px 18px 2px 0;
+  border-right: 1px solid var(--landing-border-soft);
+}
+
+.hero-stat:last-child {
+  padding-right: 0;
+  border-right: 0;
 }
 
 .hero-stat-value {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--landing-fg);
 }
 
 .hero-stat-label {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--landing-fg-muted);
 }
 
@@ -197,6 +191,7 @@
 @media (max-width: 900px) {
   .hero-bento {
     grid-template-columns: 1fr;
+    padding: 24px 54px 16px 18px;
   }
   .orbit-anchor {
     justify-self: center;
@@ -418,6 +413,12 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
   pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.orbit-node.is-pending .orbit-node-planet,
+.orbit-node.is-pending .orbit-node-label {
+  opacity: 0.55;
 }
 
 /* Real-planet-inspired surfaces instead of a flat solid fill. Mottled =
@@ -566,7 +567,7 @@
    orbit rather than an unrelated widget. */
 .comet-trail {
   position: fixed;
-  right: calc(env(safe-area-inset-right, 0px) + 14px);
+  right: calc(env(safe-area-inset-right, 0px) + 4px);
   top: 50%;
   transform: translateY(-50%);
   height: min(56vh, 420px);
@@ -650,25 +651,38 @@
   transform: scale(1.35);
 }
 
+.comet-trail-stop.is-pending .orbit-node-planet {
+  opacity: 0.52;
+}
+
 .comet-trail-stop-label {
   position: absolute;
-  right: calc(100% + 10px);
+  right: calc(100% + 6px);
   top: 50%;
   transform: translateY(-50%);
   font-size: 11px;
   font-weight: 700;
   color: var(--landing-fg);
   white-space: nowrap;
-  background: rgba(6, 9, 17, 0.75);
+  background: rgba(6, 9, 17, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: 6px;
   opacity: 0;
   transition: opacity 0.2s ease;
   pointer-events: none;
 }
 
-.comet-trail-stop-active .comet-trail-stop-label {
+.comet-trail-stop.is-label-visible .comet-trail-stop-label,
+.comet-trail-stop:focus-visible .comet-trail-stop-label,
+.comet-trail-stop:active .comet-trail-stop-label {
   opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .comet-trail-stop:hover .comet-trail-stop-label {
+    opacity: 1;
+  }
 }
 
 @media (min-width: 901px) {
@@ -728,6 +742,39 @@
   flex-direction: column;
   height: 100%;
   box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+}
+
+.landing-page #project .project-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #12182b, #080b14 80%);
+  border-bottom: 1px solid var(--landing-border-soft);
+  flex: none;
+}
+
+.landing-page #project .project-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-page #project .project-entry:hover .project-media img {
+    transform: scale(1.03);
+  }
+}
+
+.landing-page #project .project-entry-body {
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
 }
 
 .landing-page #project .project-entry .link-row {
@@ -736,6 +783,50 @@
   flex-direction: row;
   flex-wrap: wrap;
   gap: 10px 18px;
+}
+
+@media (min-width: 981px) {
+  .landing-page #project .project-entry:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .landing-page #project .project-entry:last-child:nth-child(odd) .project-media {
+    aspect-ratio: auto;
+    min-height: 280px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 0;
+    box-sizing: border-box;
+    background:
+      radial-gradient(circle at 26% 50%, rgba(160, 95, 145, 0.08), transparent 50%),
+      radial-gradient(circle at 74% 50%, rgba(36, 155, 148, 0.08), transparent 50%),
+      linear-gradient(90deg, #0b0a16 0%, #080a13 50%, #041015 100%);
+    border-bottom: 0;
+    border-right: 1px solid var(--landing-border-soft);
+  }
+
+  .landing-page #project .project-entry:last-child:nth-child(odd) .project-media img {
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
+    mask-image:
+      linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%),
+      linear-gradient(to right, transparent 0%, black 3%, black 97%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .landing-page #project .project-entry:last-child:nth-child(odd):hover .project-media img {
+      transform: scale(1.02);
+    }
+  }
 }
 
 .landing-page #experience .timeline {
@@ -779,12 +870,13 @@
 }
 
 @media (max-width: 900px) {
-  /* Matches OrbitMap's own DOCK_BREAKPOINT — below it the widget never
-     docks (it stays inline in the hero row), so the right-side reserve
-     above is no longer needed and would just waste space here. */
+  /* Below COMPACT_LAYOUT_BREAKPOINT OrbitMap is replaced by CometTrail along
+     the right edge, so reserve a narrow gutter for the 44px rail instead of
+     the desktop docked-orbit column. */
   .resume-bento,
   .landing-footer {
-    padding-right: 24px;
+    padding-right: 54px;
+    padding-left: 18px;
   }
 }
 
@@ -805,6 +897,13 @@
 }
 
 @media (max-width: 640px) {
+  .hero-stats {
+    gap: 8px 18px;
+  }
+  .hero-stat {
+    border-right: 0;
+    padding-right: 0;
+  }
   .resume-bento .landing-card {
     padding: 22px 18px;
   }
@@ -944,7 +1043,17 @@
 }
 
 .landing-card-about p {
-  font-size: 17px;
+  font-size: 16.5px;
+  max-width: 72ch;
+}
+
+.about-highlights {
+  margin: 16px 0 0;
+  display: grid;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--landing-fg-soft);
 }
 
 /* Overrides for the classes SectionBody renders (shared with the in-world
@@ -1151,6 +1260,25 @@
   color: #e6fff8;
 }
 
+.contact-note {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--landing-fg-muted);
+}
+
+.contact-note a {
+  color: var(--landing-fg-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contact-note a:hover {
+    color: var(--landing-fg);
+  }
+}
+
 .sr-only-live {
   position: absolute;
   width: 1px;
@@ -1218,19 +1346,50 @@
   margin-bottom: 0;
 }
 
+.worlds-flow-shell {
+  min-width: 0;
+}
+
+.worlds-flow-shell.is-staging {
+  position: fixed;
+  top: 0;
+  left: -200vw;
+  width: 920px;
+  max-width: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -10;
+}
+
+.worlds-flow-shell.is-ready {
+  position: relative;
+  animation: worlds-fade-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes worlds-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .world-reel-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   color: var(--landing-fg-soft);
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--landing-border-soft);
-  border-radius: 999px;
-  padding: 6px 14px;
+  border-radius: 8px;
+  padding: 6px 12px;
   min-height: 36px;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
@@ -1238,15 +1397,15 @@
 
 .world-reel-toggle.is-live {
   color: var(--landing-fg);
-  border-color: rgba(52, 245, 197, 0.4);
-  background: rgba(52, 245, 197, 0.08);
+  border-color: var(--landing-border);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .world-reel-toggle:hover {
     color: var(--landing-fg);
-    border-color: rgba(255, 255, 255, 0.3);
-    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.32);
+    background: rgba(255, 255, 255, 0.1);
   }
 }
 
@@ -1255,48 +1414,17 @@
   outline-offset: 2px;
 }
 
-.world-card-reel-cue {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--world-accent) 12%, rgba(255, 255, 255, 0.03));
-  border: 1px solid color-mix(in srgb, var(--world-accent) 34%, transparent);
-  color: var(--landing-fg);
-  font-size: 11.5px;
-  font-weight: 600;
+.world-card-meta {
+  font-size: 12px;
+  font-weight: 500;
   letter-spacing: 0.015em;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--world-accent) 72%, var(--landing-fg-soft));
   max-width: 100%;
 }
 
-.world-card-reel-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--landing-fg-muted);
-}
-
-.world-card-reel-dot.is-live {
-  background: var(--world-accent, #34f5c5);
-  box-shadow: 0 0 8px var(--world-accent, #34f5c5);
-  animation: world-reel-pulse 2s ease-in-out infinite;
-}
-
-@keyframes world-reel-pulse {
-  0%, 100% {
-    opacity: 0.65;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.18);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .world-card-reel-dot.is-live {
+  .worlds-flow-shell.is-ready {
     animation: none;
   }
 }
@@ -1309,12 +1437,16 @@
   max-width: 1120px;
 }
 
+.resume-bento .worlds-flow-shell .landing-section {
+  max-width: none;
+}
+
 .world-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 320px));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 390px));
   justify-content: center;
-  gap: 20px;
-  margin-top: 24px;
+  gap: 22px;
+  margin-top: 22px;
 }
 
 .garage-portal .world-grid {
@@ -1391,6 +1523,11 @@
   object-fit: cover;
   display: block;
   pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.world-card-preview-poster.is-hidden {
+  opacity: 0;
 }
 
 .world-card-preview-fallback {
@@ -1503,6 +1640,65 @@
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.38), transparent 75%);
   filter: blur(2px);
   pointer-events: none;
+}
+
+/* Collector snow-globe stage: unclipped transparent studio canvas so the full
+   blown-glass dome (with 3D GLSL skylight reflections) and turned brass plinth
+   silhouette stand freely with a grounded contact shadow underneath. */
+.world-card[data-world] .world-card-preview--collector {
+  width: min(312px, 100%);
+  border-radius: 0;
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--world-accent) 16%, transparent),
+    transparent 64%
+  );
+  box-shadow: none;
+}
+
+.world-card--collector {
+  padding: 20px 20px 22px;
+  background:
+    radial-gradient(
+      ellipse at 50% 24%,
+      color-mix(in srgb, var(--world-accent) 8%, transparent),
+      transparent 62%
+    ),
+    rgba(255, 255, 255, 0.028);
+}
+
+.world-card-preview--collector .world-card-preview-clip {
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  z-index: 1;
+}
+
+.world-card-preview--collector .world-card-preview-poster {
+  object-fit: contain;
+}
+
+.world-card-preview--collector .world-card-preview-frame,
+.world-card-preview--collector::before {
+  display: none;
+}
+
+.world-card-preview--collector::after {
+  bottom: 18px;
+  width: 66%;
+  height: 20px;
+  background: radial-gradient(
+    closest-side,
+    rgba(0, 0, 0, 0.68),
+    rgba(0, 0, 0, 0.24) 48%,
+    transparent 78%
+  );
+  filter: blur(4px);
+  z-index: 0;
+}
+
+.garage-portal .world-card[data-world] .world-card-preview--collector {
+  width: min(220px, 100%);
 }
 
 .world-card-name {

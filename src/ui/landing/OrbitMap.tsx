@@ -44,26 +44,26 @@ const STOPS = [
     moon: false,
   },
   {
-    id: 'skills',
-    label: 'Skills',
-    color: '#3f9fae',
-    radius: 26,
-    size: 12,
-    duration: 120,
-    texture: 'mottled',
-    ringed: false,
-    moon: true,
-  },
-  {
     id: 'project',
     label: 'Projects',
     color: '#d9b970',
-    radius: 31.5,
+    radius: 26,
     size: 13.5,
-    duration: 145,
+    duration: 120,
     texture: 'banded',
     ringed: true,
     moon: false,
+  },
+  {
+    id: 'skills',
+    label: 'Skills',
+    color: '#3f9fae',
+    radius: 31.5,
+    size: 12,
+    duration: 145,
+    texture: 'mottled',
+    ringed: false,
+    moon: true,
   },
   {
     id: 'experience',
@@ -163,7 +163,13 @@ function positionAt(angle: number, radiusPercent: number) {
 // "Visited" tracking mirrors the "X/5 visited" HUD already inside Night
 // Island, so the landing page and the world it leads to finally share one
 // system instead of two unrelated designs.
-export function OrbitMap() {
+export function OrbitMap({
+  worldsReady = true,
+  onJumpToWorlds,
+}: {
+  worldsReady?: boolean
+  onJumpToWorlds?: () => void
+}) {
   const anchorRef = useRef<HTMLDivElement>(null)
   const widgetRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -179,6 +185,7 @@ export function OrbitMap() {
           let changed = false
           const next = new Set(prev)
           for (const entry of entries) {
+            if (entry.target.id === 'worlds' && !worldsReady) continue
             if (entry.isIntersecting && !next.has(entry.target.id)) {
               next.add(entry.target.id)
               changed = true
@@ -190,11 +197,12 @@ export function OrbitMap() {
       { threshold: 0.4 },
     )
     STOPS.forEach((stop) => {
+      if (stop.id === 'worlds' && !worldsReady) return
       const el = document.getElementById(stop.id)
       if (el) observer.observe(el)
     })
     return () => observer.disconnect()
-  }, [])
+  }, [worldsReady])
 
   // Docked/compact state — driven by the anchor tile's own visibility, not
   // a scroll-position calculation, so it's correct regardless of what
@@ -244,12 +252,16 @@ export function OrbitMap() {
 
     if (compact) {
       const start = widget.getBoundingClientRect()
-      widget.style.position = 'fixed'
-      widget.style.top = `${start.top}px`
-      widget.style.left = `${start.left}px`
-      widget.style.transform = 'scale(1)'
-      void widget.offsetWidth
       const dockedSize = getDockedSize()
+      const startScale = start.width > 0 ? start.width / EXPANDED_SIZE : 1
+      const startTop = Math.max(-EXPANDED_SIZE * 0.25, Math.min(window.innerHeight, start.top))
+      widget.style.transition = 'none'
+      widget.style.position = 'fixed'
+      widget.style.top = `${startTop}px`
+      widget.style.left = `${start.left}px`
+      widget.style.transform = `scale(${startScale})`
+      void widget.offsetWidth
+      widget.style.transition = ''
       widget.style.top = `${DOCK_MARGIN}px`
       widget.style.left = `${window.innerWidth - dockedSize - DOCK_MARGIN}px`
       widget.style.transform = `scale(${dockedSize / EXPANDED_SIZE})`
@@ -257,17 +269,29 @@ export function OrbitMap() {
       return
     }
 
-    const rect = anchor.getBoundingClientRect()
-    widget.style.top = `${rect.top}px`
-    widget.style.left = `${rect.left}px`
-    widget.classList.remove('orbit-docked')
-    applyInlineScale()
-    const timeout = setTimeout(() => {
-      widget.style.position = ''
+    if (widget.style.position !== 'fixed') {
+      widget.classList.remove('orbit-docked')
       widget.style.top = ''
       widget.style.left = ''
-    }, 500)
-    return () => clearTimeout(timeout)
+      applyInlineScale()
+      return
+    }
+
+    const from = widget.getBoundingClientRect()
+    const fromScale = from.width > 0 ? from.width / EXPANDED_SIZE : 1
+    const targetScale = getInlineScale()
+    widget.style.transition = 'none'
+    widget.style.position = ''
+    widget.style.top = ''
+    widget.style.left = ''
+    widget.classList.remove('orbit-docked')
+    anchor.style.width = `${EXPANDED_SIZE * targetScale}px`
+    anchor.style.height = `${EXPANDED_SIZE * targetScale}px`
+    const to = anchor.getBoundingClientRect()
+    widget.style.transform = `translate3d(${from.left - to.left}px, ${from.top - to.top}px, 0) scale(${fromScale})`
+    void widget.offsetWidth
+    widget.style.transition = ''
+    widget.style.transform = `scale(${targetScale})`
   }, [compact])
 
   useEffect(() => {
@@ -337,20 +361,27 @@ export function OrbitMap() {
     const nodes = stage?.querySelectorAll('.orbit-node')
     if (!stage || !rings || !hub || !nodes) return
 
-    const circles = rings.querySelectorAll('circle')
-    circles.forEach((circle) => {
-      const length = circle.getTotalLength()
-      gsap.set(circle, { strokeDasharray: length, strokeDashoffset: length })
-    })
-    gsap.set([hub, ...nodes], { autoAlpha: 0, scale: 0.7 })
+    const ctx = gsap.context(() => {
+      const circles = rings.querySelectorAll('circle')
+      circles.forEach((circle) => {
+        const length = circle.getTotalLength()
+        gsap.set(circle, { strokeDasharray: length, strokeDashoffset: length })
+      })
+      gsap.set([hub, ...nodes], { autoAlpha: 0, scale: 0.7 })
 
-    const tl = gsap.timeline({ delay: 0.15 })
-    tl.to(circles, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', stagger: 0.1 })
-      .to(hub, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(1.6)' }, '-=0.6')
-      .to(nodes, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(1.8)', stagger: 0.08 }, '-=0.3')
+      const tl = gsap.timeline({ delay: 0.15 })
+      tl.to(circles, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', stagger: 0.1 })
+        .to(hub, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(1.6)' }, '-=0.6')
+        .to(nodes, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(1.8)', stagger: 0.08 }, '-=0.3')
+    }, stage)
+    return () => ctx.revert()
   }, [reducedMotion])
 
   function handleJump(id: string) {
+    if (id === 'worlds' && !worldsReady && onJumpToWorlds) {
+      onJumpToWorlds()
+      return
+    }
     document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })
   }
 
@@ -387,13 +418,15 @@ export function OrbitMap() {
               height: `${planetPx}px`,
               '--planet-color': stop.color,
             } as CSSProperties
+            const isPending = stop.id === 'worlds' && !worldsReady
             return (
               <button
                 key={stop.id}
                 type="button"
-                className="orbit-node"
+                className={`orbit-node${isPending ? ' is-pending' : ''}`}
                 style={style}
                 onClick={() => handleJump(stop.id)}
+                title={isPending ? 'Preparing 3D worlds…' : undefined}
               >
                 <span
                   className={`orbit-node-planet orbit-node-${stop.texture}${stop.ringed ? ' orbit-node-ringed' : ''}${isVisited ? ' orbit-node-visited' : ''}`}

@@ -8,6 +8,7 @@ import { controlsMap } from '../../input/controls'
 import { candy } from './materials/candyPalette'
 import { useChocoStore } from './chocoStore'
 import { useGraphicsStore } from '../../store/useGraphicsStore'
+import { detectSoftwareWebGL, isSoftwareWebGLContext } from '../../scene/webglUtils'
 
 function isPhoneViewport(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
@@ -15,33 +16,14 @@ function isPhoneViewport(): boolean {
 }
 
 const isMobile = isPhoneViewport()
-const SOFTWARE_GPU_RE =
-  /swiftshader|llvmpipe|softpipe|software|microsoft basic render|mesa offscreen|angle.*warp/i
-
-function detectLowPerf(gl: WebGLRenderer): boolean {
-  try {
-    const ctx = gl.getContext()
-    const dbg = ctx.getExtension('WEBGL_debug_renderer_info')
-    if (dbg) {
-      const renderer = String(ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) ?? '')
-      if (SOFTWARE_GPU_RE.test(renderer)) return true
-    }
-  } catch {
-    // Ignore restricted debug-info reads
-  }
-  if (typeof navigator !== 'undefined' && navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2) {
-    return true
-  }
-  return false
-}
 
 export function Scene() {
-  const [hwLowPerf, setHwLowPerf] = useState(false)
+  const [hwLowPerf, setHwLowPerf] = useState(() => detectSoftwareWebGL())
   const quality = useGraphicsStore((s) => s.quality)
   const lowPerf = quality === 'eco' || hwLowPerf
 
   const handleCreated = useCallback(({ gl }: { gl: WebGLRenderer }) => {
-    if (detectLowPerf(gl)) {
+    if (isSoftwareWebGLContext(gl.getContext())) {
       gl.shadowMap.enabled = false
       gl.shadowMap.autoUpdate = false
       gl.setPixelRatio(1)

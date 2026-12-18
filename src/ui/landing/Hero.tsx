@@ -6,7 +6,19 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 
 // Resume header, not a game splash screen: role/availability eyebrow, name,
 // pitch, quick-scan credibility strip, and primary actions (worlds + resume PDF).
-export function Hero() {
+interface HeroProps {
+  worldsReady?: boolean
+  pendingWorldsScroll?: boolean
+  onPriorityPreload?: () => void
+  onExploreWorlds?: () => void
+}
+
+export function Hero({
+  worldsReady = true,
+  pendingWorldsScroll = false,
+  onPriorityPreload,
+  onExploreWorlds,
+}: HeroProps) {
   const stats = (getSection('about')?.stats ?? []).filter((stat) => stat.heroVisible)
   const words = siteMeta.name.split(' ')
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -28,10 +40,7 @@ export function Hero() {
   return (
     <section className="hero" aria-label="Introduction">
       <div className="hero-content">
-        <p className="hero-eyebrow">
-          <span className="hero-eyebrow-dot" aria-hidden="true" />
-          {siteMeta.roleEyebrow}
-        </p>
+        <p className="hero-eyebrow">{siteMeta.roleEyebrow}</p>
 
         <h1 className="hero-heading" ref={headingRef} aria-label={siteMeta.name}>
           {words.map((word, i) => (
@@ -55,8 +64,23 @@ export function Hero() {
         )}
 
         <div className="hero-cta-row">
-          <a className="hero-cta" href="#worlds" ref={ctaRef}>
-            Explore my interactive worlds ↓
+          <a
+            className="hero-cta"
+            href="#worlds"
+            ref={ctaRef}
+            aria-busy={!worldsReady && pendingWorldsScroll ? 'true' : undefined}
+            onPointerEnter={onPriorityPreload}
+            onFocus={onPriorityPreload}
+            onClick={(e) => {
+              if (!worldsReady && onExploreWorlds) {
+                e.preventDefault()
+                onExploreWorlds()
+              }
+            }}
+          >
+            {!worldsReady && pendingWorldsScroll
+              ? 'Preparing 3D worlds…'
+              : 'Explore my interactive worlds ↓'}
           </a>
           <a
             className="hero-cta hero-cta-secondary"

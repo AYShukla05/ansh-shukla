@@ -83,19 +83,14 @@ function CollectorOceanAndIcebergs() {
 
   return (
     <group>
-      {/* Heavy beveled obsidian-basalt snow-globe pedestal base */}
-      <mesh position={[0, -0.072, 0]}>
-        <cylinderGeometry args={[BASE_RADIUS * 0.99, BASE_RADIUS * 1.03, 0.13, 72]} />
-        <meshStandardMaterial color="#111827" roughness={0.58} metalness={0.28} />
+      {/* Flush inner snow-dusted collar rim nesting cleanly atop the shared CollectorPlinth */}
+      <mesh position={[0, -0.008, 0]}>
+        <cylinderGeometry args={[BASE_RADIUS * 0.99, BASE_RADIUS * 0.99, 0.02, 72]} />
+        <meshStandardMaterial color={ice.basaltMid} roughness={0.62} metalness={0.2} />
       </mesh>
-      {/* Brushed-brass collector trim ring at the rim */}
-      <mesh position={[0, -0.008, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[BASE_RADIUS * 0.985, 0.02, 12, 72]} />
-        <meshStandardMaterial color={ice.brass} metalness={0.85} roughness={0.24} />
-      </mesh>
-      <mesh position={[0, -0.112, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[BASE_RADIUS * 1.015, 0.009, 10, 72]} />
-        <meshStandardMaterial color="#9a7230" metalness={0.8} roughness={0.32} />
+      <mesh position={[0, 0.006, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[OCEAN_RADIUS + 0.006, 0.014, 10, 72]} />
+        <meshStandardMaterial color={ice.snowShadow} roughness={0.58} metalness={0.08} />
       </mesh>
 
       {/* Rich polar cobalt ocean surface (high roughness prevents studio glare blobs) */}
@@ -211,7 +206,7 @@ function SculptedTerrainMesh() {
   useEffect(() => () => geometry.dispose(), [geometry])
 
   return (
-    <mesh geometry={geometry}>
+    <mesh geometry={geometry} receiveShadow castShadow>
       <meshStandardMaterial vertexColors roughness={0.72} metalness={0.04} />
     </mesh>
   )
@@ -373,8 +368,8 @@ function MiniArcticFoliage() {
           s: 0.9 + hash(i * 11 + 5) * 0.65,
           tint: i % 3 === 0 ? ice.tussockOlive : ice.tussockGold,
         })
-      } else if (boulderPts.length < 24) {
-        boulderPts.push({ x: px, y: py, z: pz, s: 0.8 + hash(i * 13 + 7) * 0.8, rot: hash(i * 13 + 9) * Math.PI })
+      } else if (h <= 22 && boulderPts.length < 22) {
+        boulderPts.push({ x: px, y: py, z: pz, s: 0.78 + hash(i * 13 + 7) * 0.7, rot: hash(i * 13 + 9) * Math.PI })
       }
     }
 
@@ -459,7 +454,7 @@ function MiniArcticFoliage() {
 
     if (boulderRef.current) {
       boulders.forEach((b, idx) => {
-        _dummy.position.set(b.x, b.y + 0.009 * b.s, b.z)
+        _dummy.position.set(b.x, b.y + 0.002 * b.s, b.z)
         _dummy.rotation.set(0.2, b.rot, 0.15)
         _dummy.scale.set(1.2 * b.s, 0.8 * b.s, 1.0 * b.s)
         _dummy.updateMatrix()
@@ -503,7 +498,7 @@ function MiniArcticFoliage() {
       )}
       {boulders.length > 0 && (
         <instancedMesh ref={boulderRef} args={[boulderGeo, undefined, boulders.length]}>
-          <meshStandardMaterial color={ice.basaltMid} roughness={0.9} />
+          <meshStandardMaterial color={ice.graniteFrost} roughness={0.82} />
         </instancedMesh>
       )}
     </group>

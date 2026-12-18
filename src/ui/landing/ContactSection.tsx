@@ -13,7 +13,7 @@ function ContactLinkButton({ label, href }: { label: string; href: string }) {
       target={isMailOrTel ? undefined : '_blank'}
       rel={isMailOrTel ? undefined : 'noreferrer'}
     >
-      {label}
+      {isMailOrTel ? label : `${label} ↗`}
     </a>
   )
 }
@@ -75,10 +75,16 @@ export function ContactSection() {
           >
             Resume (PDF) ↗
           </a>
-          {section.links.map((link) => (
-            <ContactLinkButton key={link.label} label={link.label} href={link.href} />
-          ))}
+          {section.links
+            .filter((link) => !link.href.startsWith('mailto:') && !link.href.startsWith('tel:'))
+            .map((link) => (
+              <ContactLinkButton key={link.label} label={link.label} href={link.href} />
+            ))}
         </div>
+        <p className="contact-note">
+          Prefer your mail app? <a href={`mailto:${siteMeta.email}`}>Send an email</a> · Phone number
+          is included in the resume.
+        </p>
         <span className="sr-only-live" aria-live="polite">
           {copiedEmail ? `Copied ${siteMeta.email} to clipboard` : ''}
         </span>

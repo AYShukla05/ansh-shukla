@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from 'react'
 import { Hero } from './Hero'
 import { OrbitMap } from './OrbitMap'
 import { CometTrail } from './CometTrail'
@@ -14,6 +15,7 @@ import { CustomCursor } from './CustomCursor'
 import { SpaceBackground } from './SpaceBackground'
 import { GrainOverlay } from './GrainOverlay'
 import { COMPACT_LAYOUT_BREAKPOINT, useIsViewportBelow } from '../../hooks/useViewportBreakpoint'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 import './landing.css'
 
 interface LandingPageProps {
@@ -21,44 +23,92 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ onEnterWorld }: LandingPageProps) {
-  // Below the breakpoint, OrbitMap is swapped out for CometTrail entirely —
-  // a real conditional mount, not a CSS display:none, so OrbitMap's rAF
-  // orbital-motion loop and its two IntersectionObservers actually tear
-  // down instead of running hidden. See CometTrail.tsx for why mobile gets
-  // its own nav rather than a shrunk copy of the circular widget.
   const isCompact = useIsViewportBelow(COMPACT_LAYOUT_BREAKPOINT)
+  const reducedMotion = usePrefersReducedMotion()
+  const initialWantsWorlds = typeof window !== 'undefined' && window.location.hash === '#worlds'
+  const [worldsReady, setWorldsReady] = useState(false)
+  const [priorityPreload, setPriorityPreload] = useState(initialWantsWorlds)
+  const [pendingWorldsScroll, setPendingWorldsScroll] = useState(initialWantsWorlds)
+
+  const handleWorldsReady = useCallback(() => {
+    setWorldsReady(true)
+  }, [])
+
+  const handlePriorityPreload = useCallback(() => {
+    setPriorityPreload(true)
+  }, [])
+
+  const handleJumpToWorlds = useCallback(() => {
+    setPriorityPreload(true)
+    if (worldsReady) {
+      document.getElementById('worlds')?.scrollIntoView({
+        behavior: reducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      })
+    } else {
+      setPendingWorldsScroll(true)
+    }
+  }, [worldsReady, reducedMotion])
+
+  useEffect(() => {
+    if (!worldsReady || !pendingWorldsScroll) return
+    setPendingWorldsScroll(false)
+    let raf2 = 0
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        document.getElementById('worlds')?.scrollIntoView({
+          behavior: reducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        })
+      })
+    })
+    return () => {
+      window.cancelAnimationFrame(raf1)
+      if (raf2) window.cancelAnimationFrame(raf2)
+    }
+  }, [worldsReady, pendingWorldsScroll, reducedMotion])
 
   return (
     <div className="landing-page">
       <SpaceBackground />
       <GrainOverlay />
       <CustomCursor />
-      {/* Hero + OrbitMap share one bento row at the top — Orbit is its own
-          tile (top-right), not a column that reserves space down the whole
-          page; it docks itself as a small fixed widget once scrolled past
-          (see landing.css / OrbitMap.tsx). Below COMPACT_LAYOUT_BREAKPOINT,
-          OrbitMap is replaced by CometTrail, a fixed overlay rendered
-          outside this row entirely (see below). */}
       <div className="hero-bento">
-        <Hero />
-        {!isCompact && <OrbitMap />}
+        <Hero
+          worldsReady={worldsReady}
+          pendingWorldsScroll={pendingWorldsScroll}
+          onPriorityPreload={handlePriorityPreload}
+          onExploreWorlds={handleJumpToWorlds}
+        />
+        {!isCompact && (
+          <OrbitMap worldsReady={worldsReady} onJumpToWorlds={handleJumpToWorlds} />
+        )}
       </div>
-      {isCompact && <CometTrail />}
-      {/* Every landing section shares the same bento container so left edges,
-          card widths, and the right-hand OrbitMap gutter align cleanly from
-          About through Contact. */}
+      {isCompact && (
+        <CometTrail worldsReady={worldsReady} onJumpToWorlds={handleJumpToWorlds} />
+      )}
       <div className="resume-bento">
         <Reveal>
           <AboutSection />
         </Reveal>
+        {/* Staged off-screen at real layout dimensions (not display:none, and outside
+            Reveal so GSAP never fights staging) until both live snow-globe dioramas
+            commit their first painted WebGL frames. */}
+        <div
+          className={`worlds-flow-shell ${worldsReady ? 'is-ready' : 'is-staging'}`}
+          aria-hidden={!worldsReady}
+        >
+          <WorldHub
+            onEnterWorld={onEnterWorld}
+            priorityPreload={priorityPreload}
+            onAllReady={handleWorldsReady}
+          />
+        </div>
         <Reveal>
-          <WorldHub onEnterWorld={onEnterWorld} />
+          <ProjectSection />
         </Reveal>
         <Reveal>
           <SkillsSection />
-        </Reveal>
-        <Reveal>
-          <ProjectSection />
         </Reveal>
         <Reveal>
           <ExperienceSection />
@@ -71,7 +121,7 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
         </Reveal>
       </div>
       <Reveal>
-        <Footer />
+        <Footer worldsReady={worldsReady} onJumpToWorlds={handleJumpToWorlds} />
       </Reveal>
     </div>
   )

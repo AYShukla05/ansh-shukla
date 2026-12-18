@@ -25,7 +25,7 @@ export function useScrollReveal<T extends Element>(options?: IntersectionObserve
           observer.disconnect()
         }
       },
-      { threshold: 0.15, rootMargin: '0px 0px -10% 0px', ...options },
+      { threshold: 0.04, rootMargin: '0px 0px -24px 0px', ...options },
     )
 
     observer.observe(node)

@@ -6,6 +6,10 @@ export function AboutSection() {
   const section = getSection('about')
   if (!section) return null
 
+  const highlights = (section.highlights ?? []).filter(
+    (point) => point.trim().toLowerCase() !== 'open to relocation',
+  )
+
   return (
     <section id="about" className="landing-section" aria-labelledby="about-heading">
       <div className="landing-card landing-card-about">
@@ -22,6 +26,13 @@ export function AboutSection() {
           )}
         </div>
         <p>{section.description}</p>
+        {highlights.length > 0 && (
+          <ul className="highlight-list about-highlights">
+            {highlights.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   )

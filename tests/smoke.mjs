@@ -50,6 +50,19 @@ async function run() {
     throw new Error('dist/ directory missing. Run "npm run build" before "npm run test:smoke".')
   }
 
+  // Verify Three.js stays out of the initial landing entry chunk.
+  const assetsDir = path.join(distDir, 'assets')
+  const indexChunks = fs.readdirSync(assetsDir).filter((f) => /^index-.*\.js$/.test(f))
+  assert.ok(indexChunks.length > 0, 'Expected a built index-*.js entry chunk in dist/assets')
+  for (const chunk of indexChunks) {
+    const code = fs.readFileSync(path.join(assetsDir, chunk), 'utf8')
+    assert.equal(
+      code.includes('WebGLRenderer'),
+      false,
+      `Initial entry chunk ${chunk} should not bundle Three.js WebGLRenderer`,
+    )
+  }
+
   const executablePath = resolveChromiumExecutable()
 
   const server = spawn(
@@ -85,13 +98,14 @@ async function run() {
       consoleErrors.push(text)
     })
 
-    // 1. Landing page layout & content checks
+    // 1. Landing page layout & content checks (content visible immediately; #worlds enters flow once dioramas finish rendering)
     await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' })
     await page.locator('#about').waitFor({ state: 'visible', timeout: 10000 })
+    await page.locator('.worlds-flow-shell.is-ready #worlds').waitFor({ state: 'visible', timeout: 120000 })
 
     const layoutCheck = await page.evaluate(() => {
       const trio = document.querySelector('.resume-bento-trio')
-      const ids = ['about', 'worlds', 'skills', 'project', 'experience', 'education', 'contact']
+      const ids = ['about', 'worlds', 'project', 'skills', 'experience', 'education', 'contact']
       const boxes = Object.fromEntries(
         ids.map((id) => {
           const el = document.getElementById(id)
@@ -105,14 +119,20 @@ async function run() {
       const worldCards = Array.from(document.querySelectorAll('button[data-world]')).map((el) => ({
         id: el.getAttribute('data-world'),
         mode: el.getAttribute('data-webgl-mode'),
+        ready: el.getAttribute('data-diorama-ready'),
       }))
       const resumeLinks = Array.from(
-        document.querySelectorAll('a[href="/assets/aistudio/Ansh_Shukla_Resume_1997c938.pdf"]'),
+        document.querySelectorAll('a[href="/Ansh-Shukla-Resume.pdf"]'),
       ).length
       const coreChips = document.querySelectorAll('#skills .tag-chip--core').length
+      const skillsText = document.getElementById('skills')?.textContent ?? ''
+      const aboutHighlights = document.querySelectorAll('#about .about-highlights li').length
       const projectToggles = document.querySelectorAll('#project .project-highlights-toggle').length
+      const projectEntries = document.querySelectorAll('#project .project-entry').length
+      const contactTelLinks = document.querySelectorAll('#contact a[href^="tel:"]').length
+      const contactRowMailto = document.querySelectorAll('#contact .contact-link-row a[href^="mailto:"]').length
       const reelToggle = document.querySelector('#worlds .world-reel-toggle')
-      const reelCues = document.querySelectorAll('#worlds .world-card-reel-cue').length
+      const worldMetaCount = document.querySelectorAll('#worlds .world-card-meta').length
       return {
         hasTrio: Boolean(trio),
         boxes,
@@ -120,32 +140,49 @@ async function run() {
         worldCards,
         resumeLinks,
         coreChips,
+        hasReactSkill: /\bReact\b/.test(skillsText),
+        aboutHighlights,
         projectToggles,
+        projectEntries,
+        contactTelLinks,
+        contactRowMailto,
         hasReelToggle: Boolean(reelToggle),
         reelToggleText: reelToggle?.textContent?.trim() ?? '',
-        reelCues,
+        worldMetaCount,
       }
     })
 
     assert.equal(layoutCheck.hasTrio, false, 'Mismatched .resume-bento-trio wrapper should be removed')
     assert.equal(layoutCheck.jumpLinks, 0, 'Project cards should not include jump-to-3D links')
-    assert.ok(layoutCheck.worldCards.some((w) => w.id === 'choco-island'), 'WorldHub should list Bonbon Isle')
-    assert.ok(layoutCheck.worldCards.some((w) => w.id === 'ice-island'), 'WorldHub should list Aurora Isle')
+    assert.ok(
+      layoutCheck.worldCards.some((w) => w.id === 'choco-island' && w.ready === 'true'),
+      'WorldHub should list Bonbon Isle with diorama ready',
+    )
+    assert.ok(
+      layoutCheck.worldCards.some((w) => w.id === 'ice-island' && w.ready === 'true'),
+      'WorldHub should list Aurora Isle with diorama ready',
+    )
     assert.ok(
       layoutCheck.worldCards.filter((w) => w.mode === 'live').length <= 3,
       'Live WebGL highlighted worlds must be capped at 3',
     )
-    assert.ok(layoutCheck.resumeLinks >= 2, 'Hero and Contact should expose Resume PDF links')
+    assert.ok(layoutCheck.resumeLinks >= 2, 'Hero and Contact should expose clean Resume PDF links')
     assert.ok(layoutCheck.coreChips > 0, 'Skills section should highlight primary daily stack')
-    assert.ok(layoutCheck.projectToggles >= 2, 'Project cards should offer expandable architectural details')
-    assert.ok(layoutCheck.hasReelToggle, 'WorldHub should expose the 3D Reel toggle')
-    assert.ok(/Live/i.test(layoutCheck.reelToggleText), '3D Reel should default to Live')
-    assert.ok(layoutCheck.reelCues >= 2, 'World cards should display signature reel highlight pills')
+    assert.ok(layoutCheck.hasReactSkill, 'Skills section should list React')
+    assert.ok(layoutCheck.aboutHighlights >= 3, 'About section should render scannable highlights')
+    assert.ok(layoutCheck.projectEntries >= 3, 'Projects section should showcase all 3 projects')
+    assert.ok(layoutCheck.projectToggles >= 3, 'All 3 project cards should offer expandable architectural details')
+    assert.equal(layoutCheck.contactTelLinks, 0, 'Contact section should not expose a raw public phone link')
+    assert.equal(layoutCheck.contactRowMailto, 0, 'Contact button row should not duplicate the Copy Email button')
+    assert.ok(layoutCheck.hasReelToggle, 'WorldHub should expose the spin toggle')
+    assert.ok(/Pause spin/i.test(layoutCheck.reelToggleText), 'Globe spin should default to Pause spin')
+    assert.ok(layoutCheck.worldMetaCount >= 2, 'World cards should display quiet inline highlight metadata')
     assert.ok(
-      layoutCheck.boxes.worlds.top < layoutCheck.boxes.skills.top,
-      'Explore Worlds should appear above Skills for immediate discovery',
+      layoutCheck.boxes.worlds.top < layoutCheck.boxes.project.top &&
+        layoutCheck.boxes.project.top < layoutCheck.boxes.skills.top,
+      'Section order should be Worlds -> Projects -> Skills',
     )
-    for (const id of ['about', 'worlds', 'skills', 'project', 'experience', 'education', 'contact']) {
+    for (const id of ['about', 'worlds', 'project', 'skills', 'experience', 'education', 'contact']) {
       assert.ok(layoutCheck.boxes[id], `Section #${id} must render`)
       assert.ok(layoutCheck.boxes[id].width > 700, `Section #${id} should use balanced full width on desktop`)
       assert.equal(
@@ -182,9 +219,9 @@ async function run() {
 
     const reelToggleBtn = page.locator('#worlds .world-reel-toggle')
     await clickAtCenter(reelToggleBtn)
-    assert.match((await reelToggleBtn.textContent()) || '', /Paused/i)
+    assert.match((await reelToggleBtn.textContent()) || '', /Resume spin/i)
     await clickAtCenter(reelToggleBtn)
-    assert.match((await reelToggleBtn.textContent()) || '', /Live/i)
+    assert.match((await reelToggleBtn.textContent()) || '', /Pause spin/i)
 
     await clickAtCenter(chocoCard)
     await page.waitForURL('**/worlds/choco-island', { waitUntil: 'commit', timeout: 60000 })

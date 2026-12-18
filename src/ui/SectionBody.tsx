@@ -123,7 +123,19 @@ export function SectionBody({
                 data-project-title={project.title}
                 className={isFocused ? 'project-entry project-entry--focused' : 'project-entry'}
               >
-                <div className="project-title-row">
+                {compactProjects && project.previewImage && (
+                  <div className="project-media">
+                    <img
+                      src={project.previewImage}
+                      alt={project.previewAlt ?? `${project.title} preview`}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
+                )}
+                <div className="project-entry-body">
+                  <div className="project-title-row">
                   <h3 className="project-title">{project.title}</h3>
                   {onCopyProjectLink && (
                     <button
@@ -201,15 +213,16 @@ export function SectionBody({
                     ))}
                   </div>
                 )}
-                {project.links.length > 0 && (
-                  <div className="link-row">
-                    {project.links.map((link) => (
-                      <a key={link.label} href={link.href} target="_blank" rel="noreferrer">
-                        {link.label}
-                      </a>
-                    ))}
-                  </div>
-                )}
+                  {project.links.length > 0 && (
+                    <div className="link-row">
+                      {project.links.map((link) => (
+                        <a key={link.label} href={link.href} target="_blank" rel="noreferrer">
+                          {link.label}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )
           })}

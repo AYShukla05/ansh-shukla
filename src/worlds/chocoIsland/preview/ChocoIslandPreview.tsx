@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber'
 import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import { projects } from '../../../content/projects'
-import { DioramaPedestal } from '../../../scene/preview/GlassSphere'
 import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion'
 import {
   HARBOUR_CENTER,
@@ -42,10 +41,13 @@ import {
 // mz = -(wz - cz) * S puts North toward the back (-Z) and East to the right
 // (+X) — matching the minimap and the viewer's intuitive mental map of the isle.
 
-const GROUND_Y = -0.58
-const OCEAN_R = 1.29
-const OCEAN_TOP_Y = 0.022
+const GROUND_Y = -0.56
+const OCEAN_R = 1.44
+const OCEAN_TOP_Y = 0.02
 const OUTLINE_SEGS = 84
+const DOME_CENTER_Y = 0.14
+const SKY_DOME_R = 1.59
+const LANDMARK_SCALE = 1.34
 
 const RAW_OUTLINE: [number, number][] = islandOutline(OUTLINE_SEGS)
 
@@ -67,8 +69,8 @@ const { CENTER_X, CENTER_Z, WORLD_SCALE } = (() => {
     const r = Math.hypot(x - cx, z - cz)
     if (r > maxR) maxR = r
   }
-  // Keep every lobed headland comfortably inside OCEAN_R with turquoise margin.
-  return { CENTER_X: cx, CENTER_Z: cz, WORLD_SCALE: 1.11 / maxR }
+  // Fill the collector globe boldly while leaving a crisp coastal ocean ring inside OCEAN_R.
+  return { CENTER_X: cx, CENTER_Z: cz, WORLD_SCALE: 1.3 / maxR }
 })()
 
 function worldToMini(wx: number, wz: number): [number, number] {
@@ -112,9 +114,9 @@ const [MINI_MX, MINI_MZ] = worldToMini(MX, MZ)
 
 // Slightly tightened visual footprint (matching the real FLAT_FRACTION riser
 // face) so Cake Mountain leaves a clean scenic gap beside Candy Castle's toe.
-const MTN_FOOTPRINT_SCALE = 0.74
+const MTN_FOOTPRINT_SCALE = 0.86
 const MTN_BASE_R = MOUNTAIN_BASE_RADIUS * WORLD_SCALE * MTN_FOOTPRINT_SCALE
-const MTN_H = 0.62
+const MTN_H = 0.84
 
 // Exact 7 stacked tier proportions from terrainHeight.ts
 const MTN_TIERS: readonly { rFrac: number; hFrac: number; riser: string | THREE.Color }[] = [
@@ -291,16 +293,18 @@ function wrapAngleDiff(a: number, b: number): number {
 // Procedural geometry builders (all disposed cleanly on unmount)
 // ---------------------------------------------------------------------------
 function buildSkyDomeGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.SphereGeometry(3.0, 40, 32)
+  // Strictly inside GlassSphere's 1.66-radius dome and clipped at theta = 2.04 rad
+  // (just below the plinth bezel at y = -0.56) so no sky leaks beneath the base.
+  const geo = new THREE.SphereGeometry(SKY_DOME_R, 40, 26, 0, Math.PI * 2, 0, 2.04)
   const pos = geo.attributes.position
   const colors = new Float32Array(pos.count * 3)
-  const zenith = new THREE.Color(candy.skyTop)
-  const mid = new THREE.Color(candy.skyMid)
-  const lavender = new THREE.Color(candy.candyLavender)
-  const blush = new THREE.Color(candy.strawberry)
-  const warm = new THREE.Color(candy.dreamPeach)
-  const sunDir = new THREE.Vector3(0.48, 0.52, -0.7).normalize()
-  const sunGlow = new THREE.Color(candy.sunWarm)
+  const zenith = new THREE.Color(candy.horizonMistTwilightDeep)
+  const upper = new THREE.Color(candy.twilightSkyTop)
+  const mid = new THREE.Color(candy.twilightSkyMid)
+  const horizon = new THREE.Color(candy.twilightSkyHorizon)
+  const dusk = new THREE.Color(candy.twilightSkyDusk)
+  const moonDir = new THREE.Vector3(0.46, 0.52, -0.72).normalize()
+  const moonGlow = new THREE.Color(candy.twilightMoonGlow)
   const c = new THREE.Color()
   const v = new THREE.Vector3()
 
@@ -308,15 +312,20 @@ function buildSkyDomeGeometry(): THREE.BufferGeometry {
     const x = pos.getX(i)
     const y = pos.getY(i)
     const z = pos.getZ(i)
-    const t = THREE.MathUtils.clamp((y + 0.85) / 3.4, 0, 1)
-    c.copy(warm).lerp(blush, Math.min(1, t * 2.2))
-    c.lerp(lavender, THREE.MathUtils.clamp((t - 0.14) / 0.28, 0, 1) * 0.58)
-    c.lerp(mid, THREE.MathUtils.clamp((t - 0.22) / 0.34, 0, 1))
-    c.lerp(zenith, THREE.MathUtils.clamp((t - 0.45) / 0.55, 0, 1))
-
     v.set(x, y, z).normalize()
-    const d = Math.max(0, v.dot(sunDir))
-    c.lerp(sunGlow, Math.pow(d, 20) * 0.55 + Math.pow(d, 5) * 0.18)
+    // Normalized height from plinth floor (-0.44) up to zenith (+1.0)
+    const t = THREE.MathUtils.clamp((v.y + 0.42) / 1.42, 0, 1)
+    c.copy(dusk).lerp(horizon, THREE.MathUtils.clamp(t / 0.22, 0, 1))
+    c.lerp(mid, THREE.MathUtils.clamp((t - 0.16) / 0.3, 0, 1))
+    c.lerp(upper, THREE.MathUtils.clamp((t - 0.4) / 0.32, 0, 1))
+    c.lerp(zenith, THREE.MathUtils.clamp((t - 0.68) / 0.32, 0, 1))
+
+    // Darken the bottom sliver tucked into the plinth rim
+    const floorShade = THREE.MathUtils.clamp((-0.3 - v.y) / 0.16, 0, 1)
+    c.lerp(zenith, floorShade * 0.72)
+
+    const d = Math.max(0, v.dot(moonDir))
+    c.lerp(moonGlow, Math.pow(d, 26) * 0.48 + Math.pow(d, 6) * 0.14)
 
     colors[i * 3] = c.r
     colors[i * 3 + 1] = c.g
@@ -678,7 +687,7 @@ function MiniCastleTower({
 }) {
   return (
     <group position={position}>
-      <mesh position={[0, height * 0.5, 0]}>
+      <mesh position={[0, height * 0.5, 0]} castShadow>
         <cylinderGeometry args={[radius, radius * 1.08, height, 10]} />
         <meshStandardMaterial color={candy.cream} roughness={0.48} />
       </mesh>
@@ -686,12 +695,12 @@ function MiniCastleTower({
         <torusGeometry args={[radius * 1.06, radius * 0.14, 6, 12]} />
         <meshStandardMaterial color={candy.gold} roughness={0.3} metalness={0.25} />
       </mesh>
-      <mesh position={[0, height, 0]} geometry={swirlGeo} scale={[radius * 1.38, roofHeight, radius * 1.38]}>
+      <mesh position={[0, height, 0]} geometry={swirlGeo} scale={[radius * 1.38, roofHeight, radius * 1.38]} castShadow>
         <meshStandardMaterial color={roofColor} roughness={0.32} />
       </mesh>
       <mesh position={[0, height + roofHeight + 0.009, 0]}>
         <sphereGeometry args={[radius * 0.36, 6, 6]} />
-        <meshStandardMaterial color={candy.goldBright} emissive={candy.gold} emissiveIntensity={0.4} />
+        <meshStandardMaterial color={candy.candleFlameCore} emissive={candy.gold} emissiveIntensity={1.2} />
       </mesh>
     </group>
   )
@@ -725,8 +734,12 @@ function MiniCottage({
         <meshStandardMaterial color={roofColor} roughness={0.42} />
       </mesh>
       <mesh position={[0, h * 0.5, d * 0.5 + 0.0015]}>
-        <boxGeometry args={[w * 0.28, h * 0.36, 0.002]} />
-        <meshStandardMaterial color={candy.candyYellow} emissive={candy.candyYellow} emissiveIntensity={1.0} />
+        <boxGeometry args={[w * 0.32, h * 0.4, 0.002]} />
+        <meshStandardMaterial color={candy.candleFlameCore} emissive={candy.candleFlame} emissiveIntensity={2.3} />
+      </mesh>
+      <mesh position={[w * 0.5 + 0.0015, h * 0.52, 0]}>
+        <boxGeometry args={[0.002, h * 0.32, d * 0.28]} />
+        <meshStandardMaterial color={candy.candleFlameCore} emissive={candy.candleFlame} emissiveIntensity={2.0} />
       </mesh>
     </group>
   )
@@ -743,7 +756,7 @@ function MiniGear({
     <group>
       <mesh>
         <circleGeometry args={[r * 0.82, 10]} />
-        <meshStandardMaterial color={candy.candyYellow} emissive={candy.candyYellow} emissiveIntensity={0.95} />
+        <meshStandardMaterial color={candy.candleFlameCore} emissive={candy.candleFlame} emissiveIntensity={1.65} />
       </mesh>
       <mesh position={[0, 0, 0.0015]}>
         <torusGeometry args={[r, r * 0.22, 6, 12]} />
@@ -1221,12 +1234,12 @@ export function ChocoIslandPreview() {
     }
     for (let i = 0; i < 24; i++) {
       const a = hash01(i * 5.2 + 70) * Math.PI * 2
-      const rr = 0.015 + hash01(i * 7.7 + 71) * 0.048
-      const hFrac = 1 - rr / 0.072
+      const rr = (0.015 + hash01(i * 7.7 + 71) * 0.048) * LANDMARK_SCALE
+      const hFrac = 1 - rr / (0.072 * LANDMARK_SCALE)
       out.push({
         pos: new THREE.Vector3(
           academyMini.mx + Math.cos(a) * rr,
-          academyMini.my + 0.1 + hFrac * 0.095,
+          academyMini.my + (0.1 + hFrac * 0.095) * LANDMARK_SCALE,
           academyMini.mz + Math.sin(a) * rr,
         ),
         rot: new THREE.Euler(hash01(i * 3.3 + 72) * Math.PI, hash01(i * 4.4 + 73) * Math.PI, hash01(i * 5.5 + 74) * Math.PI),
@@ -1375,47 +1388,88 @@ export function ChocoIslandPreview() {
 
   return (
     <>
-      {/* Dreamy pastel sky dome (un-tonemapped for true lush pastels) + glowing sun disc */}
-      <mesh geometry={geometries.sky} renderOrder={-2}>
-        <meshBasicMaterial vertexColors side={THREE.BackSide} depthWrite={false} toneMapped={false} />
+      {/* Enchanted twilight-dusk sky dome clipped cleanly inside the glass shell + warm crescent moon */}
+      <mesh geometry={geometries.sky} position={[0, DOME_CENTER_Y, 0]} renderOrder={-4}>
+        <meshBasicMaterial vertexColors side={THREE.BackSide} depthWrite={false} />
       </mesh>
-      <mesh position={[0.92, 0.98, -1.25]} renderOrder={-1}>
-        <sphereGeometry args={[0.2, 20, 20]} />
-        <meshBasicMaterial color={candy.sunGold} transparent opacity={0.9} depthWrite={false} toneMapped={false} />
+      <mesh position={[0.64, 0.86, -1.04]} renderOrder={-2}>
+        <sphereGeometry args={[0.13, 20, 20]} />
+        <meshBasicMaterial color={candy.twilightMoon} transparent opacity={0.94} depthWrite={false} />
+      </mesh>
+      <mesh position={[0.64, 0.86, -1.06]} renderOrder={-3}>
+        <sphereGeometry args={[0.24, 18, 18]} />
+        <meshBasicMaterial color={candy.twilightMoonGlow} transparent opacity={0.22} depthWrite={false} />
       </mesh>
 
-      {/* Soft drifting sugar-dust sparkles filling the upper snow-globe */}
+      {/* Soft drifting golden sugar-dust & starlight sparkles filling the upper snow-globe */}
       <Sparkles
-        count={42}
-        scale={[2.15, 1.8, 2.15]}
-        position={[0, 0.34, 0]}
-        size={2.3}
-        speed={0.22}
-        opacity={0.86}
-        color={candy.cream}
+        count={56}
+        scale={[2.25, 1.75, 2.25]}
+        position={[0, 0.42, 0]}
+        size={2.1}
+        speed={0.2}
+        opacity={0.82}
+        color={candy.twilightStar}
       />
 
       {/* Oriented so Cake Mountain, Waterfall, Castle, Workshop, Village, River,
           2 Bridges, Project Harbour, Station, and Rainbow Arch frame the first glance */}
       <group position={[0, GROUND_Y, 0]} rotation={[0, -0.14, 0]}>
-        <DioramaPedestal
-          topColor={candy.cocoa}
-          bandColor={candy.goldBright}
-          glowColor={candy.strawberry}
-          glowIntensity={0.32}
-          pearlColor={candy.cream}
+        {/* Subtle piped-cream & brass-seated inner collar nesting flush on CollectorPlinth */}
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.018, 0]}>
+          <torusGeometry args={[OCEAN_R + 0.006, 0.016, 10, 64]} />
+          <meshStandardMaterial color={candy.cocoaDark} roughness={0.46} metalness={0.18} />
+        </mesh>
+        {Array.from({ length: 32 }, (_, i) => {
+          const a = (i / 32) * Math.PI * 2
+          return (
+            <mesh key={i} position={[Math.cos(a) * (OCEAN_R + 0.006), 0.032, Math.sin(a) * (OCEAN_R + 0.006)]}>
+              <sphereGeometry args={[0.02, 8, 6]} />
+              <meshStandardMaterial color={candy.cream} roughness={0.34} />
+            </mesh>
+          )
+        })}
+
+        {/* Warm glowing amber pools bringing the twilight candy village to life */}
+        <pointLight
+          position={[castleMini.mx, castleMini.my + 0.28, castleMini.mz + 0.08]}
+          color={candy.candleFlame}
+          intensity={0.38}
+          distance={0.95}
+          decay={2}
+        />
+        <pointLight
+          position={[villageMini.mx, villageMini.my + 0.2, villageMini.mz + 0.1]}
+          color={candy.starGlow}
+          intensity={0.32}
+          distance={0.85}
+          decay={2}
+        />
+        <pointLight
+          position={[workshopMini.mx, workshopMini.my + 0.22, workshopMini.mz + 0.1]}
+          color={candy.candleFlame}
+          intensity={0.3}
+          distance={0.85}
+          decay={2}
+        />
+        <pointLight
+          position={[stationMini.mx, stationMini.my + 0.24, stationMini.mz]}
+          color={candy.candleFlame}
+          intensity={0.28}
+          distance={0.85}
+          decay={2}
         />
 
-        {/* Glossy turquoise candy ocean + real-shaped shallow lagoon + foamy shoreline */}
-        <mesh position={[0, 0.008, 0]} receiveShadow>
-          <cylinderGeometry args={[OCEAN_R, OCEAN_R + 0.015, 0.028, 56]} />
-          <meshPhysicalMaterial color={candy.ocean} roughness={0.18} clearcoat={0.75} clearcoatRoughness={0.16} />
+        {/* Deep glossy sapphire-candy ocean + turquoise shallow lagoon + foamy shoreline */}
+        <mesh position={[0, 0.007, 0]} receiveShadow>
+          <cylinderGeometry args={[OCEAN_R, OCEAN_R + 0.006, 0.024, 64]} />
+          <meshPhysicalMaterial color={candy.oceanDeep} roughness={0.28} clearcoat={0.72} clearcoatRoughness={0.2} />
         </mesh>
         <mesh geometry={geometries.shallowLagoon} receiveShadow>
-          <meshStandardMaterial color={candy.oceanShallow} roughness={0.22} transparent opacity={0.8} />
+          <meshStandardMaterial color={candy.ocean} roughness={0.3} transparent opacity={0.78} />
         </mesh>
         <mesh geometry={geometries.foam}>
-          <meshBasicMaterial color={candy.cream} transparent opacity={0.88} depthWrite={false} />
+          <meshBasicMaterial color={candy.cream} transparent opacity={0.82} depthWrite={false} />
         </mesh>
 
         {/* Real lobed Bonbon Isle coastline with true pastel frosting vertex colors */}
@@ -1522,7 +1576,7 @@ export function ChocoIslandPreview() {
             return (
               <group key={ti}>
                 {/* Bold rose-pink buttercream tier riser */}
-                <mesh position={[0, prevH + h * 0.5 - 0.005, 0]}>
+                <mesh position={[0, prevH + h * 0.5 - 0.005, 0]} castShadow receiveShadow>
                   <cylinderGeometry args={[topR, botR, h, 28]} />
                   <meshStandardMaterial color={tier.riser} roughness={0.5} />
                 </mesh>
@@ -1681,7 +1735,7 @@ export function ChocoIslandPreview() {
         </group>
 
         {/* 1. CANDY CASTLE (Contact) — [-100, 30] */}
-        <group position={[castleMini.mx, castleMini.my, castleMini.mz]} rotation={[0, miniYaw(0.6), 0]}>
+        <group position={[castleMini.mx, castleMini.my, castleMini.mz]} rotation={[0, miniYaw(0.6), 0]} scale={LANDMARK_SCALE}>
           {/* Raised round platform + forecourt apron */}
           <mesh position={[0, 0.004, 0]} receiveShadow>
             <cylinderGeometry args={[0.078, 0.086, 0.022, 20]} />
@@ -1733,14 +1787,21 @@ export function ChocoIslandPreview() {
           <MiniCastleTower position={[0.02, 0.018, -0.05]} radius={0.011} height={0.068} roofColor={candy.candyRed} roofHeight={0.04} swirlGeo={geometries.swirlCone} />
 
           {/* 2-drum central keep */}
-          <mesh position={[0, 0.078, 0.004]}>
+          <mesh position={[0, 0.078, 0.004]} castShadow>
             <cylinderGeometry args={[0.034, 0.036, 0.12, 14]} />
             <meshStandardMaterial color={candy.cream} roughness={0.46} />
           </mesh>
-          <mesh position={[0, 0.168, 0.004]}>
+          <mesh position={[0, 0.168, 0.004]} castShadow>
             <cylinderGeometry args={[0.024, 0.026, 0.072, 12]} />
             <meshStandardMaterial color={candy.cream} roughness={0.46} />
           </mesh>
+          {/* Warm glowing keep windows around the drum */}
+          {[0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].map((a, i) => (
+            <mesh key={i} position={[Math.cos(a) * 0.0355, 0.092, 0.004 + Math.sin(a) * 0.0355]}>
+              <sphereGeometry args={[0.0075, 7, 6]} />
+              <meshStandardMaterial color={candy.candleFlameCore} emissive={candy.candleFlame} emissiveIntensity={2.3} />
+            </mesh>
+          ))}
           <mesh position={[0, 0.138, 0.004]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.035, 0.0045, 6, 14]} />
             <meshStandardMaterial color={candy.gold} roughness={0.28} metalness={0.3} />
@@ -1763,7 +1824,7 @@ export function ChocoIslandPreview() {
         </group>
 
         {/* 2. TOFFEE TINKER'S WORKSHOP (Skills) — [-100, -70] (previously missing!) */}
-        <group position={[workshopMini.mx, workshopMini.my, workshopMini.mz]} rotation={[0, miniYaw(-0.3), 0]}>
+        <group position={[workshopMini.mx, workshopMini.my, workshopMini.mz]} rotation={[0, miniYaw(-0.3), 0]} scale={LANDMARK_SCALE}>
           {/* Broad round graham foundation */}
           <mesh position={[0, 0.005, 0]} receiveShadow>
             <cylinderGeometry args={[0.076, 0.084, 0.02, 20]} />
@@ -1824,8 +1885,8 @@ export function ChocoIslandPreview() {
             {/* Glowing front windows */}
             {[-0.022, 0.022].map((wx, i) => (
               <mesh key={i} position={[wx, 0.02, 0.027]}>
-                <boxGeometry args={[0.009, 0.014, 0.002]} />
-                <meshStandardMaterial color={candy.candyYellow} emissive={candy.candyYellow} emissiveIntensity={1.0} />
+                <boxGeometry args={[0.011, 0.016, 0.002]} />
+                <meshStandardMaterial color={candy.candleFlameCore} emissive={candy.candleFlame} emissiveIntensity={2.3} />
               </mesh>
             ))}
             {/* Rooftop rainbow gumball spectrum */}
@@ -1870,7 +1931,7 @@ export function ChocoIslandPreview() {
         </group>
 
         {/* 3. GINGERBREAD VILLAGE (About) — [-140, -138] */}
-        <group position={[villageMini.mx, villageMini.my, villageMini.mz]}>
+        <group position={[villageMini.mx, villageMini.my, villageMini.mz]} scale={LANDMARK_SCALE}>
           {/* Round mint-icing village green with cream piped kerb */}
           <mesh position={[0, 0.004, 0]} receiveShadow>
             <cylinderGeometry args={[0.082, 0.09, 0.016, 22]} />
@@ -1910,7 +1971,7 @@ export function ChocoIslandPreview() {
         </group>
 
         {/* 4. CUPCAKE ACADEMY (Education) — [165, 95] (vanilla/cream dome + orbiting stars!) */}
-        <group position={[academyMini.mx, academyMini.my, academyMini.mz]}>
+        <group position={[academyMini.mx, academyMini.my, academyMini.mz]} scale={LANDMARK_SCALE}>
           <mesh position={[0, 0.005, 0]} receiveShadow>
             <cylinderGeometry args={[0.088, 0.095, 0.018, 22]} />
             <meshStandardMaterial color={candy.vanillaDeep} roughness={0.5} />
@@ -1936,8 +1997,8 @@ export function ChocoIslandPreview() {
           {/* Tiny glowing arched windows around the wrapper */}
           {[0.4, 1.5, 2.7, 3.9, 5.1].map((a, i) => (
             <mesh key={i} position={[Math.cos(a) * 0.069, 0.054, Math.sin(a) * 0.069]}>
-              <sphereGeometry args={[0.0085, 7, 6]} />
-              <meshStandardMaterial color={candy.candyYellow} emissive={candy.candyYellow} emissiveIntensity={1.1} />
+              <sphereGeometry args={[0.0095, 7, 6]} />
+              <meshStandardMaterial color={candy.candleFlameCore} emissive={candy.candleFlame} emissiveIntensity={2.3} />
             </mesh>
           ))}
           {/* Gold-framed chocolate door + cream open-book crest (facing south/+Z) */}
@@ -1985,7 +2046,7 @@ export function ChocoIslandPreview() {
         </group>
 
         {/* 5. TOFFEE BEANSTALK (Experience) — [65, 100] (double-helix toffee & gold!) */}
-        <group position={[beanstalkMini.mx, beanstalkMini.my, beanstalkMini.mz]}>
+        <group position={[beanstalkMini.mx, beanstalkMini.my, beanstalkMini.mz]} scale={1.26}>
           <mesh position={[0, 0.005, 0]} receiveShadow>
             <cylinderGeometry args={[0.044, 0.052, 0.016, 16]} />
             <meshStandardMaterial color={candy.gingerbreadDeep} roughness={0.78} />
@@ -2062,7 +2123,7 @@ export function ChocoIslandPreview() {
         </group>
 
         {/* 6. CANDY WINDMILL — [155, -80] (candy-cane striped tower + caramel waffle-cone roof!) */}
-        <group position={[windmillMini.mx, windmillMini.my, windmillMini.mz]} rotation={[0, miniYaw(-0.6) + Math.PI, 0]}>
+        <group position={[windmillMini.mx, windmillMini.my, windmillMini.mz]} rotation={[0, miniYaw(-0.6) + Math.PI, 0]} scale={LANDMARK_SCALE}>
           <mesh position={[0, 0.005, 0]} receiveShadow>
             <cylinderGeometry args={[0.044, 0.052, 0.016, 16]} />
             <meshStandardMaterial color={candy.grahamDeep} roughness={0.75} />
@@ -2112,7 +2173,7 @@ export function ChocoIslandPreview() {
         </group>
 
         {/* 7. ARRIVAL STATION & ANSH EXPRESS — SPAWN_POINT [176, -16] */}
-        <group position={[stationMini.mx, stationMini.my, stationMini.mz]} rotation={[0, miniYaw(SPAWN_YAW), 0]}>
+        <group position={[stationMini.mx, stationMini.my, stationMini.mz]} rotation={[0, miniYaw(SPAWN_YAW), 0]} scale={1.22}>
           {/* Platform running back (-Z) toward the east shore */}
           <mesh position={[0, 0.006, -0.056]} receiveShadow>
             <boxGeometry args={[0.04, 0.012, 0.14]} />
@@ -2134,8 +2195,8 @@ export function ChocoIslandPreview() {
               <meshStandardMaterial color={candy.strawberryDeep} roughness={0.42} />
             </mesh>
             <mesh position={[0, 0.02, 0.018]}>
-              <boxGeometry args={[0.016, 0.018, 0.002]} />
-              <meshStandardMaterial color={candy.candyYellow} emissive={candy.candyYellow} emissiveIntensity={0.95} />
+              <boxGeometry args={[0.018, 0.02, 0.002]} />
+              <meshStandardMaterial color={candy.candleFlameCore} emissive={candy.candleFlame} emissiveIntensity={2.3} />
             </mesh>
           </group>
 
@@ -2466,9 +2527,9 @@ export function ChocoIslandPreview() {
 
         {/* Drifting pastel hot-air candy balloons */}
         <group ref={balloonsRef}>
-          <MiniHotAirBalloon position={[-0.68, 0.98, -0.08]} color={candy.candyPink} stripeColor={candy.cream} scale={0.94} />
-          <MiniHotAirBalloon position={[0.06, 1.14, 0.16]} color={candy.candyBlue} stripeColor={candy.candyYellow} scale={0.9} />
-          <MiniHotAirBalloon position={[0.62, 0.88, 0.34]} color={candy.candyYellow} stripeColor={candy.strawberryDeep} scale={0.84} />
+          <MiniHotAirBalloon position={[-0.64, 0.96, -0.08]} color={candy.candyPink} stripeColor={candy.cream} scale={1.12} />
+          <MiniHotAirBalloon position={[0.08, 1.16, 0.16]} color={candy.candyBlue} stripeColor={candy.candyYellow} scale={1.06} />
+          <MiniHotAirBalloon position={[0.58, 0.88, 0.32]} color={candy.candyYellow} stripeColor={candy.strawberryDeep} scale={0.98} />
         </group>
       </group>
     </>

@@ -37,17 +37,15 @@ const TWILIGHT_FRAGMENT = `
   varying vec3 vDir;
   void main() {
     float y = clamp(vDir.y, -1.0, 1.0);
-    vec3 cardBg = vec3(0.039, 0.043, 0.059); // #0a0b0f
-    vec3 polarNight = vec3(0.035, 0.09, 0.19);
-    vec3 arcticHorizon = vec3(0.07, 0.21, 0.38);
+    vec3 deepNight = vec3(0.02, 0.04, 0.09);
+    vec3 polarNight = vec3(0.035, 0.1, 0.21);
+    vec3 arcticHorizon = vec3(0.08, 0.24, 0.42);
 
-    float band = smoothstep(-0.08, 0.28, y) * (1.0 - smoothstep(0.35, 0.92, y));
+    float band = smoothstep(-0.24, 0.18, y) * (1.0 - smoothstep(0.28, 0.88, y));
     float northBias = smoothstep(-0.4, 0.7, -vDir.z);
-    vec3 col = mix(cardBg, polarNight, smoothstep(-0.15, 0.35, y));
-    col = mix(col, arcticHorizon, band * (0.45 + 0.55 * northBias));
-
-    // Subtle aurora teal bounce on the northern horizon behind the glacier peak
-    col += vec3(0.04, 0.22, 0.24) * band * northBias * 0.55;
+    vec3 col = mix(deepNight, polarNight, smoothstep(-0.34, 0.25, y));
+    col = mix(col, arcticHorizon, band * (0.48 + 0.52 * northBias));
+    col += vec3(0.04, 0.24, 0.26) * band * northBias * 0.62;
     gl_FragColor = vec4(col, 1.0);
   }
 `
@@ -218,7 +216,8 @@ function buildMiniRibbon(points: [number, number, number][], height: number, til
 }
 
 function MiniTwilightBackdrop() {
-  const geo = useMemo(() => new SphereGeometry(1.56, 32, 24), [])
+  // Centered on CollectorPlinth's dome (y = 0.14) and clipped cleanly at the plinth bezel.
+  const geo = useMemo(() => new SphereGeometry(1.59, 36, 24, 0, Math.PI * 2, 0, 2.04), [])
   const mat = useMemo(
     () =>
       new ShaderMaterial({
@@ -239,10 +238,10 @@ function MiniTwilightBackdrop() {
 
   return (
     <group>
-      <mesh geometry={geo} material={mat} renderOrder={-5} />
+      <mesh geometry={geo} material={mat} position={[0, 0.14, 0]} renderOrder={-5} />
       {/* Pale silver polar moon high in the NW twilight */}
-      <mesh position={[-0.78, 0.84, -0.76]}>
-        <sphereGeometry args={[0.045, 12, 10]} />
+      <mesh position={[-0.72, 0.88, -0.78]}>
+        <sphereGeometry args={[0.055, 14, 12]} />
         <meshBasicMaterial color="#e0f2fe" />
       </mesh>
     </group>
@@ -271,7 +270,7 @@ function MiniAuroraCurtains() {
           uniforms: {
             uTime: { value: 0 },
             uSeed: { value: 1.3 },
-            uOpacity: { value: 0.72 },
+            uOpacity: { value: 0.84 },
             uColorLow: { value: new Color('#34f5c5') },
             uColorMid: { value: new Color('#38bdf8') },
             uColorHigh: { value: new Color('#a855f7') },
@@ -301,7 +300,7 @@ function MiniAuroraCurtains() {
           uniforms: {
             uTime: { value: 0 },
             uSeed: { value: 4.7 },
-            uOpacity: { value: 0.56 },
+            uOpacity: { value: 0.66 },
             uColorLow: { value: new Color('#5eead4') },
             uColorMid: { value: new Color('#818cf8') },
             uColorHigh: { value: new Color('#c084fc') },

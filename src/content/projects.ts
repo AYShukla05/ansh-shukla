@@ -7,6 +7,8 @@ export const projects: ProjectEntry[] = [
     title: 'SmartKart',
     description:
       'A full-stack, multi-role e-commerce platform built on Django and Angular 20 with semantic search, agentic seller workflows, and a multi-turn buyer assistant.',
+    previewImage: '/projects/smartkart.jpg',
+    previewAlt: 'SmartKart e-commerce storefront and seller analytics dashboard preview',
     metrics: [
       { value: '208', label: 'Automated Tests' },
       { value: '20+', label: 'REST Endpoints' },
@@ -47,6 +49,8 @@ export const projects: ProjectEntry[] = [
     title: 'LoreTrace',
     description:
       'An async worldbuilding & story-lore consistency platform powered by FastAPI, PostgreSQL + pgvector, and Angular 21 with grounded RAG Q&A and contradiction detection.',
+    previewImage: '/projects/loretrace.jpg',
+    previewAlt: 'LoreTrace worldbuilding graph, timeline workspace, and cited RAG panel preview',
     metrics: [
       { value: '180+', label: 'Backend Tests' },
       { value: 'HNSW', label: 'Hybrid RAG' },
@@ -80,6 +84,48 @@ export const projects: ProjectEntry[] = [
       { label: 'Live Site', href: 'https://loretrace.pages.dev' },
       { label: 'Frontend Repo', href: 'https://github.com/AYShukla05/loretrace-frontend' },
       { label: 'Backend Repo', href: 'https://github.com/AYShukla05/loretrace-backend' },
+    ],
+  },
+  {
+    title: 'Interactive Portfolio Worlds',
+    description:
+      'This site itself — a fast, content-first portfolio paired with two playable procedural WebGL islands built from the same typed data layer, custom shaders, and synthesized Web Audio soundscapes.',
+    previewImage: '/projects/portfolio-worlds.png',
+    previewAlt: 'Dual collector snow-globe dioramas for Bonbon Isle and Aurora Isle',
+    metrics: [
+      { value: '2', label: 'Playable Worlds' },
+      { value: '100%', label: 'Procedural Assets' },
+      { value: 'GLSL', label: 'Custom Shaders' },
+      { value: 'E2E', label: 'Playwright Suite' },
+    ],
+    architecture: [
+      { stage: 'Shell', detail: 'React 19 · TypeScript · Vite' },
+      { stage: 'Renderer', detail: 'Three.js · R3F · Lazy Chunks' },
+      { stage: 'Craft', detail: 'GLSL Glass/Aurora · Web Audio' },
+      { stage: 'Guided UX', detail: '1-Click Tours · Orbit Map' },
+    ],
+    highlights: [
+      'Code-split Three.js and diorama chunks stay off the initial landing bundle, preloading in the background and staging off-screen until live WebGL frames commit',
+      'Two explorable worlds — Bonbon Isle and Aurora Isle — featuring procedural geometry, custom GLSL blown-glass and aurora shaders, and single-source-of-truth profile data',
+      'Procedural Web Audio engine unlocked on user gesture and held back until the loading screen lifts, with zone-reactive ambience for coast, river, and polar wind',
+      'Verified by an automated Playwright smoke suite checking layout, console cleanliness, accessibility targets, and world entry end-to-end',
+    ],
+    tags: [
+      'React',
+      'TypeScript',
+      'Three.js',
+      'React Three Fiber',
+      'GLSL',
+      'Web Audio API',
+      'GSAP',
+      'Playwright',
+    ],
+    links: [
+      {
+        label: 'Live Site',
+        href: 'https://ais-pre-6byig5qg5a4siqfrs4dved-992457167485.asia-northeast1.run.app/',
+      },
+      { label: 'Source Code', href: 'https://github.com/AYShukla05/ansh-shukla' },
     ],
   },
 ]

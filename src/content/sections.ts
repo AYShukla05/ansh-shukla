@@ -34,6 +34,8 @@ export interface ProjectArchitectureStep {
 export interface ProjectEntry {
   title: string
   description: string
+  previewImage?: string
+  previewAlt?: string
   metrics?: Stat[]
   architecture?: ProjectArchitectureStep[]
   highlights?: string[]
@@ -60,14 +62,15 @@ export const siteMeta = {
   roleEyebrow: 'Full-Stack & AI Engineer · Gujarat, India · Open to relocation',
   tagline: 'Full-stack developer: Angular depth, Django/FastAPI backends, and agentic AI systems',
   email: 'ayshukla2001@gmail.com',
-  resumePath: '/assets/aistudio/Ansh_Shukla_Resume_1997c938.pdf',
+  resumePath: '/Ansh-Shukla-Resume.pdf',
 }
 
 export const sections: SectionContent[] = [
   {
     id: 'about',
     title: 'About',
-    description: 'Full-stack developer with frontend depth and production AI engineering, based in Gujarat, India.',
+    description:
+      'I build resilient Angular frontends, typed Python APIs, and grounded AI workflows — turning complex product and domain requirements into maintainable, well-tested software.',
     highlights: [
       '3+ years shipping production Angular across defense, automotive, healthcare, and multi-tenant SaaS',
       'Built and deployed SmartKart (Django + Angular 20) and LoreTrace (async FastAPI + Angular 21) with pgvector RAG, agentic tool-calling, and 380+ automated tests',
@@ -77,9 +80,9 @@ export const sections: SectionContent[] = [
     tags: [],
     stats: [
       { label: 'Experience', value: '3+ yrs', heroVisible: true },
-      { label: 'Mentored', value: '4+', heroVisible: true },
+      { label: 'Automated Tests', value: '380+', heroVisible: true },
       { label: 'GATE 2025 (CS & DA)', value: 'Qualified', heroVisible: true },
-      { label: 'Tests Written', value: '380+' },
+      { label: 'Mentored', value: '4+' },
     ],
     links: [
       { label: 'LinkedIn', href: 'https://linkedin.com/in/ansh-shukla05' },
@@ -107,6 +110,8 @@ export const sections: SectionContent[] = [
           'OnPush Change Detection',
           'SCSS',
           'Cesium.js',
+          'React',
+          'React Three Fiber',
           'Three.js',
         ],
       },
@@ -222,8 +227,7 @@ export const sections: SectionContent[] = [
     description: 'Based in Gujarat, India, open to relocation. Reach out by email or connect below.',
     tags: [],
     links: [
-      { label: 'Email (ayshukla2001@gmail.com)', href: 'mailto:ayshukla2001@gmail.com' },
-      { label: 'Phone (+91-7490973468)', href: 'tel:+917490973468' },
+      { label: 'Email', href: 'mailto:ayshukla2001@gmail.com' },
       { label: 'LinkedIn', href: 'https://linkedin.com/in/ansh-shukla05' },
       { label: 'GitHub', href: 'https://github.com/AYShukla05' },
     ],

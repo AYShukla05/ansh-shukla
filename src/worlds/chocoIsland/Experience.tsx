@@ -1,7 +1,7 @@
-import { useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
-import { Color, Fog } from 'three'
+import { Color, Fog, type Group } from 'three'
 import { Sky } from './Sky'
 import { IslandClouds } from './Clouds'
 import { DistantHorizonIsland } from './DistantHorizonIsland'
@@ -20,6 +20,7 @@ import { CameraRig } from './CameraRig'
 import { WalkTargetRing } from './WalkTargetRing'
 import { ProximityManager, type ProximityStop } from '../../ui/shared/ProximityManager'
 import { ReadySignal } from './ReadySignal'
+import { StructuresSentinel } from '../../scene/WorldReadySignal'
 import { districts } from './districtLayout'
 import { HARBOUR_PROJECT_STOPS } from './harbourLayout'
 import { characterState } from './characterState'
@@ -195,6 +196,9 @@ function ChocoEnvironment({ lowPerf }: { lowPerf: boolean }) {
 
 export function Experience({ lowPerf = false, isMobile = false }: { lowPerf?: boolean; isMobile?: boolean }) {
   const useSoftShadows = lowPerf || isMobile
+  const structuresRef = useRef<Group>(null)
+  const [structuresMounted, setStructuresMounted] = useState(false)
+  const handleStructuresMounted = useCallback(() => setStructuresMounted(true), [])
   const proximityStops = useMemo<ProximityStop[]>(
     () => [
       ...districts.map((d) => ({
@@ -223,44 +227,51 @@ export function Experience({ lowPerf = false, isMobile = false }: { lowPerf?: bo
       <AtmosphereController />
       <ChocoEnvironment lowPerf={lowPerf} />
 
-      {/* Core immediate first-frame world */}
-      <Ocean />
-      <GroundMesh />
-      <PathRibbon />
-      <WaterRibbon />
-      <Bridges />
-      <HeroMountain />
-      <ArrivalStation />
+      {/* Core island + full landmarks, nostalgic dessert props, and dressing (mounted
+          atomically inside world-structures so ReadySignal never reveals a bare isle) */}
+      <group ref={structuresRef} name="world-structures">
+        <Ocean />
+        <GroundMesh />
+        <PathRibbon />
+        <WaterRibbon />
+        <Bridges />
+        <HeroMountain />
+        <ArrivalStation />
 
-      {/* Full island landmarks, nostalgic dessert props, and dressing (mounted
-          atomically with the world chunk so ReadySignal never reveals a bare isle) */}
-      <GroundSprinkles />
-      <ShorelineSurf />
-      <RiverLevee />
-      <MountainIcing />
-      <MountainOrnaments />
-      <MountainTrail />
-      <GingerbreadVillage />
-      <ToffeeTinkerWorkshop />
-      <ToffeeBeanstalk />
-      <CupcakeAcademy />
-      <CandyCastle />
-      <ProjectHarbour />
-      <Windmill />
-      <IslandDressing />
-      <AmbientScatter lowPerf={useSoftShadows} />
-      <AmbientDecor />
-      <NostalgicDesserts lowPerf={useSoftShadows} />
-      <Bonbons />
-      <CandyCritters />
-      <WaferRaft />
-      <SugarRushProps />
+        <GroundSprinkles />
+        <ShorelineSurf />
+        <RiverLevee />
+        <MountainIcing />
+        <MountainOrnaments />
+        <MountainTrail />
+        <GingerbreadVillage />
+        <ToffeeTinkerWorkshop />
+        <ToffeeBeanstalk />
+        <CupcakeAcademy />
+        <CandyCastle />
+        <ProjectHarbour />
+        <Windmill />
+        <IslandDressing />
+        <AmbientScatter lowPerf={useSoftShadows} />
+        <AmbientDecor />
+        <NostalgicDesserts lowPerf={useSoftShadows} />
+        <Bonbons />
+        <CandyCritters />
+        <WaferRaft />
+        <SugarRushProps />
+        <StructuresSentinel onMounted={handleStructuresMounted} />
+      </group>
 
       <WalkTargetRing />
       <Character />
       <CameraRig />
       <ProximityManager stops={proximityStops} getPosition={() => characterState.position} />
-      <ReadySignal />
+      <ReadySignal
+        structuresRef={structuresRef}
+        structuresMounted={structuresMounted}
+        minMeshes={40}
+        sceneVersion={lowPerf}
+      />
     </>
   )
 }

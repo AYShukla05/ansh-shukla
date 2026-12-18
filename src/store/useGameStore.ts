@@ -65,6 +65,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       nearBuildingId: null,
       garagePortalOpen: false,
       controlsEnabled: true,
+      appReady: false,
     })
   },
   controlsEnabled: true,

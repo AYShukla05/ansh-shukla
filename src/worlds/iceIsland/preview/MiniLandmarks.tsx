@@ -139,17 +139,23 @@ function MiniGlacierMountain() {
         </mesh>
       ))}
 
-      {/* Dark Southern Alps schist rock buttresses */}
+      {/* Frosted Southern Alps schist rock buttresses with snow-dusted crests */}
       {buttresses.map((b, idx) => (
-        <mesh
+        <group
           key={`bt-${idx}`}
-          position={[b.wx, b.wy + b.sy * Y_SCALE * 0.2, b.wz]}
+          position={[b.wx, b.wy + b.sy * Y_SCALE * 0.08, b.wz]}
           rotation={[0.15, b.rot, idx % 2 === 0 ? 0.14 : -0.14]}
-          scale={[b.sx * SCALE * 1.25, b.sy * Y_SCALE * 0.9, b.sz * SCALE * 1.25]}
+          scale={[b.sx * SCALE * 1.25, b.sy * Y_SCALE * 0.88, b.sz * SCALE * 1.25]}
         >
-          <octahedronGeometry args={[0.85, 0]} />
-          <meshStandardMaterial color={idx % 2 === 0 ? ice.basaltDark : ice.basaltMid} roughness={0.9} flatShading />
-        </mesh>
+          <mesh castShadow>
+            <octahedronGeometry args={[0.85, 0]} />
+            <meshStandardMaterial color={idx % 2 === 0 ? ice.schistLight : ice.graniteFrost} roughness={0.74} flatShading />
+          </mesh>
+          <mesh position={[0, 0.42, 0]} scale={[0.62, 0.45, 0.62]}>
+            <octahedronGeometry args={[0.82, 0]} />
+            <meshStandardMaterial color={ice.snowSoft} roughness={0.8} flatShading />
+          </mesh>
+        </group>
       ))}
 
       {/* Faceted cirque icefall seracs */}
@@ -412,7 +418,7 @@ function MiniIglooVillage({ x, z }: { x: number; z: number }) {
   return (
     <group position={[x * SCALE, y - 0.004, z * SCALE]} scale={L_SCALE}>
       {/* Cozy amber campfire glow spilling onto SW igloos & snow */}
-      <pointLight position={[0, 2.6, 3.2]} color={ice.warmEmber} intensity={1.05} distance={0.68} decay={2} />
+      <pointLight position={[0, 2.8, 3.2]} color={ice.warmEmber} intensity={1.4} distance={0.78} decay={2} />
 
       {igloos.map((ig, i) => (
         <group key={i} position={[ig.px, 0, ig.pz]} rotation={[0, ig.rot, 0]}>
@@ -430,7 +436,7 @@ function MiniIglooVillage({ x, z }: { x: number; z: number }) {
           </mesh>
           <mesh position={[0, 0.45 + ig.r * 0.25, ig.r * 1.26]}>
             <circleGeometry args={[ig.r * 0.26, 10]} />
-            <meshStandardMaterial color={ice.warmHearth} emissive={ice.warmEmber} emissiveIntensity={1.9} />
+            <meshStandardMaterial color={ice.warmHearth} emissive={ice.warmEmber} emissiveIntensity={2.4} />
           </mesh>
         </group>
       ))}
@@ -537,19 +543,30 @@ function MiniGlacierGallery({ x, z }: { x: number; z: number }) {
 
   return (
     <group position={[x * SCALE, y - 0.004, z * SCALE]} scale={L_SCALE * 0.72}>
-      <mesh position={[0, 0.35, 0]}>
-        <cylinderGeometry args={[13.5, 14.5, 0.85, 18]} />
-        <meshStandardMaterial color={ice.basaltDark} roughness={0.86} />
+      {/* Soft aurora glow illuminating the glass gallery atrium */}
+      <pointLight position={[0, 5.2, 0]} color={ice.auroraCyan} intensity={0.85} distance={0.62} decay={2} />
+      <mesh position={[0, 0.35, 0]} receiveShadow>
+        <cylinderGeometry args={[13.6, 14.6, 0.85, 22]} />
+        <meshStandardMaterial color={ice.schistLight} roughness={0.72} metalness={0.14} />
       </mesh>
-      <mesh position={[0, 0.82, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[4.8, 5.4, 24]} />
-        <meshStandardMaterial color={ice.auroraEmerald} emissive={ice.auroraEmerald} emissiveIntensity={1.4} />
+      {/* Frosted snow & ice terrace floor matching GlacierGallery.tsx */}
+      <mesh position={[0, 0.79, 0]} receiveShadow>
+        <cylinderGeometry args={[12.5, 12.6, 0.08, 22]} />
+        <meshStandardMaterial color={ice.snowSoft} roughness={0.62} metalness={0.05} />
+      </mesh>
+      <mesh position={[0, 0.85, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[4.8, 5.8, 28]} />
+        <meshStandardMaterial color={ice.auroraEmerald} emissive={ice.auroraEmerald} emissiveIntensity={1.9} />
+      </mesh>
+      <mesh position={[0, 0.84, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[11.6, 12.2, 28]} />
+        <meshStandardMaterial color={ice.auroraCyan} emissive={ice.auroraCyan} emissiveIntensity={1.1} />
       </mesh>
       <group position={[0, 0.8, -6.2]}>
         {[-5.6, 5.6].map((rx, i) => (
           <mesh key={i} position={[rx, 4.2, 0]}>
             <boxGeometry args={[0.7, 8.4, 0.9]} />
-            <meshStandardMaterial color={ice.basaltDark} roughness={0.5} metalness={0.4} />
+            <meshStandardMaterial color={ice.graniteFrost} roughness={0.48} metalness={0.35} />
           </mesh>
         ))}
         <mesh position={[0, 8.2, 1.2]} rotation={[Math.PI * 0.42, 0, 0]}>
@@ -557,11 +574,11 @@ function MiniGlacierGallery({ x, z }: { x: number; z: number }) {
           <meshPhysicalMaterial
             color={ice.lagoonIce}
             emissive={ice.auroraCyan}
-            emissiveIntensity={0.22}
+            emissiveIntensity={0.42}
             roughness={0.15}
             clearcoat={0.9}
             transparent
-            opacity={0.7}
+            opacity={0.76}
           />
         </mesh>
         <mesh position={[0, 8.5, 1.2]} rotation={[Math.PI * 0.42, 0, 0]}>
@@ -577,11 +594,11 @@ function MiniGlacierGallery({ x, z }: { x: number; z: number }) {
           <group key={idx} position={[mx, 0.8, mz]}>
             <mesh position={[0, 1.1, 0]}>
               <cylinderGeometry args={[1.4, 1.8, 2.2, 6]} />
-              <meshStandardMaterial color={ice.basaltMid} roughness={0.82} />
+              <meshStandardMaterial color={ice.schistLight} roughness={0.68} />
             </mesh>
             <mesh position={[0, 3.6, 0]}>
-              <icosahedronGeometry args={[1.15, 0]} />
-              <meshStandardMaterial color={col} emissive={col} emissiveIntensity={1.7} />
+              <icosahedronGeometry args={[1.22, 0]} />
+              <meshStandardMaterial color={col} emissive={col} emissiveIntensity={2.2} />
             </mesh>
           </group>
         )
@@ -610,7 +627,7 @@ function MiniAlpineChalet({ x, z }: { x: number; z: number }) {
   return (
     <group position={[x * SCALE, y - 0.004, z * SCALE]} scale={L_SCALE}>
       {/* Warm golden chalet porch & hearth light spilling onto surrounding snow */}
-      <pointLight position={[1.4, 3.6, 5.2]} color={ice.warmHearth} intensity={1.15} distance={0.74} decay={2} />
+      <pointLight position={[1.4, 3.8, 5.2]} color={ice.warmHearth} intensity={1.55} distance={0.86} decay={2} />
 
       <group position={[1.4, 0, 1.4]} rotation={[0, -0.45, 0]}>
         <mesh position={[0, 0.7, 0]}>
@@ -643,18 +660,18 @@ function MiniAlpineChalet({ x, z }: { x: number; z: number }) {
         {/* Glowing amber multi-pane windows + side windows */}
         <mesh position={[0, 5.0, 4.1]}>
           <boxGeometry args={[2.9, 2.2, 0.25]} />
-          <meshStandardMaterial color={ice.warmHearth} emissive={ice.warmEmber} emissiveIntensity={2.0} />
+          <meshStandardMaterial color={ice.warmHearth} emissive={ice.warmEmber} emissiveIntensity={2.45} />
         </mesh>
         {[-2.4, 2.4].map((wx, i) => (
           <mesh key={i} position={[wx, 2.8, 4.1]}>
             <boxGeometry args={[1.6, 1.5, 0.25]} />
-            <meshStandardMaterial color={ice.warmHearth} emissive={ice.warmHearth} emissiveIntensity={1.9} />
+            <meshStandardMaterial color={ice.warmHearth} emissive={ice.warmHearth} emissiveIntensity={2.35} />
           </mesh>
         ))}
         {[-1.8, 1.8].map((wz, i) => (
           <mesh key={`sw-${i}`} position={[-4.6, 3.0, wz]}>
             <boxGeometry args={[0.25, 1.5, 1.5]} />
-            <meshStandardMaterial color={ice.warmHearth} emissive={ice.warmHearth} emissiveIntensity={1.7} />
+            <meshStandardMaterial color={ice.warmHearth} emissive={ice.warmHearth} emissiveIntensity={2.1} />
           </mesh>
         ))}
         {/* Crossed red skis beside cabin */}
@@ -870,7 +887,7 @@ function MiniPenguin() {
         <group rotation={[1.25, 0, 0]}>
           <mesh position={[0, 0.25, 0]} scale={[1.05, 1.32, 0.98]}>
             <sphereGeometry args={[0.92, 12, 10]} />
-            <meshStandardMaterial color={ice.penguinCoat} roughness={0.62} />
+            <meshStandardMaterial color="#273a56" roughness={0.48} />
           </mesh>
           <mesh position={[0, 0.2, 0.24]} scale={[0.88, 1.15, 0.84]}>
             <sphereGeometry args={[0.88, 10, 8]} />
@@ -878,7 +895,7 @@ function MiniPenguin() {
           </mesh>
           <mesh position={[0, 1.32, 0.08]}>
             <sphereGeometry args={[0.64, 10, 8]} />
-            <meshStandardMaterial color={ice.penguinCoat} roughness={0.6} />
+            <meshStandardMaterial color="#273a56" roughness={0.46} />
           </mesh>
           <mesh position={[0, 1.3, 0.7]} rotation={[Math.PI / 2, 0, 0]}>
             <coneGeometry args={[0.18, 0.44, 6]} />

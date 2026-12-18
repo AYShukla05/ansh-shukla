@@ -13,7 +13,7 @@ interface RevealProps {
 // block. Headings/paragraphs still just ride the outer .reveal fade (see
 // landing.css) since staggering a single line of text isn't meaningful.
 const STAGGER_SELECTOR =
-  '.tag-chip, .stat-tile, .timeline-entry, .project-entry, .highlight-list li, .link-row a, .world-card'
+  '.project-entry, .timeline-entry, .stat-tile, .tag-group, .about-highlights li, .world-card'
 
 // Thin wrapping div around each landing section — costs nothing layout-wise
 // (block element, animates only opacity/transform) and keeps the reveal
@@ -68,8 +68,16 @@ export function Reveal({ children, className }: RevealProps) {
     // cleared to actually work post-reveal.
     gsap.fromTo(
       items,
-      { autoAlpha: 0, y: 14 },
-      { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power2.out', stagger: 0.045, delay: 0.15, clearProps: 'transform' },
+      { autoAlpha: 0, y: 12 },
+      {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.38,
+        ease: 'power2.out',
+        stagger: { amount: Math.min(0.24, Math.max(0, items.length - 1) * 0.055) },
+        delay: 0.04,
+        clearProps: 'transform,opacity,visibility',
+      },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRevealed, reducedMotion])

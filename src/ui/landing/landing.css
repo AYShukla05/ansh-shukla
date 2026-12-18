@@ -48,16 +48,35 @@
   font-family: var(--landing-font-heading);
 }
 
-/* Hero no longer centers in its own full-width 100vh band — it's the top of
-   .hero-orbit-main now (see below), left-aligned beside the sticky orbit
-   rather than above it, so it only needs to size to its own content. */
+/* Hero shares the exact same left alignment edge as .resume-bento below,
+   sitting beside OrbitMap on desktop and stacking cleanly on mobile. */
 .hero {
-  padding: 64px 24px 32px;
+  padding: 40px 0 24px;
 }
 
 .hero-content {
-  max-width: 480px;
+  max-width: 600px;
   text-align: left;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #34f5c5;
+  margin: 0 0 14px;
+}
+
+.hero-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34f5c5;
+  box-shadow: 0 0 10px rgba(52, 245, 197, 0.85);
+  flex: none;
 }
 
 .hero-heading {
@@ -87,7 +106,7 @@
   flex-wrap: wrap;
   justify-content: flex-start;
   gap: 10px;
-  margin: 0 0 32px;
+  margin: 0 0 28px;
 }
 
 .hero-stat {
@@ -112,18 +131,25 @@
   color: var(--landing-fg-muted);
 }
 
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .hero-cta {
   display: inline-flex;
   align-items: center;
   font-family: inherit;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--landing-fg);
   background: var(--landing-glass-bg-strong);
   border: 1px solid var(--landing-border);
   border-radius: 10px;
-  padding: 14px 28px;
+  padding: 13px 24px;
   min-height: 48px;
   box-sizing: border-box;
   text-decoration: none;
@@ -134,38 +160,38 @@
     0 20px 40px rgba(0, 0, 0, 0.45);
 }
 
-/* :hover gated to devices that can actually hover — on touch, an
-   un-gated :hover rule either never fires or "sticks" after a tap until the
-   next tap elsewhere. :active gives touch its own equivalent feedback
-   instead; :focus-visible stays ungated since it doesn't reliably fire on
-   touch tap either and keyboard nav still needs it. Same three-part pattern
-   repeats for every other hover-only rule below. */
+.hero-cta-secondary {
+  background: var(--landing-glass-bg);
+  border-color: var(--landing-border-soft);
+  color: var(--landing-fg-soft);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .hero-cta:hover {
     background: rgba(255, 255, 255, 0.14);
     border-color: rgba(255, 255, 255, 0.3);
+    color: var(--landing-fg);
   }
 }
 .hero-cta:focus-visible,
 .hero-cta:active {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.3);
+  color: var(--landing-fg);
 }
 
-/* Bento row: hero text and the orbit tile share the top band only — About,
-   Skills, Project, Experience, Worlds and Contact all return to normal
-   full-width stacking below this (see LandingPage.tsx). Orbit itself
-   becomes a fixed, floating widget once scrolled past (see .orbit-anchor /
-   .orbit-widget further down), so it doesn't need a tall column reserved
-   for it — it just overlays whatever's underneath. */
+/* Bento row: hero text and the orbit tile share the same 1600px max-width
+   and 24px side padding as .resume-bento so the Hero left edge aligns cleanly
+   with every section card underneath. */
 .hero-bento {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 32px;
   align-items: start;
-  max-width: 1220px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 56px 24px 24px;
+  padding: 48px 24px 24px;
 }
 
 @media (max-width: 900px) {
@@ -664,34 +690,14 @@
   }
 }
 
-/* The actual bento grid: About full-width on its own row (it's the
-   introduction, reads oddly squeezed into a column), then Skills/Project/
-   Experience share one row as three columns — an asymmetric dashboard read
-   instead of a stack of identical full-width cards.
-   Deliberately `align-items: start`, not the grid default `stretch`: these
-   three have very different content lengths (Skills' four tag groups vs.
-   Experience's two detailed timeline entries vs. a shorter Projects
-   write-up), and forcing them to equal height would mean either clipping
-   the tallest or manufacturing filler to pad the shortest. Letting each
-   tile size to its own content means the row's bottom edge is uneven
-   rather than artificially flat — a normal, deliberate trait of bento
-   layouts, not a bug — and it's what actually keeps every tile's content
-   fully visible regardless of how much any one of them has. */
-/* Left-anchored, not centered: a centered 1100px box left equal margins on
-   both sides, but the docked OrbitMap widget (see OrbitMap.tsx) is pinned
-   to the *viewport's* right edge, independent of this container — at
-   common laptop widths (~1366-1536px) that symmetric right margin wasn't
-   wide enough to clear it, so the two actually overlapped. Raising
-   max-width and keeping padding-left small pulls the whole block toward
-   the left edge and widens every column with the reclaimed space, while
-   padding-right stays a deliberate reserve for the docked widget.
+/* Every main landing section (About, Worlds, Skills, Projects, Experience,
+   Education, Contact) lives in this shared 1600px container so left edges,
+   card widths, and the right-hand OrbitMap gutter align uniformly from top
+   to bottom.
 
-   This padding-right formula is the source of truth for that reserve —
-   OrbitMap's getDockedSize() mirrors it (viewportWidth * 0.2 + 40, clamped
-   270-355) and sizes the docked widget to fill it, minus its own 16px
-   dock margin and a small 16px gap. So the widget now grows to roughly
-   fill this gutter rather than floating in the middle of it: change the
-   clamp bounds here and the widget's docked size follows. */
+   padding-right stays synchronized with OrbitMap's getDockedSize() formula
+   (viewportWidth * 0.2 + 40, clamped 270–355) so docked navigation fills
+   this reserved gutter without overlapping content on 1280–1536px laptops. */
 .resume-bento {
   display: grid;
   gap: 28px;
@@ -776,7 +782,8 @@
   /* Matches OrbitMap's own DOCK_BREAKPOINT — below it the widget never
      docks (it stays inline in the hero row), so the right-side reserve
      above is no longer needed and would just waste space here. */
-  .resume-bento {
+  .resume-bento,
+  .landing-footer {
     padding-right: 24px;
   }
 }
@@ -900,6 +907,42 @@
   margin: 0;
 }
 
+.about-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin-bottom: 12px;
+}
+
+.landing-card-about h2 {
+  margin-bottom: 0;
+}
+
+.about-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.about-links a {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--landing-fg-soft);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  padding-bottom: 2px;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-links a:hover {
+    color: var(--landing-fg);
+    border-color: var(--landing-fg);
+  }
+}
+
 .landing-card-about p {
   font-size: 17px;
 }
@@ -907,9 +950,80 @@
 /* Overrides for the classes SectionBody renders (shared with the in-world
    ContentPanel) — same markup and structure, but re-skinned to the
    landing page's neutral palette instead of the world's teal/blue/violet. */
+.skills-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0 4px;
+  font-size: 12px;
+  color: var(--landing-fg-muted);
+}
+
+.skills-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.skills-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.skills-legend-swatch--core {
+  border-color: rgba(140, 195, 255, 0.65);
+  background: rgba(140, 195, 255, 0.24);
+  box-shadow: 0 0 8px rgba(140, 195, 255, 0.35);
+}
+
 .landing-page .tag-chip {
   border-color: var(--landing-border);
   color: var(--landing-fg-soft);
+}
+
+.landing-page .tag-chip--core {
+  color: var(--landing-fg);
+  font-weight: 600;
+  border-color: rgba(140, 195, 255, 0.55);
+  background: rgba(140, 195, 255, 0.1);
+}
+
+.landing-page .tag-chip--secondary {
+  color: var(--landing-fg-muted);
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.project-highlights-toggle {
+  align-self: flex-start;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--landing-border-soft);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--landing-fg-soft);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .project-highlights-toggle:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: var(--landing-border);
+    color: var(--landing-fg);
+  }
+}
+
+.project-highlights-toggle:focus-visible {
+  outline: 2px solid var(--landing-fg);
+  outline-offset: 2px;
 }
 
 .landing-page .stat-tile {
@@ -1010,6 +1124,7 @@
 }
 
 .contact-link-button {
+  font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   color: var(--landing-fg);
@@ -1022,12 +1137,37 @@
   border: 1px solid var(--landing-border);
   background: var(--landing-glass-bg);
   backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+.contact-copy-button {
+  background: rgba(52, 245, 197, 0.09);
+  border-color: rgba(52, 245, 197, 0.36);
+}
+
+.contact-copy-button.is-copied {
+  background: rgba(52, 245, 197, 0.2);
+  border-color: rgba(52, 245, 197, 0.72);
+  color: #e6fff8;
+}
+
+.sr-only-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .contact-link-button:hover {
     border-color: rgba(255, 255, 255, 0.35);
     background: var(--landing-glass-bg-strong);
+  }
+  .contact-copy-button:hover {
+    border-color: rgba(52, 245, 197, 0.65);
+    background: rgba(52, 245, 197, 0.16);
   }
 }
 .contact-link-button:focus-visible,
@@ -1037,7 +1177,9 @@
 }
 
 .landing-footer {
-  padding: 40px 24px 64px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 40px clamp(270px, calc(20vw + 40px), 355px) 64px 24px;
   text-align: center;
 }
 
@@ -1143,6 +1285,55 @@
   overflow: hidden;
   background: var(--world-backdrop);
   transform: translateZ(0);
+}
+
+.world-card-preview-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.world-card-preview-fallback {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 38% 32%,
+    color-mix(in srgb, var(--world-accent) 42%, var(--world-backdrop)),
+    var(--world-backdrop) 72%
+  );
+  pointer-events: none;
+}
+
+.world-card-sphere-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.world-card-sphere-layer.is-ready {
+  opacity: 1;
+}
+
+.world-card-preview-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(6, 9, 17, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--landing-fg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .glass-sphere-stage {

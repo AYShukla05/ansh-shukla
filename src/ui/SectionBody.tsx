@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import type { SectionContent } from '../content/sections'
+
+const COMPACT_HIGHLIGHT_LIMIT = 2
 
 // Shared by ContentPanel (3D) and the landing page sections so they never
 // drift out of sync on how the richer fields (stats/tagGroups/timeline)
@@ -8,12 +11,25 @@ export function SectionBody({
   focusedProjectTitle,
   onCopyProjectLink,
   copiedProjectTitle,
+  compactProjects = false,
+  highlightCoreTags = false,
 }: {
   section: SectionContent
   focusedProjectTitle?: string | null
   onCopyProjectLink?: (title: string) => void
   copiedProjectTitle?: string | null
+  /** Show top highlights with an expand toggle for fast landing-page scanning. */
+  compactProjects?: boolean
+  /** Emphasize primary daily stack ahead of secondary tools on landing cards. */
+  highlightCoreTags?: boolean
 }) {
+  const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({})
+
+  const hasCoreTagTiering = Boolean(
+    highlightCoreTags &&
+      section.tagGroups?.some((group) => group.coreTags && group.coreTags.length > 0),
+  )
+
   return (
     <>
       {section.description && <p>{section.description}</p>}
@@ -38,20 +54,44 @@ export function SectionBody({
       )}
 
       {section.tagGroups && section.tagGroups.length > 0 ? (
-        <div className="tag-group-list">
-          {section.tagGroups.map((group) => (
-            <div key={group.label} className="tag-group">
-              <div className="tag-group-label">{group.label}</div>
-              <div className="tag-row">
-                {group.tags.map((tag) => (
-                  <span key={tag} className="tag-chip">
-                    {tag}
-                  </span>
-                ))}
-              </div>
+        <>
+          {hasCoreTagTiering && (
+            <div className="skills-legend" aria-label="Skill tier legend">
+              <span className="skills-legend-item">
+                <span className="skills-legend-swatch skills-legend-swatch--core" aria-hidden="true" />
+                Primary daily stack
+              </span>
+              <span className="skills-legend-item">
+                <span className="skills-legend-swatch" aria-hidden="true" />
+                Production &amp; supporting tools
+              </span>
             </div>
-          ))}
-        </div>
+          )}
+          <div className="tag-group-list">
+            {section.tagGroups.map((group) => {
+              const coreSet = highlightCoreTags && group.coreTags ? new Set(group.coreTags) : null
+              return (
+                <div key={group.label} className="tag-group">
+                  <div className="tag-group-label">{group.label}</div>
+                  <div className="tag-row">
+                    {group.tags.map((tag) => {
+                      const tierClass = coreSet
+                        ? coreSet.has(tag)
+                          ? ' tag-chip--core'
+                          : ' tag-chip--secondary'
+                        : ''
+                      return (
+                        <span key={tag} className={`tag-chip${tierClass}`}>
+                          {tag}
+                        </span>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </>
       ) : (
         section.tags.length > 0 && (
           <div className="tag-row">
@@ -69,6 +109,14 @@ export function SectionBody({
           {section.projects.map((project) => {
             const isFocused = focusedProjectTitle === project.title
             const isCopied = copiedProjectTitle === project.title
+            const allHighlights = project.highlights ?? []
+            const isExpanded = !compactProjects || Boolean(expandedProjects[project.title])
+            const visibleHighlights =
+              isExpanded || allHighlights.length <= COMPACT_HIGHLIGHT_LIMIT
+                ? allHighlights
+                : allHighlights.slice(0, COMPACT_HIGHLIGHT_LIMIT)
+            const hiddenCount = allHighlights.length - visibleHighlights.length
+
             return (
               <div
                 key={project.title}
@@ -118,13 +166,32 @@ export function SectionBody({
                   </div>
                 )}
 
-                {project.highlights && project.highlights.length > 0 && (
+                {visibleHighlights.length > 0 && (
                   <ul className="highlight-list">
-                    {project.highlights.map((point) => (
+                    {visibleHighlights.map((point) => (
                       <li key={point}>{point}</li>
                     ))}
                   </ul>
                 )}
+
+                {compactProjects && allHighlights.length > COMPACT_HIGHLIGHT_LIMIT && (
+                  <button
+                    type="button"
+                    className="project-highlights-toggle"
+                    aria-expanded={isExpanded}
+                    onClick={() =>
+                      setExpandedProjects((prev) => ({
+                        ...prev,
+                        [project.title]: !prev[project.title],
+                      }))
+                    }
+                  >
+                    {isExpanded
+                      ? 'Show fewer highlights'
+                      : `Show ${hiddenCount} more architectural detail${hiddenCount === 1 ? '' : 's'}`}
+                  </button>
+                )}
+
                 {project.tags.length > 0 && (
                   <div className="tag-row">
                     {project.tags.map((tag) => (

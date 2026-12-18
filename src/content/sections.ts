@@ -15,6 +15,8 @@ export interface Stat {
 export interface TagGroup {
   label: string
   tags: string[]
+  /** Primary daily stack highlighted ahead of secondary tools on landing cards. */
+  coreTags?: string[]
 }
 
 export interface TimelineEntry {
@@ -55,7 +57,10 @@ export interface SectionContent {
 // Single source of truth for landing page and all 3D worlds.
 export const siteMeta = {
   name: 'Ansh Shukla',
+  roleEyebrow: 'Full-Stack & AI Engineer · Gujarat, India · Open to relocation',
   tagline: 'Full-stack developer: Angular depth, Django/FastAPI backends, and agentic AI systems',
+  email: 'ayshukla2001@gmail.com',
+  resumePath: '/assets/aistudio/Ansh_Shukla_Resume_1997c938.pdf',
 }
 
 export const sections: SectionContent[] = [
@@ -90,44 +95,53 @@ export const sections: SectionContent[] = [
     tagGroups: [
       {
         label: 'Frontend',
+        coreTags: ['Angular v8-21', 'TypeScript', 'RxJS', 'Signals', 'NgRx', 'Tailwind CSS'],
         tags: [
           'Angular v8-21',
           'TypeScript',
-          'JavaScript',
           'RxJS',
           'Signals',
           'NgRx',
+          'Tailwind CSS',
+          'JavaScript',
           'OnPush Change Detection',
           'SCSS',
-          'Tailwind CSS',
           'Cesium.js',
           'Three.js',
         ],
       },
       {
         label: 'Backend',
+        coreTags: ['Python', 'Django', 'FastAPI', 'PostgreSQL', 'SQLAlchemy'],
         tags: [
           'Python',
           'Django',
-          'Django REST Framework',
           'FastAPI',
-          'SQLAlchemy',
-          'Alembic',
           'PostgreSQL',
+          'SQLAlchemy',
+          'Django REST Framework',
+          'Alembic',
           'JWT & RBAC',
           'REST API Design',
         ],
       },
       {
         label: 'AI & Orchestration',
-        tags: [
+        coreTags: [
           'RAG Pipelines',
-          'Voyage & BGE Embeddings',
           'pgvector (HNSW)',
           'LLM APIs (Claude, Groq)',
           'Multi-Agent Orchestration',
-          'Context Engineering',
           'Model Context Protocol (MCP)',
+        ],
+        tags: [
+          'RAG Pipelines',
+          'pgvector (HNSW)',
+          'LLM APIs (Claude, Groq)',
+          'Multi-Agent Orchestration',
+          'Model Context Protocol (MCP)',
+          'Voyage & BGE Embeddings',
+          'Context Engineering',
           'Retrieval & Grounding Evals',
           'n8n Workflow Automation',
           'Conversational Voice Agents',
@@ -135,7 +149,8 @@ export const sections: SectionContent[] = [
       },
       {
         label: 'Cloud & Tooling',
-        tags: ['AWS S3', 'Cloudflare Pages', 'Render', 'Neon', 'Git/GitHub'],
+        coreTags: ['AWS S3', 'Cloudflare Pages', 'Git/GitHub'],
+        tags: ['AWS S3', 'Cloudflare Pages', 'Git/GitHub', 'Render', 'Neon'],
       },
     ],
     links: [],

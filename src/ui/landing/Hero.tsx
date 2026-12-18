@@ -4,21 +4,16 @@ import { siteMeta, getSection } from '../../content/sections'
 import { useMagnetic } from '../../hooks/useMagnetic'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 
-// Resume header, not a game splash screen: name, pitch, a quick-scan
-// credibility strip, and a single anchor down to the worlds showcase. No
-// diorama here and no CTA that names a specific world — every world is
-// discovered through the WorldHub below, never defaulted into.
+// Resume header, not a game splash screen: role/availability eyebrow, name,
+// pitch, quick-scan credibility strip, and primary actions (worlds + resume PDF).
 export function Hero() {
   const stats = (getSection('about')?.stats ?? []).filter((stat) => stat.heroVisible)
   const words = siteMeta.name.split(' ')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const ctaRef = useMagnetic<HTMLAnchorElement>(0.3)
+  const resumeRef = useMagnetic<HTMLAnchorElement>(0.25)
   const reducedMotion = usePrefersReducedMotion()
 
-  // useLayoutEffect so the words are already invisible (see .hero-heading-word
-  // in landing.css) before the browser paints the first frame — otherwise
-  // there'd be a flash of the fully-assembled heading before the stagger-in
-  // plays.
   useLayoutEffect(() => {
     const node = headingRef.current
     if (!node || reducedMotion) return
@@ -33,11 +28,16 @@ export function Hero() {
   return (
     <section className="hero" aria-label="Introduction">
       <div className="hero-content">
+        <p className="hero-eyebrow">
+          <span className="hero-eyebrow-dot" aria-hidden="true" />
+          {siteMeta.roleEyebrow}
+        </p>
+
         <h1 className="hero-heading" ref={headingRef} aria-label={siteMeta.name}>
           {words.map((word, i) => (
             <span key={word} className="hero-heading-word" aria-hidden="true">
               {word}
-              {i < words.length - 1 ? ' ' : ''}
+              {i < words.length - 1 ? '\u00a0' : ''}
             </span>
           ))}
         </h1>
@@ -54,9 +54,20 @@ export function Hero() {
           </div>
         )}
 
-        <a className="hero-cta" href="#worlds" ref={ctaRef}>
-          Explore my interactive worlds ↓
-        </a>
+        <div className="hero-cta-row">
+          <a className="hero-cta" href="#worlds" ref={ctaRef}>
+            Explore my interactive worlds ↓
+          </a>
+          <a
+            className="hero-cta hero-cta-secondary"
+            href={siteMeta.resumePath}
+            target="_blank"
+            rel="noreferrer"
+            ref={resumeRef}
+          >
+            Resume (PDF) ↗
+          </a>
+        </div>
       </div>
     </section>
   )

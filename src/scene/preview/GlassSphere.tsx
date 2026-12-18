@@ -17,6 +17,8 @@ interface GlassSphereProps {
   /** Use transparent clearcoat glass instead of transmission pass so internal
    *  transparent aurora curtains and snowfall particles remain sharp. */
   clearcoatGlass?: boolean
+  /** Optional callback fired once the WebGL canvas context initializes. */
+  onReady?: () => void
 }
 
 interface SpinState {
@@ -245,6 +247,7 @@ export function GlassSphere({
   daylight = false,
   eyeLevel = false,
   clearcoatGlass = false,
+  onReady,
 }: GlassSphereProps) {
   const spinRef = useRef<SpinState>({
     targetYaw: 0,
@@ -318,6 +321,7 @@ export function GlassSphere({
         }
         gl={{ alpha: true, antialias: true }}
         dpr={[1, 1.5]}
+        onCreated={() => onReady?.()}
       >
         <color attach="background" args={[skyColor]} />
         {daylight ? (

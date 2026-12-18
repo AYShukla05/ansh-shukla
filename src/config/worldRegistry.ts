@@ -51,6 +51,10 @@ export interface WorldEntry {
   accentColor: string
   /** Inner sky tone inside the WorldHub glass orb. */
   backdropColor?: string
+  /** Prebaked poster image shown immediately and used as static preview when WebGL slots are capped. */
+  previewImage?: string
+  /** Pin this world into the live WebGL highlight budget (capped at 3 simultaneous globes). */
+  highlighted?: boolean
   loadingHint?: string
   featured: boolean
   comingSoon?: boolean
@@ -67,6 +71,8 @@ export const worldRegistry: WorldEntry[] = [
     tagline: 'Step off the train and wander an isle of sweets — a portfolio to explore',
     accentColor: '#ff7eb6',
     backdropColor: '#a8d4fa',
+    previewImage: '/previews/choco-island.png',
+    highlighted: true,
     loadingHint: 'Warming up the frosting & laying the cookie trail...',
     featured: true,
     component: ChocoIslandWorld,
@@ -89,6 +95,8 @@ export const worldRegistry: WorldEntry[] = [
     tagline: 'Waddle & belly-slide across a frozen aurora island on a penguin',
     accentColor: '#34f5c5',
     backdropColor: '#0a0b0f',
+    previewImage: '/previews/ice-island.png',
+    highlighted: true,
     loadingHint: 'Sculpting the glaciers & igniting the aurora sky...',
     featured: true,
     component: IceIslandWorld,

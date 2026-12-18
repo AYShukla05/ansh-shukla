@@ -13,53 +13,43 @@ import { COMPACT_LAYOUT_BREAKPOINT } from '../../hooks/useViewportBreakpoint'
 // the planets in real pixel terms rather than gambling on tighter spacing.
 const EXPANDED_SIZE = 460
 
-// Same 6 resume sections (about, skills, project, experience, education,
-// contact) — Worlds isn't here on purpose, it's the payoff you launch into,
-// not a resume stop you read.
+// 7 landing sections (about, worlds, skills, project, experience, education,
+// contact) so both the resume sections and the 3D worlds hub are reachable
+// from the orbital map.
 //
-// radius/size are both percent-of-stage, chosen together rather than
-// independently: fitting 5 genuinely distinct, minimally-overlapping
-// orbits around a sun is a tight budget regardless of canvas size (it's a
-// relative, not absolute, constraint), and the planets that got it wrong
-// the first time were sized like they had a whole ring to themselves (30%
-// each) when the actual gap between adjacent orbits was under 10% —
-// guaranteeing constant heavy overlap regardless of angle. Smaller,
-// size-varied planets (Mercury/Mars-like inner worlds genuinely are
-// smaller than the outer gas giants) both fixes that and adds the visual
-// variety real planets have.
-//
-// angleFor() below starts every planet perfectly evenly spaced (72° apart,
-// one roughly in each direction around the sun) — verified directly, that
-// part was never the bug. duration (orbital period, seconds) is what
-// actually needs to be generous: at the old 26s period, About alone moves
-// ~14°/second, so within a few seconds of page load the "evenly spread"
-// starting arrangement had already visibly drifted toward one side purely
-// from how fast the innermost planet outran its neighbors. These periods
-// are roughly 2.5-3x longer than the first pass specifically so that drift
-// stays slow enough for the evenly-spread look to hold for most of a
-// normal visit, while closer-is-faster is still clearly true, just gentler.
-// texture picks a real-planet-inspired surface (see the .orbit-node-*
-// rules in landing.css): mottled/rocky, banded/gas-giant, or smooth/
-// ice-giant.
+// angleFor() below starts every planet evenly spaced around the sun, and
+// generous orbital periods ensure the balanced spread holds across a normal
+// visit while preserving closer-is-faster motion.
 const STOPS = [
   {
     id: 'about',
     label: 'About',
     color: '#c1592e',
-    radius: 14,
-    size: 12.5,
-    duration: 70,
+    radius: 15,
+    size: 11,
+    duration: 75,
     texture: 'mottled',
     ringed: false,
+    moon: false,
+  },
+  {
+    id: 'worlds',
+    label: 'Worlds',
+    color: '#34f5c5',
+    radius: 20.5,
+    size: 12.5,
+    duration: 98,
+    texture: 'smooth',
+    ringed: true,
     moon: false,
   },
   {
     id: 'skills',
     label: 'Skills',
     color: '#3f9fae',
-    radius: 21,
-    size: 13.5,
-    duration: 100,
+    radius: 26,
+    size: 12,
+    duration: 120,
     texture: 'mottled',
     ringed: false,
     moon: true,
@@ -68,9 +58,9 @@ const STOPS = [
     id: 'project',
     label: 'Projects',
     color: '#d9b970',
-    radius: 28,
-    size: 15,
-    duration: 135,
+    radius: 31.5,
+    size: 13.5,
+    duration: 145,
     texture: 'banded',
     ringed: true,
     moon: false,
@@ -79,8 +69,8 @@ const STOPS = [
     id: 'experience',
     label: 'Experience',
     color: '#d99450',
-    radius: 35,
-    size: 18.5,
+    radius: 37,
+    size: 16,
     duration: 175,
     texture: 'banded-spotted',
     ringed: false,
@@ -90,8 +80,8 @@ const STOPS = [
     id: 'education',
     label: 'Education',
     color: '#8a6fd6',
-    radius: 41,
-    size: 14,
+    radius: 42,
+    size: 12.5,
     duration: 200,
     texture: 'smooth',
     ringed: true,
@@ -102,8 +92,8 @@ const STOPS = [
     label: 'Contact',
     color: '#3f5fd6',
     radius: 47,
-    size: 13,
-    duration: 220,
+    size: 12,
+    duration: 225,
     texture: 'smooth',
     ringed: false,
     moon: true,

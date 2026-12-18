@@ -59,7 +59,7 @@ export function GaragePortal({ onEnterWorld, onExitWorld }: WorldComponentProps)
           &times;
         </button>
         <h2>Garage</h2>
-        <WorldHub onEnterWorld={handleEnterWorld} />
+        <WorldHub onEnterWorld={handleEnterWorld} maxLiveGlobes={0} />
         <button className="garage-return-button" onClick={handleExitWorld}>
           ← Return to landing page
         </button>

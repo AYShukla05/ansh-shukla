@@ -91,7 +91,7 @@ async function run() {
 
     const layoutCheck = await page.evaluate(() => {
       const trio = document.querySelector('.resume-bento-trio')
-      const ids = ['about', 'skills', 'project', 'experience', 'education']
+      const ids = ['about', 'worlds', 'skills', 'project', 'experience', 'education', 'contact']
       const boxes = Object.fromEntries(
         ids.map((id) => {
           const el = document.getElementById(id)
@@ -102,17 +102,42 @@ async function run() {
       const jumpLinks = Array.from(document.querySelectorAll('#project a, #project button')).filter((el) =>
         /3d|bonbon|aurora/i.test(el.textContent || ''),
       ).length
-      const worldButtons = Array.from(document.querySelectorAll('button[data-world]')).map((el) =>
-        el.getAttribute('data-world'),
-      )
-      return { hasTrio: Boolean(trio), boxes, jumpLinks, worldButtons }
+      const worldCards = Array.from(document.querySelectorAll('button[data-world]')).map((el) => ({
+        id: el.getAttribute('data-world'),
+        mode: el.getAttribute('data-webgl-mode'),
+      }))
+      const resumeLinks = Array.from(
+        document.querySelectorAll('a[href="/assets/aistudio/Ansh_Shukla_Resume_1997c938.pdf"]'),
+      ).length
+      const coreChips = document.querySelectorAll('#skills .tag-chip--core').length
+      const projectToggles = document.querySelectorAll('#project .project-highlights-toggle').length
+      return {
+        hasTrio: Boolean(trio),
+        boxes,
+        jumpLinks,
+        worldCards,
+        resumeLinks,
+        coreChips,
+        projectToggles,
+      }
     })
 
     assert.equal(layoutCheck.hasTrio, false, 'Mismatched .resume-bento-trio wrapper should be removed')
     assert.equal(layoutCheck.jumpLinks, 0, 'Project cards should not include jump-to-3D links')
-    assert.ok(layoutCheck.worldButtons.includes('choco-island'), 'WorldHub should list Bonbon Isle')
-    assert.ok(layoutCheck.worldButtons.includes('ice-island'), 'WorldHub should list Aurora Isle')
-    for (const id of ['about', 'skills', 'project', 'experience', 'education']) {
+    assert.ok(layoutCheck.worldCards.some((w) => w.id === 'choco-island'), 'WorldHub should list Bonbon Isle')
+    assert.ok(layoutCheck.worldCards.some((w) => w.id === 'ice-island'), 'WorldHub should list Aurora Isle')
+    assert.ok(
+      layoutCheck.worldCards.filter((w) => w.mode === 'live').length <= 3,
+      'Live WebGL highlighted worlds must be capped at 3',
+    )
+    assert.ok(layoutCheck.resumeLinks >= 2, 'Hero and Contact should expose Resume PDF links')
+    assert.ok(layoutCheck.coreChips > 0, 'Skills section should highlight primary daily stack')
+    assert.ok(layoutCheck.projectToggles >= 2, 'Project cards should offer expandable architectural details')
+    assert.ok(
+      layoutCheck.boxes.worlds.top < layoutCheck.boxes.skills.top,
+      'Explore Worlds should appear above Skills for immediate discovery',
+    )
+    for (const id of ['about', 'worlds', 'skills', 'project', 'experience', 'education', 'contact']) {
       assert.ok(layoutCheck.boxes[id], `Section #${id} must render`)
       assert.ok(layoutCheck.boxes[id].width > 700, `Section #${id} should use balanced full width on desktop`)
       assert.equal(
@@ -121,6 +146,19 @@ async function run() {
         `Section #${id} left edge should align with #about`,
       )
     }
+
+    // Verify Project highlight toggle + Copy Email interaction
+    const firstToggle = page.locator('#project .project-highlights-toggle').first()
+    await firstToggle.scrollIntoViewIfNeeded()
+    const toggleBefore = (await firstToggle.textContent())?.trim()
+    await firstToggle.click()
+    const toggleAfter = (await firstToggle.textContent())?.trim()
+    assert.notEqual(toggleAfter, toggleBefore, 'Project highlights toggle should expand details')
+
+    const copyEmailBtn = page.locator('#contact .contact-copy-button')
+    await copyEmailBtn.scrollIntoViewIfNeeded()
+    await copyEmailBtn.click()
+    await page.locator('#contact .contact-copy-button.is-copied').waitFor({ state: 'visible', timeout: 5000 })
 
     async function clickAtCenter(locator) {
       await locator.waitFor({ state: 'visible', timeout: 45000 })
@@ -181,7 +219,7 @@ async function run() {
     await icePortal.waitFor({ state: 'hidden', timeout: 10000 })
 
     // 4. Verify Aurora Isle deep link (?project=SmartKart)
-    await page.goto(`${BASE_URL}/worlds/ice-island?project=SmartKart`, { waitUntil: 'domcontentloaded' })
+    await page.goto(`${BASE_URL}/worlds/ice-island?project=SmartKart`, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.locator('.ice-discovery-lens').waitFor({ state: 'visible', timeout: 30000 })
     await page.locator('.ice-project-metrics').waitFor({ state: 'visible', timeout: 10000 })
     await page.locator('.ice-project-arch').waitFor({ state: 'visible', timeout: 10000 })

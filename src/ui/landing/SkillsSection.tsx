@@ -9,7 +9,7 @@ export function SkillsSection() {
     <section id="skills" className="landing-section" aria-labelledby="skills-heading">
       <div className="landing-card">
         <h2 id="skills-heading">{section.title}</h2>
-        <SectionBody section={section} />
+        <SectionBody section={section} highlightCoreTags />
       </div>
     </section>
   )

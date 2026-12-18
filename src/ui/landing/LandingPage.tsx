@@ -44,13 +44,15 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
         {!isCompact && <OrbitMap />}
       </div>
       {isCompact && <CometTrail />}
-      {/* Each resume section gets a deliberate full-width bento row with balanced
-          internal multi-column grids on desktop (2x2 skills, 2-col projects,
-          2-col experience, compact 2-zone education) instead of forcing
-          wildly uneven section heights side-by-side. */}
+      {/* Every landing section shares the same bento container so left edges,
+          card widths, and the right-hand OrbitMap gutter align cleanly from
+          About through Contact. */}
       <div className="resume-bento">
         <Reveal>
           <AboutSection />
+        </Reveal>
+        <Reveal>
+          <WorldHub onEnterWorld={onEnterWorld} />
         </Reveal>
         <Reveal>
           <SkillsSection />
@@ -64,13 +66,10 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
         <Reveal>
           <EducationSection />
         </Reveal>
+        <Reveal>
+          <ContactSection />
+        </Reveal>
       </div>
-      <Reveal>
-        <WorldHub onEnterWorld={onEnterWorld} />
-      </Reveal>
-      <Reveal>
-        <ContactSection />
-      </Reveal>
       <Reveal>
         <Footer />
       </Reveal>

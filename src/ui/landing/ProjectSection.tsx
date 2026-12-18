@@ -9,7 +9,7 @@ export function ProjectSection() {
     <section id="project" className="landing-section" aria-labelledby="project-heading">
       <div className="landing-card">
         <h2 id="project-heading">{section.title}</h2>
-        <SectionBody section={section} />
+        <SectionBody section={section} compactProjects />
       </div>
     </section>
   )

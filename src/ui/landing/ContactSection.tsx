@@ -55,6 +55,13 @@ export function ContactSection() {
   return (
     <section id="contact" className="landing-section" aria-labelledby="contact-heading">
       <div className="landing-card">
+        <div className="contact-availability">
+          <span className="contact-availability-dot" aria-hidden="true" />
+          <div className="contact-availability-copy">
+            <strong>{siteMeta.availabilityTitle}</strong>
+            <span>{siteMeta.availabilityDetail}</span>
+          </div>
+        </div>
         <h2 id="contact-heading">{section.title}</h2>
         <p>{section.description}</p>
         <div className="contact-link-row">

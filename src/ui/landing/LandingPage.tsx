@@ -26,13 +26,8 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
   const isCompact = useIsViewportBelow(COMPACT_LAYOUT_BREAKPOINT)
   const reducedMotion = usePrefersReducedMotion()
   const initialWantsWorlds = typeof window !== 'undefined' && window.location.hash === '#worlds'
-  const [worldsReady, setWorldsReady] = useState(false)
   const [priorityPreload, setPriorityPreload] = useState(initialWantsWorlds)
-  const [pendingWorldsScroll, setPendingWorldsScroll] = useState(initialWantsWorlds)
-
-  const handleWorldsReady = useCallback(() => {
-    setWorldsReady(true)
-  }, [])
+  const worldsReady = true
 
   const handlePriorityPreload = useCallback(() => {
     setPriorityPreload(true)
@@ -40,33 +35,23 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
 
   const handleJumpToWorlds = useCallback(() => {
     setPriorityPreload(true)
-    if (worldsReady) {
-      document.getElementById('worlds')?.scrollIntoView({
-        behavior: reducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      })
-    } else {
-      setPendingWorldsScroll(true)
-    }
-  }, [worldsReady, reducedMotion])
+    document.getElementById('worlds')?.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'start',
+    })
+  }, [reducedMotion])
 
   useEffect(() => {
-    if (!worldsReady || !pendingWorldsScroll) return
-    setPendingWorldsScroll(false)
-    let raf2 = 0
-    const raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        document.getElementById('worlds')?.scrollIntoView({
-          behavior: reducedMotion ? 'auto' : 'smooth',
-          block: 'start',
-        })
+    if (!initialWantsWorlds) return
+    const raf = window.requestAnimationFrame(() => {
+      document.getElementById('worlds')?.scrollIntoView({
+        behavior: 'auto',
+        block: 'start',
       })
     })
-    return () => {
-      window.cancelAnimationFrame(raf1)
-      if (raf2) window.cancelAnimationFrame(raf2)
-    }
-  }, [worldsReady, pendingWorldsScroll, reducedMotion])
+    return () => window.cancelAnimationFrame(raf)
+  }, [initialWantsWorlds])
+
 
   return (
     <div className="landing-page">
@@ -76,7 +61,7 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
       <div className="hero-bento">
         <Hero
           worldsReady={worldsReady}
-          pendingWorldsScroll={pendingWorldsScroll}
+          pendingWorldsScroll={false}
           onPriorityPreload={handlePriorityPreload}
           onExploreWorlds={handleJumpToWorlds}
         />
@@ -91,17 +76,10 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
         <Reveal>
           <AboutSection />
         </Reveal>
-        {/* Staged off-screen at real layout dimensions (not display:none, and outside
-            Reveal so GSAP never fights staging) until both live snow-globe dioramas
-            commit their first painted WebGL frames. */}
-        <div
-          className={`worlds-flow-shell ${worldsReady ? 'is-ready' : 'is-staging'}`}
-          aria-hidden={!worldsReady}
-        >
+        <div className="worlds-flow-shell is-ready">
           <WorldHub
             onEnterWorld={onEnterWorld}
             priorityPreload={priorityPreload}
-            onAllReady={handleWorldsReady}
           />
         </div>
         <Reveal>

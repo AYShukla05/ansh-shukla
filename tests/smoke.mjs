@@ -62,6 +62,8 @@ async function run() {
       `Initial entry chunk ${chunk} should not bundle Three.js WebGLRenderer`,
     )
   }
+  assert.equal(fs.existsSync(path.join(assetsDir, 'aistudio')), false, 'dist/assets must not contain aistudio/')
+  assert.equal(fs.readdirSync(assetsDir).some((f) => /^(NightIsland|CoralWayfarer)/.test(f)), false, 'Unused NightIsland/CoralWayfarer chunks should not be emitted')
 
   const executablePath = resolveChromiumExecutable()
 
@@ -101,7 +103,8 @@ async function run() {
     // 1. Landing page layout & content checks (content visible immediately; #worlds enters flow once dioramas finish rendering)
     await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' })
     await page.locator('#about').waitFor({ state: 'visible', timeout: 10000 })
-    await page.locator('.worlds-flow-shell.is-ready #worlds').waitFor({ state: 'visible', timeout: 120000 })
+    await page.locator('.worlds-flow-shell.is-ready #worlds').waitFor({ state: 'visible', timeout: 10000 })
+    await page.waitForFunction(() => { const imgs = Array.from(document.querySelectorAll('#worlds .world-card-preview-poster')); return imgs.length >= 2 && imgs.every((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0) }, null, { timeout: 10000 })
 
     const layoutCheck = await page.evaluate(() => {
       const trio = document.querySelector('.resume-bento-trio')

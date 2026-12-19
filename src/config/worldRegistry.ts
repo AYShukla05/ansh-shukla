@@ -9,8 +9,6 @@ const worldLoaders: Record<string, () => WorldModule> = {
     import('../worlds/chocoIsland/ChocoIslandWorld').then((m) => ({ default: m.ChocoIslandWorld })),
   'ice-island': () =>
     import('../worlds/iceIsland/IceIslandWorld').then((m) => ({ default: m.IceIslandWorld })),
-  'night-island': () =>
-    import('../worlds/nightIsland/NightIslandWorld').then((m) => ({ default: m.NightIslandWorld })),
 }
 
 const previewLoaders: Record<string, () => PreviewModule> = {
@@ -21,14 +19,6 @@ const previewLoaders: Record<string, () => PreviewModule> = {
   'ice-island': () =>
     import('../worlds/iceIsland/preview/IceIslandPreview').then((m) => ({
       default: m.IceIslandPreview,
-    })),
-  'night-island': () =>
-    import('../worlds/nightIsland/preview/NightIslandPreview').then((m) => ({
-      default: m.NightIslandPreview,
-    })),
-  'coral-wayfarer': () =>
-    import('../scene/preview/CoralWayfarerPreview').then((m) => ({
-      default: m.CoralWayfarerPreview,
     })),
 }
 
@@ -102,7 +92,6 @@ export function preloadWorld(id: string): void {
 
 const ChocoIslandWorld = lazy(() => loadWorld('choco-island'))
 const IceIslandWorld = lazy(() => loadWorld('ice-island'))
-const NightIslandWorld = lazy(() => loadWorld('night-island'))
 
 export interface WorldComponentProps {
   onExitWorld: () => void
@@ -129,8 +118,6 @@ export interface WorldEntry {
   component: ComponentType<WorldComponentProps>
 }
 
-const ComingSoonStub: ComponentType<WorldComponentProps> = () => null
-
 export const worldRegistry: WorldEntry[] = [
   {
     id: 'choco-island',
@@ -146,16 +133,6 @@ export const worldRegistry: WorldEntry[] = [
     component: ChocoIslandWorld,
   },
   {
-    id: 'coral-wayfarer',
-    name: 'Coral Wayfarer',
-    tagline: 'Swim through sunlit reefs and bioluminescent underwater trenches',
-    accentColor: '#2dd4bf',
-    backdropColor: '#07242e',
-    featured: false,
-    comingSoon: true,
-    component: ComingSoonStub,
-  },
-  {
     id: 'ice-island',
     name: 'Aurora Isle',
     tagline: 'Waddle & belly-slide across a frozen aurora island on a penguin',
@@ -167,16 +144,6 @@ export const worldRegistry: WorldEntry[] = [
     loadingHint: 'Sculpting the glaciers & igniting the aurora sky...',
     featured: true,
     component: IceIslandWorld,
-  },
-  {
-    id: 'night-island',
-    name: 'Night Island',
-    tagline: 'Drive a car through a neon-lit night city',
-    accentColor: '#22d3c8',
-    backdropColor: '#060911',
-    reelHighlights: ['Drift Physics Night City', 'Interactive Garage Portal'],
-    featured: false,
-    component: NightIslandWorld,
   },
 ]
 

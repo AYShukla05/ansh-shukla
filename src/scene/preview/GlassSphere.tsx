@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
@@ -34,8 +34,10 @@ interface GlassSphereProps {
   onReady?: () => void
   /** Pause continuous rendering when scrolled out of view after initial paint. */
   paused?: boolean
-  /** Fired if the WebGL context fails or is lost during initial boot. */
+  /** Fired if the WebGL context fails or is lost. */
   onContextError?: () => void
+  /** Fired if a previously lost WebGL context is restored by the browser. */
+  onContextRestored?: () => void
 }
 
 interface SpinState {
@@ -516,12 +518,32 @@ function LegacyShell({
   )
 }
 
+/** Triggers a fresh frame on resize or when waking from frameloop="demand" so
+ *  the WebGL drawing buffer never stalls on a cleared frame. */
+function ResizeAndWakeSync({ paused }: { paused: boolean }) {
+  const { size, invalidate } = useThree()
+  const prevPausedRef = useRef(paused)
+
+  useEffect(() => {
+    invalidate()
+  }, [size.width, size.height, invalidate])
+
+  useEffect(() => {
+    if (prevPausedRef.current && !paused) {
+      invalidate()
+    }
+    prevPausedRef.current = paused
+  }, [paused, invalidate])
+
+  return null
+}
+
 /** Fires onReady only after the diorama's children are mounted, the procedural
- *  environment cubemap has baked (or reached a generous fallback tick cap),
- *  shaders are pre-warmed on hardware GPUs, two real frames have rendered, and
- *  a paint frame has been scheduled — preventing empty globe flashes. */
+ *  environment cubemap has baked (or reached a fallback tick cap), shaders are
+ *  pre-warmed on hardware GPUs, two real frames have rendered, and a paint frame
+ *  has been scheduled — preventing empty globe flashes. */
 function ReadyNotifier({ onReady }: { onReady?: () => void }) {
-  const { gl, scene, camera } = useThree()
+  const { gl, scene, camera, invalidate } = useThree()
   const onReadyRef = useRef(onReady)
   const doneRef = useRef(false)
   const compiledRef = useRef(false)
@@ -532,18 +554,19 @@ function ReadyNotifier({ onReady }: { onReady?: () => void }) {
   onReadyRef.current = onReady
 
   useEffect(() => {
+    invalidate()
     return () => {
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current)
         rafIdRef.current = null
       }
     }
-  }, [])
+  }, [invalidate])
 
   useFrame(() => {
     if (doneRef.current) return
 
-    if (!scene.environment && envTicksRef.current < 16) {
+    if (!scene.environment && envTicksRef.current < 8) {
       envTicksRef.current += 1
       return
     }
@@ -560,10 +583,10 @@ function ReadyNotifier({ onReady }: { onReady?: () => void }) {
     }
 
     frameCountRef.current += 1
-    const requiredFrames = isSoftwareWebGLContext(gl.getContext()) ? 2 : 3
-    if (frameCountRef.current < requiredFrames) return
+    if (frameCountRef.current < 2) return
 
     doneRef.current = true
+    invalidate()
     rafIdRef.current = requestAnimationFrame(() => {
       rafIdRef.current = null
       onReadyRef.current?.()
@@ -586,8 +609,11 @@ export function GlassSphere({
   paused = false,
   onReady,
   onContextError,
+  onContextRestored,
 }: GlassSphereProps) {
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), [])
+  const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null)
+  const [contextGen, setContextGen] = useState(0)
   const spinRef = useRef<SpinState>({
     targetYaw: 0,
     currentYaw: 0,
@@ -602,8 +628,30 @@ export function GlassSphere({
   })
   const suppressNextClickRef = useRef(false)
   const stageRef = useRef<HTMLDivElement>(null)
+  const invalidateRef = useRef<(() => void) | null>(null)
   const onContextErrorRef = useRef(onContextError)
+  const onContextRestoredRef = useRef(onContextRestored)
   onContextErrorRef.current = onContextError
+  onContextRestoredRef.current = onContextRestored
+
+  useEffect(() => {
+    if (!canvasEl) return
+    const handleLost = (ev: Event) => {
+      ev.preventDefault()
+      onContextErrorRef.current?.()
+    }
+    const handleRestored = () => {
+      setContextGen((g) => g + 1)
+      invalidateRef.current?.()
+      onContextRestoredRef.current?.()
+    }
+    canvasEl.addEventListener('webglcontextlost', handleLost)
+    canvasEl.addEventListener('webglcontextrestored', handleRestored)
+    return () => {
+      canvasEl.removeEventListener('webglcontextlost', handleLost)
+      canvasEl.removeEventListener('webglcontextrestored', handleRestored)
+    }
+  }, [canvasEl])
 
   const baseCamPos = useMemo<[number, number, number]>(() => {
     if (collectorPlinth) return [0, 1.62, 6.28]
@@ -678,16 +726,10 @@ export function GlassSphere({
           toneMappingExposure: collectorPlinth ? (daylight ? 0.92 : 1.02) : 1.0,
         }}
         dpr={isSoftwareGl ? 1 : [1, 1.75]}
-        onCreated={({ gl }) => {
+        onCreated={({ gl, invalidate }) => {
           gl.setClearColor(0x000000, 0)
-          gl.domElement.addEventListener(
-            'webglcontextlost',
-            (ev) => {
-              ev.preventDefault()
-              onContextErrorRef.current?.()
-            },
-            { once: true },
-          )
+          invalidateRef.current = invalidate
+          setCanvasEl(gl.domElement)
         }}
       >
         {!collectorPlinth && <color attach="background" args={[skyColor]} />}
@@ -713,7 +755,7 @@ export function GlassSphere({
               shadow-normalBias={0.025}
             />
             <directionalLight position={[-3.4, 2.4, -2.6]} intensity={0.72} color="#93c5fd" />
-            <Environment frames={1} resolution={isSoftwareGl ? 32 : 128} environmentIntensity={0.4}>
+            <Environment frames={1} resolution={isSoftwareGl ? 32 : 64} environmentIntensity={0.4}>
               <Lightformer
                 form="rect"
                 intensity={2.8}
@@ -761,7 +803,7 @@ export function GlassSphere({
             />
             <directionalLight position={[-3.0, 2.2, -2.8]} intensity={0.7} color="#67e8f9" />
             <pointLight position={[-2.2, 1.1, 2.6]} intensity={4.5} color="#dbeafe" distance={12} decay={2} />
-            <Environment frames={1} resolution={isSoftwareGl ? 32 : 128} environmentIntensity={0.6}>
+            <Environment frames={1} resolution={isSoftwareGl ? 32 : 64} environmentIntensity={0.6}>
               <Lightformer
                 form="rect"
                 intensity={2.9}
@@ -814,7 +856,8 @@ export function GlassSphere({
           />
         )}
 
-        <ReadyNotifier onReady={onReady} />
+        <ResizeAndWakeSync paused={paused} />
+        <ReadyNotifier key={contextGen} onReady={onReady} />
       </Canvas>
     </div>
   )

@@ -1225,6 +1225,47 @@
       border-box;
 }
 
+.contact-availability {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 22px;
+  border-radius: 11px;
+  border: 1px solid rgba(52, 245, 197, 0.28);
+  background: rgba(52, 245, 197, 0.06);
+  flex-wrap: wrap;
+}
+
+.contact-availability-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34f5c5;
+  box-shadow: 0 0 10px rgba(52, 245, 197, 0.6);
+  flex-shrink: 0;
+}
+
+.contact-availability-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.contact-availability-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--landing-fg);
+}
+
+.contact-availability-copy span {
+  font-size: 12.5px;
+  color: var(--landing-fg-soft);
+}
+
+
 .contact-link-row {
   display: flex;
   flex-wrap: wrap;
@@ -1347,24 +1388,17 @@
 }
 
 .worlds-flow-shell {
+  position: relative;
   min-width: 0;
 }
 
 .worlds-flow-shell.is-staging {
-  position: fixed;
-  top: 0;
-  left: -200vw;
-  width: 920px;
-  max-width: none;
   opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  z-index: -10;
+  transition: opacity 0.28s ease;
 }
 
 .worlds-flow-shell.is-ready {
-  position: relative;
-  animation: worlds-fade-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  opacity: 1;
 }
 
 @keyframes worlds-fade-in {
@@ -1467,12 +1501,11 @@
   text-align: center;
   font-family: inherit;
   color: var(--landing-fg);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(12, 16, 30, 0.78);
   border: 1px solid color-mix(in srgb, var(--world-accent) 45%, transparent);
   border-radius: 16px;
   padding: 24px 20px;
   cursor: pointer;
-  backdrop-filter: blur(8px);
   transition:
     transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.25s ease,
@@ -1523,7 +1556,7 @@
   object-fit: cover;
   display: block;
   pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.35s ease 0.08s;
 }
 
 .world-card-preview-poster.is-hidden {
@@ -1545,7 +1578,7 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.38s ease;
 }
 
 .world-card-sphere-layer.is-ready {
@@ -1661,10 +1694,10 @@
   background:
     radial-gradient(
       ellipse at 50% 24%,
-      color-mix(in srgb, var(--world-accent) 8%, transparent),
+      color-mix(in srgb, var(--world-accent) 9%, transparent),
       transparent 62%
     ),
-    rgba(255, 255, 255, 0.028);
+    rgba(12, 16, 30, 0.78);
 }
 
 .world-card-preview--collector .world-card-preview-clip {
@@ -1676,6 +1709,17 @@
 
 .world-card-preview--collector .world-card-preview-poster {
   object-fit: contain;
+}
+
+.world-card-preview--collector .world-card-preview-fallback {
+  inset: 10% 10% 14%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 34%,
+    color-mix(in srgb, var(--world-accent) 28%, rgba(255, 255, 255, 0.08)),
+    color-mix(in srgb, var(--world-backdrop) 55%, transparent) 66%,
+    transparent 74%
+  );
 }
 
 .world-card-preview--collector .world-card-preview-frame,
@@ -1717,6 +1761,12 @@
   font-weight: 700;
   color: var(--world-accent);
   margin-top: 4px;
+}
+
+.world-hub-fallback-note {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--landing-fg-muted);
 }
 
 .world-hub-empty {

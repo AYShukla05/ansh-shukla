@@ -1,4 +1,4 @@
-import type { ProjectEntry } from './sections'
+import type { ProjectEntry } from './sections.ts'
 
 // Single source of truth for Projects across the landing page, Night Island,
 // and Choco Island's Project Port (one ship spawns dynamically per entry).
@@ -121,10 +121,6 @@ export const projects: ProjectEntry[] = [
       'Playwright',
     ],
     links: [
-      {
-        label: 'Live Site',
-        href: 'https://ais-pre-6byig5qg5a4siqfrs4dved-992457167485.asia-northeast1.run.app/',
-      },
       { label: 'Source Code', href: 'https://github.com/AYShukla05/ansh-shukla' },
     ],
   },

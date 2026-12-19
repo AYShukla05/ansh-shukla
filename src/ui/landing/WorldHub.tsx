@@ -25,6 +25,9 @@ import { detectWebGLSupport } from '../../scene/webglUtils'
 type GlassSphereComponent = Awaited<ReturnType<typeof loadGlassSphere>>['GlassSphere']
 
 const DEFAULT_MAX_LIVE_WEBGL = 3
+const POSTER_RETRY_DELAYS_MS = [800, 2000]
+const STAGGER_SETTLE_TIMEOUT_MS = 8000
+const READY_SAFETY_TIMEOUT_MS = 2500
 
 interface WorldHubProps {
   onEnterWorld: (worldId: string) => void
@@ -33,8 +36,8 @@ interface WorldHubProps {
   maxLiveGlobes?: number
   /** Skip idle deferral and start fetching 3D diorama chunks immediately. */
   priorityPreload?: boolean
-  /** Fired once every highlighted globe has rendered its first real frames (or
-   *  its fallback poster has decoded when WebGL is unavailable). */
+  /** Fired once highlighted cards have decoded their crisp snow-globe posters
+   *  (or rendered their live WebGL frames). */
   onAllReady?: () => void
 }
 
@@ -77,6 +80,7 @@ function selectHighlightedIds(worlds: WorldEntry[], maxLiveGlobes: number): Set<
 function WorldCard({
   world,
   isHighlighted,
+  canStaggerMount,
   reelActive,
   webglSupported,
   loadFailed,
@@ -84,10 +88,13 @@ function WorldCard({
   PreviewScene,
   onRequestHoverLoad,
   onCardReady,
+  onLiveSettled,
+  onLiveActiveChange,
   onEnter,
 }: {
   world: WorldEntry
   isHighlighted: boolean
+  canStaggerMount: boolean
   reelActive: boolean
   webglSupported: boolean
   loadFailed: boolean
@@ -95,16 +102,24 @@ function WorldCard({
   PreviewScene: ComponentType | null
   onRequestHoverLoad: (worldId: string) => void
   onCardReady: (worldId: string) => void
+  onLiveSettled: (worldId: string) => void
+  onLiveActiveChange: (worldId: string, active: boolean) => void
   onEnter: () => void
 }) {
-  const { ref, isInView } = useInView<HTMLSpanElement>({ rootMargin: '240px' })
+  const { ref, isInView } = useInView<HTMLSpanElement>({ rootMargin: '180px' })
   const imgRef = useRef<HTMLImageElement>(null)
+  const retryTimerRef = useRef<number | null>(null)
   const reportedReadyRef = useRef(false)
+  const settledRef = useRef(false)
+
   const [isHovered, setIsHovered] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
+  const [liveActivated, setLiveActivated] = useState(false)
+  const [posterRetry, setPosterRetry] = useState(0)
   const [posterFailed, setPosterFailed] = useState(false)
   const [posterLoaded, setPosterLoaded] = useState(false)
   const [sphereReady, setSphereReady] = useState(false)
+  const [sphereLost, setSphereLost] = useState(false)
   const [sphereFailed, setSphereFailed] = useState(false)
 
   const useCollector = world.id === 'choco-island' || world.id === 'ice-island'
@@ -112,13 +127,25 @@ function WorldCard({
   const chunksReady = Boolean(GlassSphere && PreviewScene)
   const canUseWebGL = webglSupported && !loadFailed && !sphereFailed
 
-  // Highlighted cards mount immediately (without waiting for isInView) so the
-  // off-screen landing staging wrapper finishes rendering before reveal.
-  const shouldMountWebGL =
-    canUseWebGL && chunksReady && (isHighlighted || (isInView && (isHovered || isFocused)))
-  const usingPosterFallback = isHighlighted && !canUseWebGL
-  const showPoster = !isHighlighted || usingPosterFallback
-  const previewSrc = world.previewImage ?? `/previews/${world.id}.png`
+  // Activate live WebGL immediately on hover/focus (via event handlers), or after
+  // a brief 180ms settle when a highlighted globe is actually near the viewport.
+  // Once activated, keep the context mounted and pause via frameloop="demand" off-screen.
+  useEffect(() => {
+    if (liveActivated || !canUseWebGL || !chunksReady) return
+    if (isHighlighted && isInView && canStaggerMount) {
+      const timer = window.setTimeout(() => setLiveActivated(true), 180)
+      return () => window.clearTimeout(timer)
+    }
+  }, [liveActivated, canUseWebGL, chunksReady, isHighlighted, isInView, canStaggerMount])
+
+  // Always show the crisp finished collector snow-globe PNG immediately as the
+  // base layer, then cross-fade once real 3D frames are committed.
+  const shouldMountWebGL = canUseWebGL && chunksReady && (liveActivated || isHovered || isFocused)
+  const isLiveVisible = shouldMountWebGL && sphereReady && !sphereLost
+  const showPoster = !posterFailed
+
+  const basePreviewSrc = world.previewImage ?? `/previews/${world.id}.png`
+  const previewSrc = posterRetry > 0 ? `${basePreviewSrc}?r=${posterRetry}` : basePreviewSrc
   const highlights = world.reelHighlights ?? []
 
   const reportReady = useCallback(() => {
@@ -127,35 +154,106 @@ function WorldCard({
     onCardReady(world.id)
   }, [onCardReady, world.id])
 
-  useEffect(() => {
-    if (!shouldMountWebGL) {
-      setSphereReady(false)
-    }
-  }, [shouldMountWebGL])
+  const reportSettled = useCallback(() => {
+    if (settledRef.current) return
+    settledRef.current = true
+    onLiveSettled(world.id)
+  }, [onLiveSettled, world.id])
 
-  // If WebGL is unavailable or fails for a highlighted card, gate readiness on
-  // the decoded static poster (or immediately if the poster also fails).
+  // Clean up any pending poster retry timer on unmount.
   useEffect(() => {
-    if (!usingPosterFallback) return
-    if (posterFailed || posterLoaded) {
-      reportReady()
-      return
+    return () => {
+      if (retryTimerRef.current !== null) {
+        window.clearTimeout(retryTimerRef.current)
+        retryTimerRef.current = null
+      }
     }
+  }, [])
+
+  // Detect already-cached poster images without locking failures synchronously.
+  useEffect(() => {
     const img = imgRef.current
-    if (img && img.complete) {
-      if (img.naturalWidth > 0) setPosterLoaded(true)
-      else setPosterFailed(true)
+    if (img && img.complete && img.naturalWidth > 0) {
+      setPosterLoaded(true)
       reportReady()
     }
-  }, [usingPosterFallback, posterFailed, posterLoaded, reportReady])
+  }, [previewSrc, reportReady])
 
-  const handleSphereReady = useCallback(() => {
-    setSphereReady(true)
+  // Safety timeout so readiness is never stalled indefinitely by a slow network.
+  useEffect(() => {
+    if (!isHighlighted || reportedReadyRef.current) return
+    const timer = window.setTimeout(() => reportReady(), READY_SAFETY_TIMEOUT_MS)
+    return () => window.clearTimeout(timer)
+  }, [isHighlighted, reportReady])
+
+  // If WebGL cannot mount on a highlighted card, settle immediately so siblings aren't gated.
+  useEffect(() => {
+    if (!isHighlighted) return
+    if (!canUseWebGL) {
+      reportSettled()
+    }
+  }, [isHighlighted, canUseWebGL, reportSettled])
+
+  // Prevent a slow software-GL first globe from blocking the second globe forever.
+  useEffect(() => {
+    if (!shouldMountWebGL || settledRef.current) return
+    const timer = window.setTimeout(() => reportSettled(), STAGGER_SETTLE_TIMEOUT_MS)
+    return () => window.clearTimeout(timer)
+  }, [shouldMountWebGL, reportSettled])
+
+
+  useEffect(() => {
+    onLiveActiveChange(world.id, isLiveVisible)
+  }, [world.id, isLiveVisible, onLiveActiveChange])
+
+  useEffect(() => {
+    return () => {
+      onLiveActiveChange(world.id, false)
+    }
+  }, [world.id, onLiveActiveChange])
+
+  const handlePosterLoad = useCallback(() => {
+    setPosterFailed(false)
+    setPosterLoaded(true)
     reportReady()
   }, [reportReady])
 
-  const handleSphereError = useCallback(() => {
+  const handlePosterError = useCallback(() => {
+    if (posterRetry < POSTER_RETRY_DELAYS_MS.length) {
+      const delay = POSTER_RETRY_DELAYS_MS[posterRetry]
+      if (retryTimerRef.current !== null) window.clearTimeout(retryTimerRef.current)
+      retryTimerRef.current = window.setTimeout(() => {
+        retryTimerRef.current = null
+        setPosterRetry((r) => r + 1)
+      }, delay)
+      return
+    }
+    setPosterFailed(true)
+    reportReady()
+  }, [posterRetry, reportReady])
+
+  const handleSphereReady = useCallback(() => {
+    setSphereLost(false)
+    setSphereReady(true)
+    reportReady()
+    reportSettled()
+  }, [reportReady, reportSettled])
+
+  const handleBoundaryError = useCallback(() => {
+    setSphereReady(false)
     setSphereFailed(true)
+    reportSettled()
+  }, [reportSettled])
+
+  const handleContextLost = useCallback(() => {
+    setSphereReady(false)
+    setSphereLost(true)
+    reportSettled()
+  }, [reportSettled])
+
+  const handleContextRestored = useCallback(() => {
+    // Keep the crisp poster visible until ReadyNotifier commits 2 fresh frames.
+    setSphereLost(false)
   }, [])
 
   const style = {
@@ -171,10 +269,13 @@ function WorldCard({
       ? 'hover-live'
       : 'prebaked'
 
-  const dioramaReady = sphereReady || (usingPosterFallback && (posterLoaded || posterFailed))
+  const dioramaReady = posterLoaded || isLiveVisible || posterFailed
 
   const triggerHoverLoad = () => {
-    if (!isHighlighted && canUseWebGL) {
+    if (canUseWebGL && chunksReady && !liveActivated) {
+      setLiveActivated(true)
+    }
+    if (webglSupported && (!chunksReady || loadFailed)) {
       onRequestHoverLoad(world.id)
     }
     preloadWorld(world.id)
@@ -186,6 +287,7 @@ function WorldCard({
       className={`world-card${isHighlighted ? ' world-card--highlighted' : ' world-card--prebaked'}${useCollector ? ' world-card--collector' : ''}`}
       data-world={world.id}
       data-webgl-mode={webglMode}
+      data-live-3d={isLiveVisible ? 'true' : 'false'}
       data-diorama-ready={dioramaReady ? 'true' : 'false'}
       style={style}
       onClick={onEnter}
@@ -207,31 +309,25 @@ function WorldCard({
         ref={ref}
       >
         <span className="world-card-preview-clip">
-          {showPoster && !posterFailed && (
+          {showPoster && (
             <img
               ref={imgRef}
-              className={`world-card-preview-poster${sphereReady ? ' is-hidden' : ''}`}
+              className={`world-card-preview-poster${isLiveVisible ? ' is-hidden' : ''}`}
               src={previewSrc}
               alt=""
-              loading={usingPosterFallback ? 'eager' : 'lazy'}
+              loading={isHighlighted ? 'eager' : 'lazy'}
               decoding="async"
               draggable={false}
-              onLoad={() => {
-                setPosterLoaded(true)
-                if (usingPosterFallback) reportReady()
-              }}
-              onError={() => {
-                setPosterFailed(true)
-                if (usingPosterFallback) reportReady()
-              }}
+              onLoad={handlePosterLoad}
+              onError={handlePosterError}
             />
           )}
-          {posterFailed && !shouldMountWebGL && (
+          {posterFailed && !isLiveVisible && (
             <span className="world-card-preview-fallback" aria-hidden="true" />
           )}
           {shouldMountWebGL && GlassSphere && PreviewScene && (
-            <span className={`world-card-sphere-layer${sphereReady ? ' is-ready' : ''}`}>
-              <SphereErrorBoundary onError={handleSphereError}>
+            <span className={`world-card-sphere-layer${isLiveVisible ? ' is-ready' : ''}`}>
+              <SphereErrorBoundary onError={handleBoundaryError}>
                 <GlassSphere
                   rimColor={world.accentColor}
                   skyColor={world.backdropColor ?? '#0c1020'}
@@ -241,9 +337,10 @@ function WorldCard({
                   collectorPlinth={useCollector}
                   plinthTheme={plinthTheme}
                   motionReel={reelActive}
-                  paused={sphereReady && !isInView && !isHovered && !isFocused}
+                  paused={isLiveVisible && !isInView && !isHovered && !isFocused}
                   onReady={handleSphereReady}
-                  onContextError={handleSphereError}
+                  onContextError={handleContextLost}
+                  onContextRestored={handleContextRestored}
                 >
                   <PreviewScene />
                 </GlassSphere>
@@ -281,9 +378,13 @@ export function WorldHub({
   const [previews, setPreviews] = useState<Record<string, ComponentType>>({})
   const [loadFailed, setLoadFailed] = useState(false)
   const [readyIds, setReadyIds] = useState<Set<string>>(() => new Set())
+  const [settledIds, setSettledIds] = useState<Set<string>>(() => new Set())
+  const [liveActiveIds, setLiveActiveIds] = useState<Set<string>>(() => new Set())
   const allReadyFiredRef = useRef(false)
   const onAllReadyRef = useRef(onAllReady)
-  onAllReadyRef.current = onAllReady
+  useEffect(() => {
+    onAllReadyRef.current = onAllReady
+  }, [onAllReady])
 
   const reelActive = reelEnabled && !reducedMotion
 
@@ -300,10 +401,15 @@ export function WorldHub({
     [worlds, maxLiveGlobes],
   )
 
+  const highlightedOrder = useMemo(
+    () => worlds.filter((w) => highlightedIds.has(w.id)).map((w) => w.id),
+    [worlds, highlightedIds],
+  )
+
   // Background-preload GlassSphere + featured playable diorama chunks once the
   // landing page has painted (or immediately when priorityPreload is active).
   useEffect(() => {
-    if (maxLiveGlobes <= 0 || !webglSupported) return
+    if (maxLiveGlobes <= 0 || !webglSupported || loadFailed) return
     if (sphereComp && [...highlightedIds].every((id) => Boolean(previews[id]))) return
 
     let cancelled = false
@@ -311,6 +417,7 @@ export function WorldHub({
       preloadFeaturedDioramas()
         .then(({ GlassSphere, previews: loaded }) => {
           if (cancelled) return
+          setLoadFailed(false)
           setSphereComp(() => GlassSphere)
           setPreviews((prev) => ({ ...prev, ...loaded }))
         })
@@ -332,34 +439,57 @@ export function WorldHub({
       cancelIdleCallback?: (id: number) => void
     }
     if (typeof win.requestIdleCallback === 'function') {
-      const idleId = win.requestIdleCallback(startLoad, { timeout: 250 })
+      const idleId = win.requestIdleCallback(startLoad, { timeout: 350 })
       return () => {
         cancelled = true
         win.cancelIdleCallback?.(idleId)
       }
     }
-    const timer = window.setTimeout(startLoad, 80)
+    const timer = window.setTimeout(startLoad, 120)
     return () => {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [maxLiveGlobes, webglSupported, priorityPreload, sphereComp, previews, highlightedIds])
+  }, [maxLiveGlobes, webglSupported, loadFailed, priorityPreload, sphereComp, previews, highlightedIds])
 
-  const handleRequestHoverLoad = useCallback((worldId: string) => {
-    if (!webglSupported) return
-    void Promise.all([loadGlassSphere(), loadWorldPreview(worldId)])
-      .then(([sphereMod, previewMod]) => {
-        setSphereComp((prev: GlassSphereComponent | null) => prev ?? sphereMod.GlassSphere)
-        setPreviews((prev) => (prev[worldId] ? prev : { ...prev, [worldId]: previewMod.default }))
-      })
-      .catch(() => {})
-  }, [webglSupported])
+  const handleRequestHoverLoad = useCallback(
+    (worldId: string) => {
+      if (!webglSupported) return
+      setLoadFailed(false)
+      void Promise.all([loadGlassSphere(), loadWorldPreview(worldId)])
+        .then(([sphereMod, previewMod]) => {
+          setSphereComp((prev: GlassSphereComponent | null) => prev ?? sphereMod.GlassSphere)
+          setPreviews((prev) => (prev[worldId] ? prev : { ...prev, [worldId]: previewMod.default }))
+        })
+        .catch(() => {})
+    },
+    [webglSupported],
+  )
 
   const handleCardReady = useCallback((worldId: string) => {
     setReadyIds((prev) => {
       if (prev.has(worldId)) return prev
       const next = new Set(prev)
       next.add(worldId)
+      return next
+    })
+  }, [])
+
+  const handleLiveSettled = useCallback((worldId: string) => {
+    setSettledIds((prev) => {
+      if (prev.has(worldId)) return prev
+      const next = new Set(prev)
+      next.add(worldId)
+      return next
+    })
+  }, [])
+
+  const handleLiveActiveChange = useCallback((worldId: string, active: boolean) => {
+    setLiveActiveIds((prev) => {
+      if (prev.has(worldId) === active) return prev
+      const next = new Set(prev)
+      if (active) next.add(worldId)
+      else next.delete(worldId)
       return next
     })
   }, [])
@@ -378,12 +508,14 @@ export function WorldHub({
     onAllReadyRef.current?.()
   }, [maxLiveGlobes, highlightedIds, readyIds])
 
+  const hasLiveGlobe = liveActiveIds.size > 0
+
   return (
     <section id="worlds" className="landing-section" aria-labelledby="worlds-heading">
       <div className="landing-card landing-card-worlds">
         <div className="world-hub-header">
           <h2 id="worlds-heading">Explore My Worlds</h2>
-          {!reducedMotion && (
+          {!reducedMotion && hasLiveGlobe && (
             <button
               type="button"
               className={`world-reel-toggle${reelActive ? ' is-live' : ''}`}
@@ -403,23 +535,36 @@ export function WorldHub({
           Each snow-globe opens a full interactive 3D world built from this same profile. Drag to
           inspect, or step inside for a 1-click guided tour.
         </p>
+        {!webglSupported && (
+          <p className="world-hub-fallback-note">
+            Showing crisp snow-globe artwork — interactive 3D preview requires WebGL on this device.
+          </p>
+        )}
         {worlds.length > 0 ? (
           <div className="world-grid">
-            {worlds.map((world) => (
-              <WorldCard
-                key={world.id}
-                world={world}
-                isHighlighted={highlightedIds.has(world.id)}
-                reelActive={reelActive}
-                webglSupported={webglSupported}
-                loadFailed={loadFailed}
-                GlassSphere={sphereComp}
-                PreviewScene={previews[world.id] ?? null}
-                onRequestHoverLoad={handleRequestHoverLoad}
-                onCardReady={handleCardReady}
-                onEnter={() => onEnterWorld(world.id)}
-              />
-            ))}
+            {worlds.map((world) => {
+              const highlightIndex = highlightedOrder.indexOf(world.id)
+              const canStaggerMount =
+                highlightIndex <= 0 || settledIds.has(highlightedOrder[highlightIndex - 1])
+              return (
+                <WorldCard
+                  key={world.id}
+                  world={world}
+                  isHighlighted={highlightIndex !== -1}
+                  canStaggerMount={canStaggerMount}
+                  reelActive={reelActive}
+                  webglSupported={webglSupported}
+                  loadFailed={loadFailed}
+                  GlassSphere={sphereComp}
+                  PreviewScene={previews[world.id] ?? null}
+                  onRequestHoverLoad={handleRequestHoverLoad}
+                  onCardReady={handleCardReady}
+                  onLiveSettled={handleLiveSettled}
+                  onLiveActiveChange={handleLiveActiveChange}
+                  onEnter={() => onEnterWorld(world.id)}
+                />
+              )
+            })}
           </div>
         ) : (
           <p className="world-hub-empty">

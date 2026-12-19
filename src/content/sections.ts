@@ -1,4 +1,4 @@
-import { projects } from './projects'
+import { projects } from './projects.ts'
 
 export interface ContentLink {
   label: string
@@ -59,8 +59,11 @@ export interface SectionContent {
 // Single source of truth for landing page and all 3D worlds.
 export const siteMeta = {
   name: 'Ansh Shukla',
-  roleEyebrow: 'Full-Stack & AI Engineer · Gujarat, India · Open to relocation',
+  roleEyebrow: 'Open to full-time roles · Gujarat, India · Remote or relocation',
   tagline: 'Full-stack developer: Angular depth, Django/FastAPI backends, and agentic AI systems',
+  availabilityTitle: 'Available for full-time Full-Stack & AI Engineer roles',
+  availabilityDetail:
+    'Ready to join product or AI teams immediately — remote or willing to relocate.',
   email: 'ayshukla2001@gmail.com',
   resumePath: '/Ansh-Shukla-Resume.pdf',
 }

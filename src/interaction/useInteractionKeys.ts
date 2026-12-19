@@ -8,6 +8,17 @@ const DRIVE_KEYS = new Set(controlsMap.flatMap((c) => c.keys))
 export function useInteractionKeys() {
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      const target = e.target
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+
       // Driving implies the visitor's intent has shifted back to the game,
       // not whatever UI element (e.g. a hidden-nav button) still happens to
       // hold focus from earlier keyboard navigation. Left focused, that

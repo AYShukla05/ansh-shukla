@@ -1,0 +1,1559 @@
+/* ==========================================================================
+   Ansh.ai — Interactive AI Representative (Landing + Bonbon Isle + Aurora Isle)
+   ========================================================================== */
+
+.pip-root {
+  --pip-font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --pip-font-body: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --pip-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Default: Landing (deep-space observatory) */
+  --pip-bg: rgba(8, 13, 28, 0.94);
+  --pip-surface: rgba(16, 25, 48, 0.84);
+  --pip-surface-hover: rgba(26, 40, 74, 0.94);
+  --pip-card-bg: rgba(12, 20, 40, 0.92);
+  --pip-concierge-bg: rgba(234, 182, 118, 0.08);
+  --pip-concierge-border: rgba(234, 182, 118, 0.4);
+  --pip-user-bg: rgba(52, 245, 197, 0.14);
+  --pip-user-border: rgba(52, 245, 197, 0.36);
+  --pip-border: rgba(154, 190, 255, 0.2);
+  --pip-border-strong: rgba(234, 182, 118, 0.44);
+  --pip-accent: #34f5c5;
+  --pip-accent-ink: #041c17;
+  --pip-accent-soft: rgba(52, 245, 197, 0.12);
+  --pip-ramp: #eab676;
+  --pip-text: #eef4ff;
+  --pip-muted: #9ab0d1;
+  --pip-shadow: 0 24px 60px rgba(2, 6, 18, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  --pip-trigger-bg: #0a1226;
+  --pip-trigger-shadow: 0 14px 34px rgba(2, 6, 20, 0.62), 0 0 22px rgba(52, 245, 197, 0.2);
+  --pip-error-bg: rgba(244, 63, 94, 0.12);
+  --pip-error-border: rgba(251, 113, 133, 0.38);
+  --pip-error-text: #fecdd3;
+  --pip-code-bg: rgba(5, 10, 22, 0.72);
+
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: var(--pip-font-body);
+  color: var(--pip-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.pip-root--landing {
+  right: calc(env(safe-area-inset-right, 0px) + 22px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  align-items: flex-end;
+}
+
+/* Bonbon Isle (crisp opaque cream-cocoa parchment & berry rose — zero backdrop-filter over WebGL) */
+.pip-root--choco-island {
+  --pip-bg: rgba(255, 250, 242, 0.98);
+  --pip-surface: rgba(246, 234, 218, 0.92);
+  --pip-surface-hover: rgba(239, 220, 196, 0.98);
+  --pip-card-bg: #fffdf9;
+  --pip-concierge-bg: rgba(216, 150, 56, 0.1);
+  --pip-concierge-border: rgba(180, 112, 28, 0.38);
+  --pip-user-bg: rgba(200, 55, 113, 0.11);
+  --pip-user-border: rgba(200, 55, 113, 0.34);
+  --pip-border: rgba(132, 68, 42, 0.22);
+  --pip-border-strong: rgba(200, 55, 113, 0.44);
+  --pip-accent: #c83771;
+  --pip-accent-ink: #fffaf5;
+  --pip-accent-soft: rgba(200, 55, 113, 0.1);
+  --pip-ramp: #d48c28;
+  --pip-text: #34180a;
+  --pip-muted: #6e432e;
+  --pip-shadow: 0 22px 52px rgba(58, 22, 8, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.72) inset;
+  --pip-trigger-bg: #f6e1c6;
+  --pip-trigger-shadow: 0 12px 28px rgba(64, 24, 8, 0.34), 0 0 20px rgba(212, 140, 40, 0.26);
+  --pip-error-bg: rgba(190, 24, 93, 0.08);
+  --pip-error-border: rgba(190, 24, 93, 0.34);
+  --pip-error-text: #881337;
+  --pip-code-bg: rgba(74, 34, 16, 0.06);
+
+  left: calc(env(safe-area-inset-left, 0px) + 20px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  align-items: flex-start;
+}
+
+/* Aurora Isle (crisp opaque polar midnight & glacier teal — zero backdrop-filter over WebGL) */
+.pip-root--ice-island {
+  --pip-bg: rgba(7, 17, 32, 0.97);
+  --pip-surface: rgba(14, 32, 56, 0.92);
+  --pip-surface-hover: rgba(22, 48, 82, 0.98);
+  --pip-card-bg: rgba(10, 24, 44, 0.96);
+  --pip-concierge-bg: rgba(125, 211, 252, 0.09);
+  --pip-concierge-border: rgba(125, 211, 252, 0.38);
+  --pip-user-bg: rgba(167, 139, 250, 0.16);
+  --pip-user-border: rgba(167, 139, 250, 0.38);
+  --pip-border: rgba(125, 211, 252, 0.24);
+  --pip-border-strong: rgba(52, 245, 197, 0.44);
+  --pip-accent: #34f5c5;
+  --pip-accent-ink: #041d19;
+  --pip-accent-soft: rgba(52, 245, 197, 0.12);
+  --pip-ramp: #7dd3fc;
+  --pip-text: #edf7ff;
+  --pip-muted: #94b8d4;
+  --pip-shadow: 0 24px 60px rgba(2, 8, 22, 0.68), 0 0 0 1px rgba(186, 230, 253, 0.08) inset;
+  --pip-trigger-bg: #08182b;
+  --pip-trigger-shadow: 0 14px 34px rgba(2, 8, 22, 0.62), 0 0 22px rgba(52, 245, 197, 0.22);
+  --pip-code-bg: rgba(4, 10, 22, 0.72);
+
+  left: calc(env(safe-area-inset-left, 0px) + 20px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  align-items: flex-start;
+}
+
+/* Hide cleanly during full-frame photo / telescope modes */
+body.choco-postcard-mode .pip-root,
+body.choco-telescope-mode .pip-root {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   SVG Avatar Animations
+   -------------------------------------------------------------------------- */
+
+.pip-avatar {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.pip-avatar-body {
+  transform-box: view-box;
+  transform-origin: 50px 78px;
+  animation: pipBreathe 4.2s ease-in-out infinite;
+}
+
+.pip-avatar-head {
+  transform-box: view-box;
+  transform-origin: 50px 62px;
+  transition: transform 220ms ease;
+}
+
+.pip-avatar--happy .pip-avatar-body {
+  animation: pipHop 0.82s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.pip-avatar--curious .pip-avatar-head {
+  transform: rotate(-5deg) translateY(-0.5px);
+}
+
+.pip-avatar--thinking .pip-avatar-head {
+  transform: rotate(3.5deg) translateY(-0.5px);
+}
+
+.pip-avatar--acting .pip-avatar-body {
+  animation: pipActPulse 0.9s ease-in-out infinite;
+}
+
+.pip-avatar-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 80ms ease;
+}
+
+.pip-avatar-eyes.is-blinking {
+  transform: scaleY(0.08);
+}
+
+.pip-avatar-mouth--speaking {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pipSpeak 0.32s ease-in-out infinite;
+}
+
+.pip-avatar-listen-ring {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  animation: pipListenRing 1.35s ease-out infinite;
+}
+
+.pip-avatar-steam {
+  animation: pipSteam 2.4s ease-in-out infinite;
+}
+
+.pip-avatar-lantern {
+  animation: pipLantern 2.8s ease-in-out infinite;
+}
+
+.pip-avatar-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.88;
+  transition: transform 260ms ease, opacity 220ms ease;
+}
+
+.pip-avatar--thinking .pip-avatar-spark {
+  animation: pipSparkSpin 1.8s linear infinite;
+}
+
+.pip-avatar-sparkles {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.7);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.pip-avatar--happy .pip-avatar-sparkles,
+.pip-avatar--acting .pip-avatar-sparkles {
+  opacity: 1;
+  animation: pipSparkle 1.1s ease-in-out infinite;
+}
+
+@keyframes pipBreathe {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.3px); }
+}
+
+@keyframes pipHop {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  38% { transform: translateY(-3px) scale(1.02, 0.985); }
+  72% { transform: translateY(0.5px) scale(0.99, 1.01); }
+}
+
+@keyframes pipActPulse {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-1.5px) scale(1.025); }
+}
+
+@keyframes pipSpeak {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1.2); }
+}
+
+@keyframes pipListenRing {
+  0% { transform: scale(0.98); opacity: 0.85; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+
+@keyframes pipSteam {
+  0%, 100% { transform: translateY(0px); opacity: 0.45; }
+  50% { transform: translateY(-2.4px); opacity: 0.9; }
+}
+
+@keyframes pipLantern {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 1; }
+}
+
+@keyframes pipSparkSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(180deg); }
+}
+
+@keyframes pipSparkle {
+  0%, 100% { transform: scale(0.86) rotate(0deg); opacity: 0.72; }
+  50% { transform: scale(1.12) rotate(14deg); opacity: 1; }
+}
+
+/* --------------------------------------------------------------------------
+   Dismissible Greeting & Contextual World Reaction Bubble
+   -------------------------------------------------------------------------- */
+
+.pip-greeting {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 262px;
+  padding: 10px 10px 10px 13px;
+  border-radius: 12px;
+  background: var(--pip-bg);
+  border: 1px solid var(--pip-border-strong);
+  box-shadow: var(--pip-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: pipDrawerIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pip-greeting--reaction {
+  border-color: var(--pip-accent);
+}
+
+.pip-greeting-body {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  color: var(--pip-text);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.42;
+  cursor: pointer;
+}
+
+.pip-greeting-body strong {
+  color: var(--pip-accent);
+  font-weight: 600;
+}
+
+.pip-greeting-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--pip-muted);
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.pip-greeting-close:hover {
+  background: var(--pip-surface);
+  color: var(--pip-text);
+}
+
+/* --------------------------------------------------------------------------
+   Floating Dock Trigger
+   -------------------------------------------------------------------------- */
+
+.pip-dock {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.pip-trigger {
+  appearance: none;
+  position: relative;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--pip-border-strong);
+  background: var(--pip-trigger-bg);
+  box-shadow: var(--pip-trigger-shadow);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.pip-trigger:hover {
+  transform: translateY(-3px) scale(1.04);
+  border-color: var(--pip-accent);
+}
+
+.pip-trigger:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.pip-trigger:focus-visible,
+.pip-icon-btn:focus-visible,
+.pip-starter:focus-visible,
+.pip-send:focus-visible,
+.pip-mic-btn:focus-visible,
+.pip-jd-toggle:focus-visible,
+.pip-citation:focus-visible,
+.pip-card-btn:focus-visible,
+.pip-fit-link:focus-visible,
+.pip-text-btn:focus-visible,
+.pip-retry:focus-visible,
+.pip-greeting-close:focus-visible,
+.pip-greeting-body:focus-visible,
+.pip-notice-link:focus-visible,
+.pip-tool-summary:focus-visible {
+  outline: 2px solid var(--pip-accent);
+  outline-offset: 2px;
+}
+
+.pip-dock-label {
+  font-family: var(--pip-font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--pip-bg);
+  border: 1px solid var(--pip-border);
+  color: var(--pip-text);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* --------------------------------------------------------------------------
+   Chat Drawer
+   -------------------------------------------------------------------------- */
+
+.pip-drawer {
+  pointer-events: auto;
+  width: min(404px, calc(100vw - 24px));
+  height: min(580px, calc(100dvh - 108px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--pip-bg);
+  border: 1px solid var(--pip-border);
+  box-shadow: var(--pip-shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  overflow: hidden;
+  animation: pipDrawerIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Disable backdrop-filter over active 3D WebGL worlds to avoid GPU compositor stalls */
+.pip-root--choco-island .pip-drawer,
+.pip-root--ice-island .pip-drawer,
+.pip-root--choco-island .pip-greeting,
+.pip-root--ice-island .pip-greeting,
+.pip-root--choco-island .pip-dock-label,
+.pip-root--ice-island .pip-dock-label {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (min-width: 641px) {
+  .pip-root--choco-island .pip-drawer {
+    max-height: calc(100dvh - 138px);
+  }
+
+  .pip-root--ice-island .pip-drawer {
+    max-height: calc(100dvh - 178px);
+  }
+}
+
+@keyframes pipDrawerIn {
+  from {
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--pip-border);
+  flex-shrink: 0;
+}
+
+.pip-header-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pip-header-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pip-title {
+  margin: 0;
+  font-family: var(--pip-font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--pip-text);
+}
+
+.pip-subtitle {
+  font-size: 11.5px;
+  color: var(--pip-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pip-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pip-icon-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--pip-muted);
+  height: 30px;
+  min-width: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-family: var(--pip-font-body);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.pip-icon-btn:hover {
+  background: var(--pip-surface);
+  border-color: var(--pip-border);
+  color: var(--pip-text);
+}
+
+.pip-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pip-messages::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pip-messages::-webkit-scrollbar-thumb {
+  background: var(--pip-border);
+  border-radius: 3px;
+}
+
+/* Empty / Welcome State */
+.pip-welcome {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 11px;
+  padding: 10px 4px 8px;
+}
+
+.pip-welcome-heading {
+  margin: 0;
+  font-family: var(--pip-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--pip-text);
+}
+
+.pip-welcome-copy {
+  margin: -6px 0 2px;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--pip-muted);
+  max-width: 32ch;
+}
+
+.pip-starters {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.pip-starter {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--pip-border);
+  background: var(--pip-surface);
+  color: var(--pip-text);
+  font: inherit;
+  font-size: 12.75px;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.pip-starter:hover {
+  background: var(--pip-surface-hover);
+  border-color: var(--pip-accent);
+  transform: translateX(2px);
+}
+
+.pip-starter-arrow {
+  color: var(--pip-accent);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+/* Message Bubbles */
+.pip-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-width: 92%;
+}
+
+.pip-msg--user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.pip-msg--assistant {
+  align-self: flex-start;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 98%;
+}
+
+.pip-bubble {
+  padding: 10px 13px;
+  border-radius: 13px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.pip-msg--user .pip-bubble {
+  background: var(--pip-user-bg);
+  border: 1px solid var(--pip-user-border);
+  border-bottom-right-radius: 4px;
+  color: var(--pip-text);
+  white-space: pre-wrap;
+}
+
+.pip-msg--assistant .pip-bubble {
+  background: var(--pip-surface);
+  border: 1px solid var(--pip-border);
+  border-bottom-left-radius: 4px;
+  color: var(--pip-text);
+}
+
+.pip-msg--error .pip-bubble {
+  background: var(--pip-error-bg);
+  border-color: var(--pip-error-border);
+  color: var(--pip-error-text);
+}
+
+/* --------------------------------------------------------------------------
+   Rich Inline Cards (flat hairline, zero pill clutter, tabular numerals)
+   -------------------------------------------------------------------------- */
+
+.pip-cards {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pip-card {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--pip-border);
+  background: var(--pip-card-bg);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pip-card--project {
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+}
+
+.pip-card--concierge {
+  background: var(--pip-concierge-bg);
+  border-color: var(--pip-concierge-border);
+}
+
+.pip-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pip-card-kicker {
+  font-family: var(--pip-font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--pip-accent);
+}
+
+.pip-card--concierge .pip-card-kicker {
+  color: var(--pip-ramp);
+}
+
+.pip-card-stat {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--pip-muted);
+  white-space: nowrap;
+}
+
+.pip-card-title {
+  margin: 0;
+  font-family: var(--pip-font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.28;
+  color: var(--pip-text);
+}
+
+.pip-card-lead {
+  margin: 0;
+  font-size: 12.75px;
+  line-height: 1.46;
+  color: var(--pip-text);
+  opacity: 0.92;
+}
+
+.pip-card-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.pip-card-subhead {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pip-muted);
+}
+
+.pip-fit-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--pip-border);
+  overflow: hidden;
+  display: flex;
+  gap: 1px;
+}
+
+.pip-fit-bar-ready {
+  height: 100%;
+  background: var(--pip-accent);
+}
+
+.pip-fit-bar-ramp {
+  height: 100%;
+  background: var(--pip-ramp);
+}
+
+.pip-fit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--pip-border);
+}
+
+.pip-fit-row {
+  border-bottom: 1px solid var(--pip-border);
+}
+
+.pip-fit-link {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 6px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  color: var(--pip-text);
+  transition: color 140ms ease;
+}
+
+.pip-fit-link:hover {
+  color: var(--pip-accent);
+}
+
+.pip-fit-skill {
+  font-size: 12.5px;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pip-fit-source {
+  font-size: 11px;
+  color: var(--pip-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pip-fit-link:hover .pip-fit-source {
+  color: var(--pip-accent);
+}
+
+.pip-text-btn {
+  appearance: none;
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--pip-accent);
+  cursor: pointer;
+}
+
+.pip-text-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pip-fit-ramp {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.42;
+  color: var(--pip-muted);
+}
+
+.pip-fit-ramp strong {
+  color: var(--pip-text);
+  font-weight: 600;
+}
+
+.pip-fit-footnote {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--pip-muted);
+}
+
+.pip-card-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.25px;
+  line-height: 1.44;
+  color: var(--pip-text);
+}
+
+.pip-card-list--quiet {
+  color: var(--pip-muted);
+  font-size: 12px;
+}
+
+.pip-card-inline-label {
+  color: var(--pip-text);
+  font-weight: 600;
+}
+
+/* Inline Project Showcase Card */
+.pip-proj-media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--pip-code-bg);
+  border-bottom: 1px solid var(--pip-border);
+  overflow: hidden;
+}
+
+.pip-proj-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pip-proj-body {
+  padding: 11px 13px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pip-proj-metrics {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--pip-text);
+}
+
+.pip-proj-metrics strong {
+  font-family: var(--pip-font-display);
+  font-weight: 700;
+  color: var(--pip-accent);
+}
+
+.pip-proj-stack {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--pip-muted);
+}
+
+.pip-sep {
+  color: var(--pip-muted);
+  opacity: 0.7;
+}
+
+/* Card Action Row */
+.pip-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 2px;
+}
+
+.pip-card-actions--wrap {
+  flex-wrap: wrap;
+}
+
+.pip-card-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  border: 1px solid var(--pip-border);
+  background: transparent;
+  color: var(--pip-text);
+  font-family: var(--pip-font-body);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.pip-card-btn:hover:not(:disabled) {
+  border-color: var(--pip-accent);
+  background: var(--pip-accent-soft);
+}
+
+.pip-card-btn--primary {
+  background: var(--pip-accent);
+  border-color: var(--pip-accent);
+  color: var(--pip-accent-ink);
+}
+
+.pip-card-btn--primary:hover:not(:disabled) {
+  background: var(--pip-accent);
+  border-color: var(--pip-accent);
+  opacity: 0.92;
+}
+
+.pip-card-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Typing indicator */
+.pip-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 2px;
+}
+
+.pip-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pip-accent);
+  opacity: 0.35;
+  animation: pipDot 1.1s ease-in-out infinite;
+}
+
+.pip-typing span:nth-child(2) { animation-delay: 0.16s; }
+.pip-typing span:nth-child(3) { animation-delay: 0.32s; }
+
+@keyframes pipDot {
+  0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2.5px); }
+}
+
+/* SafeMarkdown */
+.pip-md-p {
+  margin: 0;
+}
+
+.pip-md-p + .pip-md-p,
+.pip-md-p + .pip-md-list,
+.pip-md-list + .pip-md-p {
+  margin-top: 8px;
+}
+
+.pip-md-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pip-md-code {
+  font-family: var(--pip-font-mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--pip-code-bg);
+  border: 1px solid var(--pip-border);
+}
+
+.pip-md-link {
+  color: var(--pip-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 500;
+}
+
+.pip-md-link:hover {
+  opacity: 0.85;
+}
+
+/* Expandable Friendly Tool Trace */
+.pip-tools {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pip-tool-trace {
+  border-radius: 9px;
+  border: 1px solid var(--pip-border);
+  background: var(--pip-code-bg);
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.pip-tool-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+  color: var(--pip-muted);
+  user-select: none;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.pip-tool-summary::-webkit-details-marker {
+  display: none;
+}
+
+.pip-tool-summary:hover {
+  color: var(--pip-text);
+  background: var(--pip-accent-soft);
+}
+
+.pip-tool-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pip-tool-label > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.pip-tool-glyph {
+  color: var(--pip-accent);
+  font-family: var(--pip-font-mono);
+  flex-shrink: 0;
+}
+
+.pip-tool-caret {
+  font-family: var(--pip-font-mono);
+  font-size: 11px;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.pip-tool-trace[open] .pip-tool-caret::after {
+  content: ' −';
+}
+
+.pip-tool-trace:not([open]) .pip-tool-caret::after {
+  content: ' +';
+}
+
+.pip-tool-body {
+  border-top: 1px solid var(--pip-border);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pip-tool-name {
+  font-family: var(--pip-font-mono);
+  font-size: 11px;
+  color: var(--pip-accent);
+  font-weight: 600;
+}
+
+.pip-tool-json {
+  margin: 0;
+  font-family: var(--pip-font-mono);
+  font-size: 11px;
+  line-height: 1.42;
+  color: var(--pip-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.pip-tool-provider {
+  font-size: 10.5px;
+  color: var(--pip-muted);
+  opacity: 0.78;
+}
+
+/* Source Citations & Retry */
+.pip-citations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pip-citation {
+  appearance: none;
+  border: 1px solid var(--pip-border);
+  background: transparent;
+  color: var(--pip-muted);
+  font-family: var(--pip-font-body);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.pip-citation:hover {
+  border-color: var(--pip-accent);
+  color: var(--pip-accent);
+  background: var(--pip-accent-soft);
+}
+
+.pip-retry {
+  appearance: none;
+  margin-top: 8px;
+  border: 1px solid var(--pip-error-border);
+  background: transparent;
+  color: inherit;
+  font-family: var(--pip-font-body);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.pip-retry:hover {
+  background: var(--pip-error-border);
+}
+
+/* Inline Action Notice */
+.pip-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin: 0 12px 6px;
+  border-radius: 9px;
+  background: var(--pip-accent-soft);
+  border: 1px solid var(--pip-user-border);
+  font-size: 12px;
+  color: var(--pip-text);
+  flex-shrink: 0;
+}
+
+.pip-notice-link {
+  color: var(--pip-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+/* Inline Paste-a-JD Panel */
+.pip-jd-panel {
+  border-top: 1px solid var(--pip-border);
+  background: var(--pip-card-bg);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.pip-jd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pip-jd-label {
+  font-family: var(--pip-font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pip-text);
+}
+
+.pip-jd-count {
+  font-size: 11px;
+  color: var(--pip-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pip-jd-textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 76px;
+  max-height: 150px;
+  border-radius: 9px;
+  border: 1px solid var(--pip-border);
+  background: var(--pip-surface);
+  color: var(--pip-text);
+  font-family: var(--pip-font-body);
+  font-size: 12.5px;
+  line-height: 1.44;
+  padding: 8px 10px;
+  outline: none;
+}
+
+.pip-jd-textarea:focus {
+  border-color: var(--pip-accent);
+}
+
+.pip-jd-textarea::placeholder {
+  color: var(--pip-muted);
+  opacity: 0.85;
+}
+
+.pip-jd-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pip-jd-privacy {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--pip-muted);
+  flex: 1 1 140px;
+}
+
+.pip-jd-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Composer */
+.pip-composer-wrap {
+  padding: 10px 12px 11px;
+  border-top: 1px solid var(--pip-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pip-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 6px 6px 6px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--pip-border);
+  background: var(--pip-surface);
+  transition: border-color 150ms ease;
+}
+
+.pip-composer:focus-within {
+  border-color: var(--pip-accent);
+}
+
+.pip-input {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  border: 0;
+  background: transparent;
+  color: var(--pip-text);
+  font-family: var(--pip-font-body);
+  font-size: 13.5px;
+  line-height: 1.4;
+  max-height: 92px;
+  padding: 4px 0;
+  outline: none;
+}
+
+.pip-input::placeholder {
+  color: var(--pip-muted);
+  opacity: 0.85;
+}
+
+.pip-mic-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--pip-muted);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.pip-mic-btn:hover:not(:disabled) {
+  color: var(--pip-text);
+  background: var(--pip-surface-hover);
+}
+
+.pip-mic-btn.is-listening {
+  color: var(--pip-accent);
+  border-color: var(--pip-accent);
+  background: var(--pip-accent-soft);
+  box-shadow: 0 0 0 3px var(--pip-accent-soft);
+}
+
+.pip-mic-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pip-voice-err {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--pip-error-text);
+}
+
+.pip-send {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: var(--pip-accent);
+  color: var(--pip-accent-ink);
+  font-family: var(--pip-font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 0 13px;
+  height: 32px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.pip-send:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.pip-send:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.pip-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--pip-muted);
+  padding: 0 2px;
+}
+
+.pip-composer-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pip-jd-toggle {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--pip-accent);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pip-jd-toggle:hover:not(:disabled),
+.pip-jd-toggle.is-active {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pip-jd-toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pip-char-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Landing Page Spotlight Hooks
+   -------------------------------------------------------------------------- */
+
+.project-entry.is-spotlighted {
+  outline: 2px solid #34f5c5;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(52, 245, 197, 0.16), 0 18px 44px rgba(0, 0, 0, 0.46);
+  transition: box-shadow 260ms ease, outline-color 260ms ease;
+}
+
+.pip-resume-pulse {
+  outline: 2px solid #34f5c5 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px rgba(52, 245, 197, 0.22) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive & Touch Placement
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .pip-root--landing {
+    right: calc(env(safe-area-inset-right, 0px) + 12px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .pip-root--choco-island,
+  .pip-root--ice-island {
+    left: calc(env(safe-area-inset-left, 0px) + 14px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 158px);
+  }
+}
+
+@media (max-width: 640px) {
+  .pip-trigger {
+    width: 56px;
+    height: 56px;
+  }
+
+  .pip-trigger .pip-avatar {
+    width: 52px;
+    height: 52px;
+  }
+
+  .pip-dock-label,
+  .pip-greeting {
+    display: none;
+  }
+
+  .pip-greeting--reaction {
+    display: flex;
+    max-width: 220px;
+  }
+
+  .pip-root.is-open {
+    left: 10px;
+    right: 10px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+    align-items: stretch;
+  }
+
+  .pip-root.is-open .pip-drawer {
+    width: 100%;
+    height: min(78dvh, 580px);
+  }
+
+  .pip-welcome {
+    gap: 8px;
+    padding: 4px 2px 6px;
+  }
+
+  .pip-welcome .pip-avatar {
+    width: 58px;
+    height: 58px;
+  }
+
+  .pip-starter {
+    padding: 9px 11px;
+    font-size: 12.25px;
+  }
+
+  .pip-root.is-open .pip-dock {
+    align-self: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pip-avatar-body,
+  .pip-avatar-head,
+  .pip-avatar-mouth--speaking,
+  .pip-avatar-listen-ring,
+  .pip-avatar-steam,
+  .pip-avatar-lantern,
+  .pip-avatar-spark,
+  .pip-avatar-sparkles,
+  .pip-typing span,
+  .pip-drawer,
+  .pip-greeting {
+    animation: none !important;
+    transition: none !important;
+  }
+}

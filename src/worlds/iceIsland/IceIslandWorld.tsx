@@ -18,7 +18,8 @@ import { LAGOON_CENTER } from './islandConfig'
 import { glideToLandmark, glideToSummit, resetPenguinSpawn, triggerPenguinHop } from './penguinState'
 import { cameraModeState, cancelArrivalIntro, startArrivalIntro } from './cameraMode'
 import { disposePolarAudio, playIceDiscoverySound } from './polarAudio'
-import { useIceShowcaseStore } from './iceShowcaseState'
+import { useIceShowcaseStore, type SkyMood } from './iceShowcaseState'
+import { useCompanionStore } from '../../store/useCompanionStore'
 import { captureExpeditionPostcard } from './postcard'
 import { fetchLiveAuroraKp, fetchSouthernAlpsWeather } from './spaceApi'
 import { CameraModeControls } from './ui/CameraModeControls'
@@ -29,7 +30,7 @@ import { Minimap } from './ui/Minimap'
 import { TelescopeModal } from './ui/TelescopeModal'
 import { WorldPortalModal } from './ui/WorldPortalModal'
 import { IceTourBanner } from './ui/IceTourBanner'
-import { stopIceTour } from './tour'
+import { startIceTour, stopIceTour } from './tour'
 import type { WorldComponentProps } from '../../config/worldRegistry'
 
 function useIceDiscoveryChime(totalStations: number) {
@@ -190,6 +191,151 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
     }, 5600)
     return () => window.clearTimeout(timer)
   }, [crystalToastVisible])
+
+  const skyMood = useIceShowcaseStore((s) => s.skyMood)
+  const pendingWorldCommand = useCompanionStore((s) => s.pendingWorldCommand)
+
+  useEffect(() => {
+    useCompanionStore.getState().setWorldHudHidden(hudHidden || telescopeOpen)
+    return () => useCompanionStore.getState().setWorldHudHidden(false)
+  }, [hudHidden, telescopeOpen])
+
+  const prevSkyRef = useRef<SkyMood | null>(null)
+  const appReady = useGameStore((s) => s.appReady)
+
+  useEffect(() => {
+    useCompanionStore.getState().setActiveAtmosphere(skyMood)
+    if (prevSkyRef.current !== null && prevSkyRef.current !== skyMood && useGameStore.getState().appReady) {
+      useCompanionStore.getState().showReaction(
+        `ice:sky:${skyMood}`,
+        skyMood === 'alpenglow'
+          ? 'Alpenglow across the glaciers — want a guided tour?'
+          : 'Polar midnight is back — want me to guide the expedition?',
+        'Start the guided expedition of Aurora Isle',
+      )
+    }
+    prevSkyRef.current = skyMood
+    return () => useCompanionStore.getState().setActiveAtmosphere(null)
+  }, [skyMood])
+
+  useEffect(() => {
+    if (!appReady || !nearBuildingId || openSectionId) return
+    const key = nearBuildingId === 'project' && nearProjectTitle ? `project::${nearProjectTitle}` : nearBuildingId
+    const reactions: Record<string, { text: string; prompt: string }> = {
+      about: {
+        text: 'At the igloo village — want a crisp overview of Ansh’s value?',
+        prompt: 'Why should we hire Ansh?',
+      },
+      skills: {
+        text: 'Inside the Prism Observatory — want to test a role against Ansh’s stack?',
+        prompt: 'How can Ansh help our team across full-stack and AI?',
+      },
+      experience: {
+        text: '3+ years across defense, automotive, healthcare, and e-commerce.',
+        prompt: 'Summarize Ansh’s biggest wins from his work experience.',
+      },
+      education: {
+        text: 'B.Tech 8.81 CGPA plus GATE 2025 in CS & Data Analytics.',
+        prompt: 'Tell me about Ansh’s education and GATE 2025 achievement.',
+      },
+      contact: {
+        text: 'Radio outpost! Want me to copy Ansh’s email or pull up his resume?',
+        prompt: 'Copy Ansh’s email and show me his resume link.',
+      },
+      'project::SmartKart': {
+        text: 'SmartKart — 4 AI features and 208 automated checks. Want the highlights?',
+        prompt: 'Explain SmartKart in plain English and why it matters to a business.',
+      },
+      'project::LoreTrace': {
+        text: 'LoreTrace cut off-topic AI replies by 75%. Want the quick story?',
+        prompt: 'Explain LoreTrace in plain English and how it keeps AI answers accurate.',
+      },
+      'project::Interactive Portfolio Worlds': {
+        text: 'Both 3D worlds are built from scratch with custom shaders and Web Audio.',
+        prompt: 'Tell me what makes this interactive portfolio site stand out.',
+      },
+    }
+    const match = reactions[key]
+    if (match) {
+      useCompanionStore.getState().showReaction(`ice:near:${key}`, match.text, match.prompt)
+    }
+  }, [appReady, nearBuildingId, nearProjectTitle, openSectionId])
+
+  useEffect(() => {
+    if (!crystalToastVisible) return
+    useCompanionStore.getState().showReaction(
+      'ice:crystals',
+      'All 5 Aurora Shards collected! Want to check Ansh’s standout projects?',
+      'Show me Ansh’s standout projects',
+    )
+  }, [crystalToastVisible])
+
+  useEffect(() => {
+    if (!summitToastVisible) return
+    useCompanionStore.getState().showReaction(
+      'ice:summit',
+      'Flag planted on the summit — ready to grab Ansh’s resume or reach out?',
+      'How can I reach Ansh or grab his resume?',
+    )
+  }, [summitToastVisible])
+
+  useEffect(() => {
+    if (!pendingWorldCommand || pendingWorldCommand.targetWorld !== 'ice-island') return
+    const cmd = pendingWorldCommand
+    useCompanionStore.getState().consumeWorldCommand(cmd.id)
+    const showcase = useIceShowcaseStore.getState()
+    const game = useGameStore.getState()
+
+    if (cmd.kind === 'start_tour') {
+      if (game.openSectionId) game.closePanel()
+      showcase.setLogbookOpen(false)
+      showcase.setPortalOpen(false)
+      showcase.setTelescopeOpen(false)
+      cancelArrivalIntro()
+      startIceTour()
+    } else if (cmd.kind === 'stop_tour') {
+      stopIceTour(true)
+    } else if (cmd.kind === 'visit_summit') {
+      if (game.openSectionId) game.closePanel()
+      showcase.setPortalOpen(false)
+      cancelArrivalIntro()
+      glideToSummit()
+      cameraModeState.snapPending = true
+    } else if (cmd.kind === 'set_lighting' && cmd.lightingMode) {
+      if (cmd.lightingMode === 'midnight' || cmd.lightingMode === 'alpenglow') {
+        showcase.setSkyMood(cmd.lightingMode as SkyMood)
+        showcase.setDescentToast(cmd.lightingMode === 'alpenglow' ? 'Sky shifted to Alpenglow' : 'Sky shifted to Polar Midnight')
+      }
+    } else if (cmd.kind === 'celebrate') {
+      triggerPenguinHop()
+      useCompanionStore.getState().triggerWave(1200)
+    } else if (cmd.kind === 'visit_district' && cmd.districtId) {
+      const target = districts.find((d) => d.id === (cmd.districtId as SectionId))
+      if (target) {
+        showcase.setPortalOpen(false)
+        cancelArrivalIntro()
+        glideToLandmark(target.position[0], target.position[1], LAGOON_CENTER[0], LAGOON_CENTER[1])
+        cameraModeState.snapPending = true
+        if (cmd.openPanel) {
+          game.openPanel(target.id)
+        } else if (game.openSectionId) {
+          game.closePanel()
+        }
+      }
+    } else if (cmd.kind === 'inspect_project' && cmd.projectTitle) {
+      const matchIdx = projects.findIndex((p) => p.title.toLowerCase() === cmd.projectTitle?.toLowerCase())
+      const projectDistrict = districts.find((d) => d.id === 'project')
+      if (matchIdx !== -1 && projectDistrict) {
+        const match = projects[matchIdx]
+        showcase.setPortalOpen(false)
+        cancelArrivalIntro()
+        glideToLandmark(projectDistrict.position[0], projectDistrict.position[1], LAGOON_CENTER[0], LAGOON_CENTER[1])
+        cameraModeState.snapPending = true
+        showcase.setNearProject(matchIdx, match.title)
+        game.openPanel(`project::${match.title}`)
+      }
+    }
+  }, [pendingWorldCommand])
 
   useEffect(() => {
     if (openSectionId) return

@@ -29,6 +29,7 @@ import { WalkTargetRing } from './WalkTargetRing'
 import { CameraRig } from './CameraRig'
 import { ReadySignal } from './ReadySignal'
 import { StructuresSentinel } from '../../scene/WorldReadySignal'
+import { PipCompanion3D } from '../../scene/PipCompanion3D'
 import { ProximityManager, type ProximityStop } from '../../ui/shared/ProximityManager'
 import { districts } from './districtLayout'
 import { penguinState } from './penguinState'
@@ -59,6 +60,16 @@ export function Experience({ isEco = false }: { isEco?: boolean }) {
   const structuresRef = useRef<Group>(null)
   const [structuresMounted, setStructuresMounted] = useState(false)
   const handleStructuresMounted = useCallback(() => setStructuresMounted(true), [])
+  const getPipTarget = useCallback(
+    () => ({
+      position: penguinState.position,
+      yaw: penguinState.yaw,
+      heightOffset: 2.9,
+      sideOffset: -2.1,
+      backOffset: -0.6,
+    }),
+    [],
+  )
   const proximityStops = useMemo<ProximityStop[]>(
     () =>
       districts.map((d) => ({
@@ -108,6 +119,7 @@ export function Experience({ isEco = false }: { isEco?: boolean }) {
       <WalkTargetRing />
 
       <PenguinCharacter />
+      <PipCompanion3D theme="ice" lowPerf={isEco} getTarget={getPipTarget} />
       <IceTracks />
       <IceWakeTrail />
       <SwimAndSteamFX />

@@ -8,7 +8,7 @@ export const projects: ProjectEntry[] = [
     description:
       'A full-stack, multi-role e-commerce platform built on Django and Angular 20 with semantic search, agentic seller workflows, and a multi-turn buyer assistant.',
     previewImage: '/projects/smartkart.jpg',
-    previewAlt: 'SmartKart e-commerce storefront and seller analytics dashboard preview',
+    previewAlt: 'Live SmartKart storefront homepage featuring product search, category filters, currency selector, and Browse All Products button',
     metrics: [
       { value: '208', label: 'Automated Tests' },
       { value: '20+', label: 'REST Endpoints' },
@@ -50,7 +50,7 @@ export const projects: ProjectEntry[] = [
     description:
       'An async worldbuilding & story-lore consistency platform powered by FastAPI, PostgreSQL + pgvector, and Angular 21 with grounded RAG Q&A and contradiction detection.',
     previewImage: '/projects/loretrace.jpg',
-    previewAlt: 'LoreTrace worldbuilding graph, timeline workspace, and cited RAG panel preview',
+    previewAlt: 'Live LoreTrace light-mode interface displaying Buddhist, Celtic, Egyptian, and Greek source collections with a grounded Ask a question bar',
     metrics: [
       { value: '180+', label: 'Backend Tests' },
       { value: 'HNSW', label: 'Hybrid RAG' },

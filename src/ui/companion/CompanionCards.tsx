@@ -45,11 +45,57 @@ function WhyAnshFitsCard({
   onCopyEmail: () => void
 }) {
   const [showAll, setShowAll] = useState(false)
+  const [briefOpen, setBriefOpen] = useState(false)
+  const [briefEmail, setBriefEmail] = useState('')
+  const [briefSending, setBriefSending] = useState(false)
+  const [briefStatus, setBriefStatus] = useState<{ kind: 'sent' | 'fallback' | 'error'; text: string; mailtoUrl?: string } | null>(null)
   const total = Math.max(card.totalCount, card.coverageCount + card.rampCount, 1)
   const readyPct = Math.round((card.coverageCount / total) * 100)
   const rampPct = Math.round((card.rampCount / total) * 100)
   const visibleReady = showAll ? card.readyDayOne : card.readyDayOne.slice(0, 6)
   const hiddenCount = card.readyDayOne.length - visibleReady.length
+
+  async function handleSendBrief() {
+    const trimmed = briefEmail.trim()
+    if (!trimmed || briefSending) return
+    setBriefSending(true)
+    setBriefStatus(null)
+    try {
+      const resp = await fetch('/api/contact/send-brief', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: trimmed,
+          roleFocus: card.roleFocus,
+          headline: card.headline,
+          readyDayOne: card.readyDayOne.map((r) => r.skill),
+          fastRampUp: card.fastRampUp,
+          topProofPoints: card.topProofPoints,
+        }),
+      })
+      const data = (await resp.json().catch(() => null)) as
+        | { ok?: boolean; code?: string; message?: string; mailtoFallbackUrl?: string }
+        | null
+      if (resp.ok && data?.ok) {
+        setBriefStatus({ kind: 'sent', text: data.message || `Sent brief to ${trimmed}.` })
+      } else if (data?.mailtoFallbackUrl) {
+        setBriefStatus({
+          kind: 'fallback',
+          text: data.message || 'Open this summary in your mail app to send it.',
+          mailtoUrl: data.mailtoFallbackUrl,
+        })
+      } else {
+        setBriefStatus({
+          kind: 'error',
+          text: data?.message || 'Could not send brief right now.',
+        })
+      }
+    } catch {
+      setBriefStatus({ kind: 'error', text: 'Network issue. Please try Copy Email instead.' })
+    } finally {
+      setBriefSending(false)
+    }
+  }
 
   return (
     <article className="pip-card pip-card--fit" aria-label={`Why Ansh fits ${card.roleFocus}`}>
@@ -128,7 +174,46 @@ function WhyAnshFitsCard({
         </p>
       )}
 
-      <div className="pip-card-actions">
+      {briefOpen && (
+        <div className="pip-brief-box">
+          <div className="pip-brief-row">
+            <input
+              type="email"
+              className="pip-brief-input"
+              placeholder="you@company.com"
+              aria-label="Work email to receive this role brief"
+              value={briefEmail}
+              onChange={(e) => setBriefEmail(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void handleSendBrief()
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="pip-card-btn pip-card-btn--primary"
+              disabled={briefSending || briefEmail.trim().length < 5}
+              onClick={() => void handleSendBrief()}
+            >
+              {briefSending ? 'Sending…' : 'Send'}
+            </button>
+          </div>
+          {briefStatus && (
+            <p className={`pip-brief-status pip-brief-status--${briefStatus.kind}`} role="status">
+              {briefStatus.text}{' '}
+              {briefStatus.mailtoUrl && (
+                <a href={briefStatus.mailtoUrl} className="pip-brief-link">
+                  Open mail app ↗
+                </a>
+              )}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="pip-card-actions pip-card-actions--wrap">
         <a
           href={RESUME_PATH}
           target="_blank"
@@ -137,6 +222,16 @@ function WhyAnshFitsCard({
         >
           Resume PDF ↗
         </a>
+        <button
+          type="button"
+          className="pip-card-btn"
+          onClick={() => {
+            setBriefOpen((prev) => !prev)
+            setBriefStatus(null)
+          }}
+        >
+          {briefOpen ? 'Close brief' : 'Email this brief'}
+        </button>
         <button type="button" className="pip-card-btn" onClick={onCopyEmail}>
           Copy Email
         </button>

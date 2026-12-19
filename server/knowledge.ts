@@ -786,32 +786,6 @@ export interface AiSolutionCardPayload {
 export function scopeAiSolution(rawGoal: string): AiSolutionCardPayload {
   const lower = rawGoal.toLowerCase()
 
-  if (/doc|wiki|knowledge|pdf|search|faq|support|ticket|helpdesk|policy|manual|research|citation/.test(lower)) {
-    return {
-      kind: 'ai_solution',
-      goalTitle: 'Reliable AI Search & Answer Assistant',
-      headline: 'Give customers or your team fast, trustworthy answers pulled strictly from your real documents.',
-      outcomes: [
-        'Answers include clear links back to the exact source so people can trust and double-check them.',
-        'Strict relevance checks keep the assistant from guessing on off-topic questions.',
-        'Automatic backup model routing keeps answers flowing smoothly without surprise downtime.',
-      ],
-      provenBlocks: [
-        'Source-cited search (cut irrelevant replies by 75% in testing)',
-        'Background document syncing',
-        'Automatic backup AI routing',
-        'Quality & accuracy tests',
-      ],
-      referenceProject: 'LoreTrace',
-      referenceSummary: 'In LoreTrace, Ansh built a cited knowledge assistant tuned against real quality tests to cut off-topic answers from 12/12 down to 3/12.',
-      kickoffQuestions: [
-        'Where do your docs or FAQs live today (PDFs, Notion, website, or helpdesk)?',
-        'Is this for internal staff first, or directly facing customers?',
-      ],
-      citations: ['project:LoreTrace', 'skills', 'contact'],
-    }
-  }
-
   if (/shop|store|ecommerce|e-commerce|catalog|product|checkout|seller|vendor|marketplace|listing/.test(lower)) {
     return {
       kind: 'ai_solution',
@@ -835,6 +809,32 @@ export function scopeAiSolution(rawGoal: string): AiSolutionCardPayload {
         'Which single bottleneck eats the most time for your team today?',
       ],
       citations: ['project:SmartKart', 'skills', 'contact'],
+    }
+  }
+
+  if (/doc|wiki|knowledge|pdf|search|faq|support|ticket|helpdesk|policy|manual|research|citation/.test(lower)) {
+    return {
+      kind: 'ai_solution',
+      goalTitle: 'Reliable AI Search & Answer Assistant',
+      headline: 'Give customers or your team fast, trustworthy answers pulled strictly from your real documents.',
+      outcomes: [
+        'Answers include clear links back to the exact source so people can trust and double-check them.',
+        'Strict relevance checks keep the assistant from guessing on off-topic questions.',
+        'Automatic backup model routing keeps answers flowing smoothly without surprise downtime.',
+      ],
+      provenBlocks: [
+        'Source-cited search (cut irrelevant replies by 75% in testing)',
+        'Background document syncing',
+        'Automatic backup AI routing',
+        'Quality & accuracy tests',
+      ],
+      referenceProject: 'LoreTrace',
+      referenceSummary: 'In LoreTrace, Ansh built a cited knowledge assistant tuned against real quality tests to cut off-topic answers from 12/12 down to 3/12.',
+      kickoffQuestions: [
+        'Where do your docs or FAQs live today (PDFs, Notion, website, or helpdesk)?',
+        'Is this for internal staff first, or directly facing customers?',
+      ],
+      citations: ['project:LoreTrace', 'skills', 'contact'],
     }
   }
 

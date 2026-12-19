@@ -303,7 +303,7 @@ function parseToolArgs(raw: unknown): Record<string, unknown> {
   return {}
 }
 
-function sanitizeString(value: unknown, maxLen = 80): string {
+export function sanitizeString(value: unknown, maxLen = 80): string {
   if (typeof value !== 'string') return ''
   let out = ''
   for (let i = 0; i < value.length && out.length < maxLen + 8; i++) {
@@ -1115,7 +1115,7 @@ function getAllowedOriginSet(): Set<string> {
   return allowed
 }
 
-function isAllowedOrigin(req: Request): boolean {
+export function isAllowedOrigin(req: Request): boolean {
   const originHeader = req.headers.origin
   if (typeof originHeader !== 'string' || !originHeader.trim()) {
     // Non-browser / same-origin CLI requests without Origin header remain allowed.

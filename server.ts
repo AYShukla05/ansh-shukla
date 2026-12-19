@@ -2,7 +2,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
+import {
+  handleContactHealth,
+  handleContactSubmit,
+  handleProjectsHealth,
+  handleProjectWake,
+  handleSendBrief,
+} from './server/automation.ts'
 import { handleChatHealth, handleChatStream, handleDeleteSession, handleDirectRoleFit } from './server/chat.ts'
+import { handleMcpDiscovery, handleMcpRpc } from './server/mcp.ts'
 
 // Load local .env if present (Node 22 built-in, no-op when absent or running with injected env vars)
 try {
@@ -79,12 +87,29 @@ async function startServer(): Promise<void> {
   app.post('/api/chat', handleChatStream)
   app.post('/api/chat/role-fit', handleDirectRoleFit)
   app.delete('/api/chat/session', handleDeleteSession)
+  app.get('/api/contact/health', handleContactHealth)
+  app.post('/api/contact', handleContactSubmit)
+  app.post('/api/contact/send-brief', handleSendBrief)
+  app.get('/api/projects/health', handleProjectsHealth)
+  app.post('/api/projects/wake', handleProjectWake)
   app.use('/api', (_req, res) => {
     res.status(404).json({ code: 'NOT_FOUND', message: 'API route not found.' })
   })
 
+  // Public read-only Model Context Protocol (MCP) endpoint for AI clients & technical reviewers.
+  app.get('/mcp', handleMcpDiscovery)
+  app.post('/mcp', express.json({ limit: '16kb' }), handleMcpRpc)
+
   // Malformed JSON error handler for /api
   app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.path === '/mcp') {
+      res.status(400).json({
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: -32700, message: 'Parse error: invalid JSON.' },
+      })
+      return
+    }
     if (req.path.startsWith('/api')) {
       const rec = typeof err === 'object' && err !== null ? (err as { status?: number }) : {}
       const status = typeof rec.status === 'number' && rec.status >= 400 && rec.status < 500 ? rec.status : 400

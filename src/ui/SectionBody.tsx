@@ -26,7 +26,62 @@ export function SectionBody({
 }) {
   const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({})
   const [spotlightTitle, setSpotlightTitle] = useState<string | null>(null)
+  const [backendStates, setBackendStates] = useState<
+    Record<string, { status: 'awake' | 'sleeping' | 'waking' | 'unknown'; latencyMs: number | null }>
+  >({})
   const spotlightProject = useCompanionStore((s) => (compactProjects ? s.spotlightProject : null))
+
+  useEffect(() => {
+    if (!compactProjects || !section.projects?.length) return
+    const controller = new AbortController()
+    fetch('/api/projects/health', { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { backends?: Record<string, { status?: string; latencyMs?: number | null }> } | null) => {
+        if (!data?.backends) return
+        const next: Record<string, { status: 'awake' | 'sleeping' | 'waking' | 'unknown'; latencyMs: number | null }> = {}
+        for (const [id, info] of Object.entries(data.backends)) {
+          next[id] = {
+            status: info.status === 'awake' ? 'awake' : info.status === 'sleeping' ? 'sleeping' : 'unknown',
+            latencyMs: typeof info.latencyMs === 'number' ? info.latencyMs : null,
+          }
+        }
+        setBackendStates(next)
+      })
+      .catch(() => {
+        // Ignore transient offline check on initial load
+      })
+    return () => controller.abort()
+  }, [compactProjects, section.projects])
+
+  async function handleWakeBackend(backendId: 'smartkart' | 'loretrace') {
+    setBackendStates((prev) => ({
+      ...prev,
+      [backendId]: { status: 'waking', latencyMs: prev[backendId]?.latencyMs ?? null },
+    }))
+    try {
+      const resp = await fetch('/api/projects/wake', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectId: backendId }),
+      })
+      const data = (await resp.json().catch(() => null)) as {
+        backend?: { status?: string; latencyMs?: number | null }
+      } | null
+      const st = data?.backend?.status
+      setBackendStates((prev) => ({
+        ...prev,
+        [backendId]: {
+          status: st === 'awake' ? 'awake' : 'sleeping',
+          latencyMs: typeof data?.backend?.latencyMs === 'number' ? data.backend.latencyMs : null,
+        },
+      }))
+    } catch {
+      setBackendStates((prev) => ({
+        ...prev,
+        [backendId]: { status: 'sleeping', latencyMs: null },
+      }))
+    }
+  }
 
   useEffect(() => {
     if (!compactProjects || !spotlightProject || !section.projects) return
@@ -140,6 +195,13 @@ export function SectionBody({
                 ? allHighlights
                 : allHighlights.slice(0, COMPACT_HIGHLIGHT_LIMIT)
             const hiddenCount = allHighlights.length - visibleHighlights.length
+            const backendId: 'smartkart' | 'loretrace' | null =
+              compactProjects && project.title === 'SmartKart'
+                ? 'smartkart'
+                : compactProjects && project.title === 'LoreTrace'
+                  ? 'loretrace'
+                  : null
+            const backendState = backendId ? backendStates[backendId] : undefined
 
             return (
               <div
@@ -237,6 +299,35 @@ export function SectionBody({
                     ))}
                   </div>
                 )}
+                  {backendId && (
+                    <div className="project-backend-bar" aria-live="polite">
+                      <span className="project-backend-status">
+                        <span
+                          className={`project-backend-dot${backendState?.status === 'awake' ? ' is-awake' : backendState?.status === 'sleeping' ? ' is-sleeping' : ''}`}
+                          aria-hidden="true"
+                        />
+                        {backendState?.status === 'awake'
+                          ? `API awake${backendState.latencyMs ? ` (${backendState.latencyMs}ms)` : ''}`
+                          : backendState?.status === 'waking'
+                            ? 'Waking backend…'
+                            : backendState?.status === 'sleeping'
+                              ? 'API sleeping (free tier)'
+                              : 'Checking API status…'}
+                      </span>
+                      <button
+                        type="button"
+                        className="project-wake-btn"
+                        disabled={backendState?.status === 'waking'}
+                        onClick={() => void handleWakeBackend(backendId)}
+                      >
+                        {backendState?.status === 'waking'
+                          ? 'Pinging…'
+                          : backendState?.status === 'awake'
+                            ? 'Recheck'
+                            : 'Wake API'}
+                      </button>
+                    </div>
+                  )}
                   {project.links.length > 0 && (
                     <div className="link-row">
                       {project.links.map((link) => (

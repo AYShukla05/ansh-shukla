@@ -150,3 +150,40 @@ export function checkRateLimit(ip: string): { allowed: boolean; retryAfterSec?: 
 
   return { allowed: true }
 }
+
+const scopedIpHits = new Map<string, number[]>()
+
+export function checkScopedRateLimit(
+  scope: string,
+  ip: string,
+  maxPerMinute: number,
+  maxPerHour: number,
+): { allowed: boolean; retryAfterSec?: number } {
+  const now = Date.now()
+  const key = `${scope}:${ip || 'unknown'}`
+  const prev = (scopedIpHits.get(key) ?? []).filter((ts) => now - ts < HOUR_MS)
+
+  const recentMinute = prev.filter((ts) => now - ts < MINUTE_MS)
+  if (recentMinute.length >= maxPerMinute) {
+    const retryAfterSec = Math.max(1, Math.ceil((MINUTE_MS - (now - recentMinute[0])) / 1000))
+    scopedIpHits.set(key, prev)
+    return { allowed: false, retryAfterSec }
+  }
+  if (prev.length >= maxPerHour) {
+    const retryAfterSec = Math.max(1, Math.ceil((HOUR_MS - (now - prev[0])) / 1000))
+    scopedIpHits.set(key, prev)
+    return { allowed: false, retryAfterSec }
+  }
+
+  prev.push(now)
+  scopedIpHits.delete(key)
+  scopedIpHits.set(key, prev)
+
+  while (scopedIpHits.size > MAX_TRACKED_IPS) {
+    const oldest = scopedIpHits.keys().next().value
+    if (!oldest) break
+    scopedIpHits.delete(oldest)
+  }
+
+  return { allowed: true }
+}

@@ -52,6 +52,11 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
     return () => window.cancelAnimationFrame(raf)
   }, [initialWantsWorlds])
 
+  useEffect(() => {
+    const onJumpWorlds = () => handleJumpToWorlds()
+    window.addEventListener('pip:jump-worlds', onJumpWorlds)
+    return () => window.removeEventListener('pip:jump-worlds', onJumpWorlds)
+  }, [handleJumpToWorlds])
 
   return (
     <div className="landing-page">

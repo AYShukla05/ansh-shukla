@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { WorldManager } from './worlds/WorldManager'
 import { LandingPage } from './ui/landing/LandingPage'
+import { PipWidget } from './ui/companion/PipWidget'
 import { getWorld } from './config/worldRegistry'
+import type { CompanionSurface } from './store/useCompanionStore'
 
 const WORLD_PATH_PREFIX = '/worlds/'
 
@@ -12,24 +14,21 @@ function worldIdFromPath(pathname: string): string | null {
   return world && !world.comingSoon ? id : null
 }
 
-// Every world is entered from the Worlds section (WorldHub) and nothing
-// else, so "leaving a world" always means "back to Worlds" — not a plain
-// scroll-to-top. Doing this as an explicit scroll rather than relying on
-// the browser's own scroll restoration sidesteps a real ordering problem:
-// the world is a fixed, non-scrolling viewport (overflow hidden on body,
-// see the world-active toggle below), so any restore attempt that lands
-// before React has swapped that back out has nothing to scroll.
-function scrollToWorlds() {
+function scrollToSection(sectionId: string, smooth = false) {
   requestAnimationFrame(() => {
-    document.getElementById('worlds')?.scrollIntoView({ block: 'start' })
+    if (sectionId === 'worlds') {
+      window.dispatchEvent(new CustomEvent('pip:jump-worlds'))
+      return
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.getElementById(sectionId)?.scrollIntoView({
+      behavior: smooth && !reduced ? 'smooth' : 'auto',
+      block: 'start',
+    })
   })
 }
 
 function App() {
-  // Lazy init reads the real URL so a refresh (or a direct link) lands back
-  // inside the right world instead of always bouncing to the landing page.
-  // An unrecognized /worlds/* path (bad id, or leftover from a removed
-  // world) falls back to landing and normalizes the address bar to match.
   const [activeWorldId, setActiveWorldId] = useState<string | null>(() => {
     const worldId = worldIdFromPath(window.location.pathname)
     if (!worldId && window.location.pathname !== '/') {
@@ -38,24 +37,22 @@ function App() {
     return worldId
   })
 
-  // The world is a fixed, non-scrolling viewport; the landing page is a
-  // normal scrolling document. Toggle that on <body> here rather than per
-  // component, since it's a document-level concern.
+  const pendingLandingSectionRef = useRef<string | null>(null)
+
   useEffect(() => {
     document.body.classList.toggle('world-active', activeWorldId !== null)
+    if (activeWorldId === null && pendingLandingSectionRef.current) {
+      const target = pendingLandingSectionRef.current
+      pendingLandingSectionRef.current = null
+      scrollToSection(target, false)
+    }
   }, [activeWorldId])
 
-  // Browser back/forward doesn't go through enterWorld/exitWorld, so it
-  // needs its own listener to keep React state in sync with the URL. Same-
-  // page hash links (e.g. Hero's href="#worlds") also fire popstate without
-  // touching the pathname — only scroll when a world was actually active,
-  // so those hash jumps still scroll natively instead of being fought back
-  // to the Worlds section.
   useEffect(() => {
     function handlePopState() {
       const worldId = worldIdFromPath(window.location.pathname)
       setActiveWorldId((prevWorldId) => {
-        if (!worldId && prevWorldId) scrollToWorlds()
+        if (!worldId && prevWorldId) scrollToSection('worlds', false)
         return worldId
       })
     }
@@ -63,24 +60,42 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  const enterWorld = (worldId: string) => {
+  const enterWorld = useCallback((worldId: string) => {
     const world = getWorld(worldId)
     if (!world || world.comingSoon) return
+    pendingLandingSectionRef.current = null
     window.history.pushState(null, '', `${WORLD_PATH_PREFIX}${worldId}`)
     setActiveWorldId(worldId)
-  }
+  }, [])
 
-  const exitWorld = () => {
-    window.history.pushState(null, '', '/#worlds')
+  const exitWorld = useCallback((sectionId = 'worlds') => {
+    pendingLandingSectionRef.current = sectionId
+    window.history.pushState(null, '', `/#${sectionId}`)
     setActiveWorldId(null)
-    scrollToWorlds()
-  }
+  }, [])
 
-  if (activeWorldId) {
-    return <WorldManager worldId={activeWorldId} onExit={exitWorld} onEnterWorld={enterWorld} />
-  }
+  const navigateLandingSection = useCallback((sectionId: string) => {
+    scrollToSection(sectionId, true)
+  }, [])
 
-  return <LandingPage onEnterWorld={enterWorld} />
+  const surface: CompanionSurface =
+    activeWorldId === 'choco-island' || activeWorldId === 'ice-island' ? activeWorldId : 'landing'
+
+  return (
+    <>
+      {activeWorldId ? (
+        <WorldManager worldId={activeWorldId} onExit={() => exitWorld('worlds')} onEnterWorld={enterWorld} />
+      ) : (
+        <LandingPage onEnterWorld={enterWorld} />
+      )}
+      <PipWidget
+        surface={surface}
+        onEnterWorld={enterWorld}
+        onExitWorld={exitWorld}
+        onNavigateLandingSection={navigateLandingSection}
+      />
+    </>
+  )
 }
 
 export default App

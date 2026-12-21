@@ -1265,6 +1265,30 @@
   color: var(--landing-fg-soft);
 }
 
+.contact-fit-cta {
+  appearance: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #34f5c5;
+  background: transparent;
+  border: 1px solid rgba(52, 245, 197, 0.42);
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.contact-fit-cta:hover {
+  background: rgba(52, 245, 197, 0.14);
+  border-color: rgba(52, 245, 197, 0.72);
+}
+
+.contact-fit-cta:focus-visible {
+  outline: 2px solid #34f5c5;
+  outline-offset: 2px;
+}
 
 .contact-link-row {
   display: flex;

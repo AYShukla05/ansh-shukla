@@ -61,6 +61,13 @@ export function ContactSection() {
             <strong>{siteMeta.availabilityTitle}</strong>
             <span>{siteMeta.availabilityDetail}</span>
           </div>
+          <button
+            type="button"
+            className="contact-fit-cta"
+            onClick={() => window.dispatchEvent(new CustomEvent('ansh:open-jd'))}
+          >
+            Check role fit ↗
+          </button>
         </div>
         <h2 id="contact-heading">{section.title}</h2>
         <p>{section.description}</p>

@@ -21,6 +21,7 @@ import { WalkTargetRing } from './WalkTargetRing'
 import { ProximityManager, type ProximityStop } from '../../ui/shared/ProximityManager'
 import { ReadySignal } from './ReadySignal'
 import { StructuresSentinel } from '../../scene/WorldReadySignal'
+import { PipCompanion3D } from '../../scene/PipCompanion3D'
 import { districts } from './districtLayout'
 import { HARBOUR_PROJECT_STOPS } from './harbourLayout'
 import { characterState } from './characterState'
@@ -199,6 +200,16 @@ export function Experience({ lowPerf = false, isMobile = false }: { lowPerf?: bo
   const structuresRef = useRef<Group>(null)
   const [structuresMounted, setStructuresMounted] = useState(false)
   const handleStructuresMounted = useCallback(() => setStructuresMounted(true), [])
+  const getPipTarget = useCallback(
+    () => ({
+      position: characterState.position,
+      yaw: characterState.yaw,
+      heightOffset: 3.4,
+      sideOffset: -2.25,
+      backOffset: -0.65,
+    }),
+    [],
+  )
   const proximityStops = useMemo<ProximityStop[]>(
     () => [
       ...districts.map((d) => ({
@@ -264,6 +275,7 @@ export function Experience({ lowPerf = false, isMobile = false }: { lowPerf?: bo
 
       <WalkTargetRing />
       <Character />
+      <PipCompanion3D theme="choco" lowPerf={lowPerf} getTarget={getPipTarget} />
       <CameraRig />
       <ProximityManager stops={proximityStops} getPosition={() => characterState.position} />
       <ReadySignal

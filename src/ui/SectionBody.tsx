@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { SectionContent } from '../content/sections'
+import { useCompanionStore } from '../store/useCompanionStore'
 
 const COMPACT_HIGHLIGHT_LIMIT = 2
 
@@ -24,6 +25,29 @@ export function SectionBody({
   highlightCoreTags?: boolean
 }) {
   const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({})
+  const [spotlightTitle, setSpotlightTitle] = useState<string | null>(null)
+  const spotlightProject = useCompanionStore((s) => (compactProjects ? s.spotlightProject : null))
+
+  useEffect(() => {
+    if (!compactProjects || !spotlightProject || !section.projects) return
+    const match = section.projects.find((p) => p.title === spotlightProject.title)
+    if (!match) return
+    setExpandedProjects((prev) => ({ ...prev, [match.title]: true }))
+    setSpotlightTitle(match.title)
+    const raf = window.requestAnimationFrame(() => {
+      const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(match.title) : match.title.replace(/"/g, '\\"')
+      const el = document.querySelector(`.project-entry[data-project-title="${escaped}"]`)
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      el?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
+    })
+    const timer = window.setTimeout(() => {
+      setSpotlightTitle((cur) => (cur === match.title ? null : cur))
+    }, 2800)
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.clearTimeout(timer)
+    }
+  }, [compactProjects, spotlightProject, section.projects])
 
   const hasCoreTagTiering = Boolean(
     highlightCoreTags &&
@@ -121,7 +145,7 @@ export function SectionBody({
               <div
                 key={project.title}
                 data-project-title={project.title}
-                className={isFocused ? 'project-entry project-entry--focused' : 'project-entry'}
+                className={`project-entry${isFocused ? ' project-entry--focused' : ''}${spotlightTitle === project.title ? ' is-spotlighted' : ''}`}
               >
                 {compactProjects && project.previewImage && (
                   <div className="project-media">

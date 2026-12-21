@@ -20,17 +20,22 @@ import {
   clearPostcardCamera,
   clearWalkTarget,
   finishGlideNow,
+  glideToDistrict,
+  glideToProjectShip,
+  glideToSpot,
   hopToDistrict,
   hopToProjectShip,
   hopToSpot,
   resetClimbProgress,
   stopGlide,
   stopRainbowSlide,
+  triggerDustBurst,
 } from './navigation'
-import { resetCharacterSpawn } from './characterState'
+import { characterState, resetCharacterSpawn } from './characterState'
 import { armCameraIntro, cancelCameraIntro, resetCameraMode } from './cameraMode'
 import { resetRaftState } from './raftState'
-import { useChocoStore } from './chocoStore'
+import { useChocoStore, type LightingMode } from './chocoStore'
+import { useCompanionStore } from '../../store/useCompanionStore'
 import { stopChocoAmbience } from './chocoAudio'
 import { CameraModeControls } from './ui/CameraModeControls'
 import { ChocoTopBar } from './ui/ChocoTopBar'
@@ -41,7 +46,7 @@ import { Minimap } from './ui/Minimap'
 import { WaferRaftPrompt } from './ui/WaferRaftPrompt'
 import { ChocoWorldPortalModal } from './ui/ChocoWorldPortalModal'
 import { ChocoTourBanner } from './ui/ChocoTourBanner'
-import { stopChocoTour } from './tour'
+import { startChocoTour, stopChocoTour } from './tour'
 import { CandidatePickerScene } from './CandidatePickerScene'
 import type { WorldComponentProps } from '../../config/worldRegistry'
 
@@ -175,6 +180,146 @@ export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentPr
       document.body.classList.remove('choco-postcard-mode')
     }
   }, [postcardMode])
+
+  const lightingMode = useChocoStore((s) => s.lightingMode)
+  const pendingWorldCommand = useCompanionStore((s) => s.pendingWorldCommand)
+
+  useEffect(() => {
+    useCompanionStore.getState().setWorldHudHidden(postcardMode || telescopeActive)
+    return () => useCompanionStore.getState().setWorldHudHidden(false)
+  }, [postcardMode, telescopeActive])
+
+  const prevLightingRef = useRef<LightingMode | null>(null)
+  const appReady = useGameStore((s) => s.appReady)
+
+  useEffect(() => {
+    useCompanionStore.getState().setActiveAtmosphere(lightingMode)
+    if (prevLightingRef.current !== null && prevLightingRef.current !== lightingMode && useGameStore.getState().appReady) {
+      const label = lightingMode === 'twilight' ? 'Twilight' : lightingMode === 'golden' ? 'Golden hour' : 'Morning'
+      useCompanionStore.getState().showReaction(
+        `choco:sky:${lightingMode}`,
+        `${label} looks great here — want the quick guided tour?`,
+        'Start the guided tour of Bonbon Isle',
+      )
+    }
+    prevLightingRef.current = lightingMode
+    return () => useCompanionStore.getState().setActiveAtmosphere(null)
+  }, [lightingMode])
+
+  useEffect(() => {
+    if (!appReady || !nearBuildingId || openSectionId) return
+    const reactions: Record<string, { text: string; prompt: string }> = {
+      about: {
+        text: 'Passing Gingerbread Village — want the 20-second pitch on Ansh?',
+        prompt: 'Give me a quick 20-second pitch on why teams hire Ansh.',
+      },
+      skills: {
+        text: 'Want to check how Ansh’s skills match your open role?',
+        prompt: 'How do Ansh’s skills match a full-stack and AI engineering role?',
+      },
+      experience: {
+        text: 'Candy Castle covers 15+ live sites and 3+ years of delivery.',
+        prompt: 'Summarize Ansh’s biggest wins from his work experience.',
+      },
+      education: {
+        text: '8.81 CGPA and GATE 2025 qualified in CS & Data Analytics.',
+        prompt: 'Tell me about Ansh’s education and GATE 2025 achievement.',
+      },
+      contact: {
+        text: 'Ready to reach out? I can copy Ansh’s email or grab his resume.',
+        prompt: 'Copy Ansh’s email and show me his resume link.',
+      },
+      'project::SmartKart': {
+        text: 'SmartKart — 4 live AI features and 208 automated checks. Curious?',
+        prompt: 'Explain SmartKart in plain English and why it matters to a business.',
+      },
+      'project::LoreTrace': {
+        text: 'LoreTrace cut off-topic AI answers by 75%. Want the quick story?',
+        prompt: 'Explain LoreTrace in plain English and how it keeps AI answers accurate.',
+      },
+      'project::Interactive Portfolio Worlds': {
+        text: 'This whole 3D world runs from scratch with lazy-loaded WebGL.',
+        prompt: 'Tell me what makes this interactive portfolio site stand out.',
+      },
+    }
+    const match = reactions[nearBuildingId]
+    if (match) {
+      useCompanionStore.getState().showReaction(`choco:near:${nearBuildingId}`, match.text, match.prompt)
+    }
+  }, [appReady, nearBuildingId, openSectionId])
+
+  useEffect(() => {
+    if (starCelebrationAt === null) return
+    useCompanionStore.getState().showReaction(
+      'choco:stars',
+      'All 5 Sugar Stars found! Want to celebrate or check Ansh’s top builds?',
+      'Show me Ansh’s standout projects',
+    )
+  }, [starCelebrationAt])
+
+  useEffect(() => {
+    if (summitCelebrationAt === null) return
+    useCompanionStore.getState().showReaction(
+      'choco:summit',
+      'What a view from Cherry Summit — ready to meet Ansh or grab his resume?',
+      'How can I reach Ansh or grab his resume?',
+    )
+  }, [summitCelebrationAt])
+
+  useEffect(() => {
+    if (!pendingWorldCommand || pendingWorldCommand.targetWorld !== 'choco-island') return
+    const cmd = pendingWorldCommand
+    useCompanionStore.getState().consumeWorldCommand(cmd.id)
+    const choco = useChocoStore.getState()
+    const game = useGameStore.getState()
+
+    if (cmd.kind === 'start_tour') {
+      if (game.openSectionId) game.closePanel()
+      choco.setPortalOpen(false)
+      cancelCameraIntro()
+      startChocoTour()
+    } else if (cmd.kind === 'stop_tour') {
+      stopChocoTour(true)
+    } else if (cmd.kind === 'visit_summit') {
+      if (game.openSectionId) game.closePanel()
+      choco.setPortalOpen(false)
+      cancelCameraIntro()
+      glideToSpot('summit')
+      choco.showToast('Gliding to Cherry Summit')
+    } else if (cmd.kind === 'set_lighting' && cmd.lightingMode) {
+      if (cmd.lightingMode === 'morning' || cmd.lightingMode === 'golden' || cmd.lightingMode === 'twilight') {
+        choco.setLightingMode(cmd.lightingMode as LightingMode)
+        choco.showToast(`Sky shifted to ${cmd.lightingMode}`)
+      }
+    } else if (cmd.kind === 'celebrate') {
+      if (characterState.airHeight <= 0.08) {
+        characterState.velocityY = 12.5
+      }
+      triggerDustBurst(characterState.position.x, characterState.position.y, characterState.position.z, 12)
+      useCompanionStore.getState().triggerWave(1200)
+    } else if (cmd.kind === 'visit_district' && cmd.districtId) {
+      const match = districts.find((d) => d.id === cmd.districtId)
+      if (match) {
+        choco.setPortalOpen(false)
+        cancelCameraIntro()
+        if (cmd.openPanel) {
+          hopToDistrict(match.id as SectionId)
+          game.openPanel(match.id)
+        } else {
+          if (game.openSectionId) game.closePanel()
+          glideToDistrict(match.id as SectionId)
+        }
+      }
+    } else if (cmd.kind === 'inspect_project' && cmd.projectTitle) {
+      const match = projects.find((p) => p.title.toLowerCase() === cmd.projectTitle?.toLowerCase())
+      if (match) {
+        choco.setPortalOpen(false)
+        cancelCameraIntro()
+        glideToProjectShip(match.title)
+        game.openPanel(`project::${match.title}`)
+      }
+    }
+  }, [pendingWorldCommand])
 
   useEffect(() => {
     if (openSectionId) return

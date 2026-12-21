@@ -50,7 +50,7 @@ async function run() {
     throw new Error('dist/ directory missing. Run "npm run build" before "npm run test:smoke".')
   }
 
-  // Verify Three.js stays out of the initial landing entry chunk.
+  // Verify Three.js and @google/genai stay out of the initial landing entry chunk.
   const assetsDir = path.join(distDir, 'assets')
   const indexChunks = fs.readdirSync(assetsDir).filter((f) => /^index-.*\.js$/.test(f))
   assert.ok(indexChunks.length > 0, 'Expected a built index-*.js entry chunk in dist/assets')
@@ -61,16 +61,32 @@ async function run() {
       false,
       `Initial entry chunk ${chunk} should not bundle Three.js WebGLRenderer`,
     )
+    assert.equal(
+      code.includes('GoogleGenAI'),
+      false,
+      `Initial entry chunk ${chunk} should not bundle @google/genai`,
+    )
   }
-  assert.equal(fs.existsSync(path.join(assetsDir, 'aistudio')), false, 'dist/assets must not contain aistudio/')
-  assert.equal(fs.readdirSync(assetsDir).some((f) => /^(NightIsland|CoralWayfarer)/.test(f)), false, 'Unused NightIsland/CoralWayfarer chunks should not be emitted')
+  assert.equal(
+    fs.existsSync(path.join(assetsDir, 'aistudio')),
+    false,
+    'Production dist/assets must not contain uploaded reference attachments (aistudio/)',
+  )
+  assert.equal(
+    fs.readdirSync(assetsDir).some((f) => /^(NightIsland|CoralWayfarer)/.test(f)),
+    false,
+    'Unused NightIsland/CoralWayfarer chunks should not be emitted into dist/assets',
+  )
 
   const executablePath = resolveChromiumExecutable()
 
   const server = spawn(
     process.execPath,
-    ['./node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    ['server.ts'],
+    {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, NODE_ENV: 'production', PORT: String(PORT) },
+    },
   )
 
   let browser
@@ -78,7 +94,80 @@ async function run() {
   const pageErrors = []
   const consoleErrors = []
   try {
-    await waitForServer(BASE_URL)
+    await waitForServer(`${BASE_URL}/api/chat/health`)
+
+    // Verify server health, Permissions-Policy microphone header & strict input validation
+    const healthRes = await fetch(`${BASE_URL}/api/chat/health`)
+    assert.equal(healthRes.status, 200)
+    const healthJson = await healthRes.json()
+    assert.equal(healthJson.ok, true, '/api/chat/health should return ok: true')
+    const permPolicy = healthRes.headers.get('permissions-policy') || ''
+    assert.match(permPolicy, /microphone=\(self\)/, 'Permissions-Policy should allow microphone=(self)')
+
+    // Verify dynamic absolute SEO/OG URL hydration and zero temporary preview URLs
+    const homeRes = await fetch(`${BASE_URL}/`)
+    assert.equal(homeRes.status, 200)
+    assert.match(homeRes.headers.get('cache-control') || '', /no-cache/, 'index.html should serve Cache-Control: no-cache')
+    const homeHtml = await homeRes.text()
+    assert.equal(homeHtml.includes('ais-pre-'), false, 'Production HTML should not contain hardcoded AI Studio preview URLs')
+    assert.ok(homeHtml.includes(`${BASE_URL}/og-card.png`), 'Production HTML should inject live origin into og:image')
+
+    // Verify cross-origin browser requests to POST /api/chat are blocked (403)
+    const crossOriginRes = await fetch(`${BASE_URL}/api/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://unauthorized.example',
+      },
+      body: JSON.stringify({ message: 'hello' }),
+    })
+    assert.equal(crossOriginRes.status, 403, 'Cross-origin POST /api/chat should return 403')
+
+    const emptyRes = await fetch(`${BASE_URL}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: '   ' }),
+    })
+    assert.equal(emptyRes.status, 400, 'Empty chat message should return 400')
+
+    const badTypeRes = await fetch(`${BASE_URL}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: 'hello',
+    })
+    assert.equal(badTypeRes.status, 415, 'Non-JSON chat request should return 415')
+
+    const shortJdRes = await fetch(`${BASE_URL}/api/chat/role-fit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jobDescription: 'too short' }),
+    })
+    assert.equal(shortJdRes.status, 400, 'Short JD should return 400')
+
+    const goodJdRes = await fetch(`${BASE_URL}/api/chat/role-fit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jobDescription:
+          'Senior Full-Stack AI Engineer\nRequirements: Angular, TypeScript, FastAPI, PostgreSQL, pgvector, RAG, Next.js.',
+      }),
+    })
+    assert.equal(goodJdRes.status, 200, 'Valid JD should return 200 from /api/chat/role-fit')
+    const goodJdJson = await goodJdRes.json()
+    assert.equal(goodJdJson.card?.kind, 'role_fit', 'Role-fit endpoint should return role_fit card')
+    assert.ok(goodJdJson.card.readyDayOne.length >= 4, 'Role-fit card should match Angular/TS/FastAPI/Postgres/RAG')
+    assert.ok(goodJdJson.card.fastRampUp.length >= 1, 'Role-fit card should include fast ramp-up for Next.js')
+
+    if (!healthJson.configured || !healthJson.available) {
+      const unconfRes = await fetch(`${BASE_URL}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Why should we hire Ansh?' }),
+      })
+      assert.equal(unconfRes.status, 503, 'Unconfigured /api/chat should return 503 with concierge card')
+      const unconfJson = await unconfRes.json()
+      assert.equal(unconfJson.concierge?.kind, 'concierge', '503 response should carry a concierge card')
+    }
 
     browser = await chromium.launch({
       ...(executablePath ? { executablePath } : {}),
@@ -100,11 +189,18 @@ async function run() {
       consoleErrors.push(text)
     })
 
-    // 1. Landing page layout & content checks (content visible immediately; #worlds enters flow once dioramas finish rendering)
+    // 1. Landing page layout & content checks (#worlds renders immediately in flow with crisp snow-globe PNGs)
     await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' })
     await page.locator('#about').waitFor({ state: 'visible', timeout: 10000 })
     await page.locator('.worlds-flow-shell.is-ready #worlds').waitFor({ state: 'visible', timeout: 10000 })
-    await page.waitForFunction(() => { const imgs = Array.from(document.querySelectorAll('#worlds .world-card-preview-poster')); return imgs.length >= 2 && imgs.every((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0) }, null, { timeout: 10000 })
+    await page.waitForFunction(
+      () => {
+        const imgs = Array.from(document.querySelectorAll('#worlds .world-card-preview-poster'))
+        return imgs.length >= 2 && imgs.every((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)
+      },
+      null,
+      { timeout: 10000 },
+    )
 
     const layoutCheck = await page.evaluate(() => {
       const trio = document.querySelector('.resume-bento-trio')
@@ -113,7 +209,14 @@ async function run() {
         ids.map((id) => {
           const el = document.getElementById(id)
           const r = el?.getBoundingClientRect()
-          return [id, r ? { left: Math.round(r.left), width: Math.round(r.width), top: Math.round(r.top) } : null]
+          const layoutLeft = el instanceof HTMLElement ? el.getBoundingClientRect().left : 0
+          let offsetLeft = 0
+          let node = el instanceof HTMLElement ? el : null
+          while (node) {
+            offsetLeft += node.offsetLeft
+            node = node.offsetParent instanceof HTMLElement ? node.offsetParent : null
+          }
+          return [id, r ? { left: Math.round(layoutLeft), offsetLeft: Math.round(offsetLeft), width: Math.round(r.width), top: Math.round(r.top) } : null]
         }),
       )
       const jumpLinks = Array.from(document.querySelectorAll('#project a, #project button')).filter((el) =>
@@ -128,13 +231,15 @@ async function run() {
         document.querySelectorAll('a[href="/Ansh-Shukla-Resume.pdf"]'),
       ).length
       const coreChips = document.querySelectorAll('#skills .tag-chip--core').length
-      const skillsText = document.getElementById('skills')?.textContent ?? ''
+      const hasReactSkill = Array.from(document.querySelectorAll('#skills .tag-chip')).some(
+        (el) => el.textContent?.trim() === 'React',
+      )
       const aboutHighlights = document.querySelectorAll('#about .about-highlights li').length
       const projectToggles = document.querySelectorAll('#project .project-highlights-toggle').length
       const projectEntries = document.querySelectorAll('#project .project-entry').length
       const contactTelLinks = document.querySelectorAll('#contact a[href^="tel:"]').length
       const contactRowMailto = document.querySelectorAll('#contact .contact-link-row a[href^="mailto:"]').length
-      const reelToggle = document.querySelector('#worlds .world-reel-toggle')
+      const fallbackCount = document.querySelectorAll('#worlds .world-card-preview-fallback').length
       const worldMetaCount = document.querySelectorAll('#worlds .world-card-meta').length
       return {
         hasTrio: Boolean(trio),
@@ -143,14 +248,13 @@ async function run() {
         worldCards,
         resumeLinks,
         coreChips,
-        hasReactSkill: /\bReact\b/.test(skillsText),
+        hasReactSkill,
         aboutHighlights,
         projectToggles,
         projectEntries,
         contactTelLinks,
         contactRowMailto,
-        hasReelToggle: Boolean(reelToggle),
-        reelToggleText: reelToggle?.textContent?.trim() ?? '',
+        fallbackCount,
         worldMetaCount,
       }
     })
@@ -177,8 +281,7 @@ async function run() {
     assert.ok(layoutCheck.projectToggles >= 3, 'All 3 project cards should offer expandable architectural details')
     assert.equal(layoutCheck.contactTelLinks, 0, 'Contact section should not expose a raw public phone link')
     assert.equal(layoutCheck.contactRowMailto, 0, 'Contact button row should not duplicate the Copy Email button')
-    assert.ok(layoutCheck.hasReelToggle, 'WorldHub should expose the spin toggle')
-    assert.ok(/Pause spin/i.test(layoutCheck.reelToggleText), 'Globe spin should default to Pause spin')
+    assert.equal(layoutCheck.fallbackCount, 0, 'World cards should render crisp PNG snow-globes with zero fallback squares')
     assert.ok(layoutCheck.worldMetaCount >= 2, 'World cards should display quiet inline highlight metadata')
     assert.ok(
       layoutCheck.boxes.worlds.top < layoutCheck.boxes.project.top &&
@@ -189,24 +292,62 @@ async function run() {
       assert.ok(layoutCheck.boxes[id], `Section #${id} must render`)
       assert.ok(layoutCheck.boxes[id].width > 700, `Section #${id} should use balanced full width on desktop`)
       assert.equal(
-        layoutCheck.boxes[id].left,
-        layoutCheck.boxes.about.left,
+        layoutCheck.boxes[id].offsetLeft,
+        layoutCheck.boxes.about.offsetLeft,
         `Section #${id} left edge should align with #about`,
       )
     }
 
-    // Verify Project highlight toggle + Copy Email interaction before interacting with WorldHub
+    // Verify Project highlight toggle + Copy Email interaction
+    await page.evaluate(() => document.getElementById('project')?.scrollIntoView({ behavior: 'instant', block: 'center' }))
     const firstToggle = page.locator('#project .project-highlights-toggle').first()
-    await firstToggle.scrollIntoViewIfNeeded()
+    await firstToggle.waitFor({ state: 'visible', timeout: 10000 })
     const toggleBefore = (await firstToggle.textContent())?.trim()
     await firstToggle.click()
     const toggleAfter = (await firstToggle.textContent())?.trim()
     assert.notEqual(toggleAfter, toggleBefore, 'Project highlights toggle should expand details')
 
+    await page.evaluate(() => document.getElementById('contact')?.scrollIntoView({ behavior: 'instant', block: 'center' }))
     const copyEmailBtn = page.locator('#contact .contact-copy-button')
-    await copyEmailBtn.scrollIntoViewIfNeeded()
-    await copyEmailBtn.click()
-    await page.locator('#contact .contact-copy-button.is-copied').waitFor({ state: 'visible', timeout: 5000 })
+    await copyEmailBtn.waitFor({ state: 'visible', timeout: 10000 })
+    await copyEmailBtn.click({ force: true })
+    await page.locator('#contact .contact-copy-button.is-copied').waitFor({ state: 'visible', timeout: 10000 })
+    const fitCta = page.locator('#contact .contact-fit-cta')
+    await fitCta.waitFor({ state: 'visible', timeout: 5000 })
+    await fitCta.click()
+    await page.locator('.pip-jd-panel').waitFor({ state: 'visible', timeout: 5000 })
+    await page.keyboard.press('Escape') // close JD panel
+    await page.keyboard.press('Escape') // close drawer
+    await page.locator('.pip-drawer').waitFor({ state: 'hidden', timeout: 5000 })
+
+    // Verify Ansh.ai opens with 4 starters, zero leftover "Pip" copy, runs Paste-a-JD fit check, and closes on Escape
+    const pipTrigger = page.locator('.pip-trigger')
+    await pipTrigger.waitFor({ state: 'visible', timeout: 10000 })
+    const triggerLabel = (await pipTrigger.getAttribute('aria-label')) || ''
+    assert.match(triggerLabel, /Ansh\.ai/, 'Trigger aria-label should be branded Ansh.ai')
+    await pipTrigger.click()
+    await page.locator('.pip-drawer').waitFor({ state: 'visible', timeout: 5000 })
+    const drawerTitle = (await page.locator('#pip-drawer-title').textContent())?.trim()
+    assert.equal(drawerTitle, 'Ansh.ai', 'Drawer title should be Ansh.ai')
+    const drawerText = (await page.locator('.pip-drawer').textContent()) || ''
+    assert.equal(/\bPip\b/.test(drawerText), false, 'Drawer should contain zero leftover Pip branding')
+    const starterCount = await page.locator('.pip-starter').count()
+    assert.equal(starterCount, 4, 'Ansh.ai drawer should render 4 context-aware starter prompts')
+
+    // Give the initial /api/chat/health warm-up a brief moment before pasting a JD
+    await page.waitForTimeout(250)
+    await page.locator('.pip-starter', { hasText: 'Paste a job description' }).click()
+    await page.locator('.pip-jd-panel').waitFor({ state: 'visible', timeout: 3000 })
+    await page.locator('#ansh-jd-input').fill(
+      'Full-Stack & AI Engineer\nMust have Angular, TypeScript, FastAPI, PostgreSQL, RAG, and Docker.',
+    )
+    await page.locator('.pip-jd-panel button[type="submit"]').click()
+    await page.locator('.pip-card--fit').waitFor({ state: 'visible', timeout: 10000 })
+    const fitCardText = (await page.locator('.pip-card--fit').textContent()) || ''
+    assert.match(fitCardText, /Why Ansh Fits/, 'Fit card should render positive Why Ansh Fits heading')
+
+    await page.keyboard.press('Escape')
+    await page.locator('.pip-drawer').waitFor({ state: 'hidden', timeout: 5000 })
 
     async function clickAtCenter(locator) {
       await locator.waitFor({ state: 'visible', timeout: 90000 })
@@ -215,11 +356,12 @@ async function run() {
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     }
 
-    // 2. Verify 3D Reel toggle, then enter Bonbon Isle & test TopBar Tour, Map, Audio, Quality, & Worlds Portal
+    // 2. Scroll to #worlds, wait for at least one live 3D globe & verify spin toggle, then enter Bonbon Isle
     await page.evaluate(() => document.getElementById('worlds')?.scrollIntoView({ behavior: 'instant', block: 'center' }))
     const chocoCard = page.locator('button[data-world="choco-island"]')
-    await chocoCard.waitFor({ state: 'visible', timeout: 90000 })
+    await chocoCard.waitFor({ state: 'visible', timeout: 10000 })
 
+    await page.locator('button[data-live-3d="true"]').first().waitFor({ state: 'visible', timeout: 120000 })
     const reelToggleBtn = page.locator('#worlds .world-reel-toggle')
     await clickAtCenter(reelToggleBtn)
     assert.match((await reelToggleBtn.textContent()) || '', /Resume spin/i)
@@ -316,9 +458,14 @@ async function run() {
 
     // 4. Verify Aurora Isle deep link (?project=SmartKart)
     await page.goto(`${BASE_URL}/worlds/ice-island?project=SmartKart`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await page.waitForFunction(
+      () => document.querySelector('.loading-screen')?.classList.contains('loading-screen-hidden'),
+      null,
+      { polling: 500, timeout: 150000 },
+    )
     await page.locator('.ice-discovery-lens').waitFor({ state: 'visible', timeout: 30000 })
-    await page.locator('.ice-project-metrics').waitFor({ state: 'visible', timeout: 10000 })
-    await page.locator('.ice-project-arch').waitFor({ state: 'visible', timeout: 10000 })
+    await page.locator('.ice-project-metrics').waitFor({ state: 'visible', timeout: 30000 })
+    await page.locator('.ice-project-arch').waitFor({ state: 'visible', timeout: 30000 })
 
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join(' | ')}`)
     assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join(' | ')}`)

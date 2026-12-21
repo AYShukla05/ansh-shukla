@@ -79,7 +79,11 @@ function App() {
   }, [])
 
   const surface: CompanionSurface =
-    activeWorldId === 'choco-island' || activeWorldId === 'ice-island' ? activeWorldId : 'landing'
+    activeWorldId === 'choco-island' ||
+    activeWorldId === 'ice-island' ||
+    activeWorldId === 'origami-grove'
+      ? activeWorldId
+      : 'landing'
 
   return (
     <>

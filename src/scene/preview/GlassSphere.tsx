@@ -9,7 +9,7 @@ export const COLLECTOR_DOME_CENTER_Y = 0.14
 export const COLLECTOR_DOME_RADIUS = 1.66
 export const COLLECTOR_FLOOR_Y = -0.56
 
-export type PlinthTheme = 'cocoa' | 'obsidian'
+export type PlinthTheme = 'cocoa' | 'obsidian' | 'washi'
 
 interface GlassSphereProps {
   children: ReactNode
@@ -72,6 +72,14 @@ const PLINTH_PALETTES: Record<
     brassDim: '#8e6b2f',
     floor: '#080c14',
     rimGlow: '#67e8f9',
+  },
+  washi: {
+    body: '#704d34',
+    waist: '#4b3322',
+    brass: '#dca642',
+    brassDim: '#9e742c',
+    floor: '#465d78',
+    rimGlow: '#f6d1dc',
   },
 }
 

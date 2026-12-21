@@ -76,12 +76,19 @@ const STARTERS_BY_SURFACE: Record<CompanionSurface, readonly string[]> = {
     'Switch the sky to alpenglow',
     'Take me to the Southern Alps Summit',
   ],
+  'origami-grove': [
+    'Start the guided tour of Origami Grove',
+    'Switch the lighting to dusk',
+    'Take me to Crane Summit',
+    'Show me Ansh’s standout projects',
+  ],
 }
 
 const SURFACE_LABELS: Record<CompanionSurface, string> = {
   landing: 'Ansh’s AI Representative',
   'choco-island': 'Ansh’s AI Representative · Bonbon Isle',
   'ice-island': 'Ansh’s AI Representative · Aurora Isle',
+  'origami-grove': 'Ansh’s AI Representative · Origami Grove',
 }
 
 const WELCOME_COPY: Record<CompanionSurface, string> = {
@@ -91,12 +98,15 @@ const WELCOME_COPY: Record<CompanionSurface, string> = {
     'Welcome to Bonbon Isle. Ask why teams hire Ansh, launch a guided tour, or shift the island sky.',
   'ice-island':
     'Welcome to Aurora Isle. Ask how Ansh delivers results, start the expedition tour, or change the polar sky.',
+  'origami-grove':
+    'Welcome to Origami Grove. Explore unfolding pavilions, cross the river as a paper boat, shift the light to dusk, or ask about Ansh.',
 }
 
 const GREETING_COPY: Record<CompanionSurface, string> = {
   landing: 'see why teams hire Ansh, paste a JD, or explore a 3D world.',
   'choco-island': 'start a guided tour, shift the sky, or ask about Ansh.',
   'ice-island': 'start the expedition, shift the sky, or ask about Ansh.',
+  'origami-grove': 'unfold the grove, shift to golden hour, or ask about Ansh.',
 }
 
 const SECTION_LABELS: Record<string, string> = {

@@ -38,6 +38,13 @@ const SURFACE_BACKDROPS: Record<
     rimEnd: '#34f5c5',
     glow: 'rgba(56, 189, 248, 0.26)',
   },
+  'origami-grove': {
+    bgTop: '#faf5ea',
+    bgBottom: '#e5d5bc',
+    rimStart: '#f4cd6c',
+    rimEnd: '#d64f3b',
+    glow: 'rgba(214, 79, 59, 0.2)',
+  },
 }
 
 /**

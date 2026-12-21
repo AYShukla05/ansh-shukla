@@ -9,6 +9,10 @@ const worldLoaders: Record<string, () => WorldModule> = {
     import('../worlds/chocoIsland/ChocoIslandWorld').then((m) => ({ default: m.ChocoIslandWorld })),
   'ice-island': () =>
     import('../worlds/iceIsland/IceIslandWorld').then((m) => ({ default: m.IceIslandWorld })),
+  'origami-grove': () =>
+    import('../worlds/origamiGrove/OrigamiGroveWorld').then((m) => ({
+      default: m.OrigamiGroveWorld,
+    })),
 }
 
 const previewLoaders: Record<string, () => PreviewModule> = {
@@ -19,6 +23,10 @@ const previewLoaders: Record<string, () => PreviewModule> = {
   'ice-island': () =>
     import('../worlds/iceIsland/preview/IceIslandPreview').then((m) => ({
       default: m.IceIslandPreview,
+    })),
+  'origami-grove': () =>
+    import('../worlds/origamiGrove/preview/OrigamiGrovePreview').then((m) => ({
+      default: m.OrigamiGrovePreview,
     })),
 }
 
@@ -92,6 +100,7 @@ export function preloadWorld(id: string): void {
 
 const ChocoIslandWorld = lazy(() => loadWorld('choco-island'))
 const IceIslandWorld = lazy(() => loadWorld('ice-island'))
+const OrigamiGroveWorld = lazy(() => loadWorld('origami-grove'))
 
 export interface WorldComponentProps {
   onExitWorld: () => void
@@ -144,6 +153,19 @@ export const worldRegistry: WorldEntry[] = [
     loadingHint: 'Sculpting the glaciers & igniting the aurora sky...',
     featured: true,
     component: IceIslandWorld,
+  },
+  {
+    id: 'origami-grove',
+    name: 'Origami Grove',
+    tagline: 'Unfold a sunlit papercraft sanctuary, sail as a paper boat, and glide from Crane Summit',
+    accentColor: '#d64f3b',
+    backdropColor: '#eef3f5',
+    previewImage: '/previews/origami-grove.png',
+    highlighted: true,
+    reelHighlights: ['Unfolding Bridges', 'Paper Boat & Glider', 'Auto-Scaling Pavilions'],
+    loadingHint: 'Folding washi sheets & unfolding the crease-river...',
+    featured: true,
+    component: OrigamiGroveWorld,
   },
 ]
 

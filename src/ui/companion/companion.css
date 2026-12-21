@@ -108,6 +108,34 @@
   align-items: flex-start;
 }
 
+/* Origami Grove (crisp opaque sumi-indigo lacquer, vermilion seal & burnished gold — zero backdrop-filter over WebGL) */
+.pip-root--origami-grove {
+  --pip-bg: rgba(18, 25, 40, 0.96);
+  --pip-surface: rgba(29, 39, 60, 0.94);
+  --pip-surface-hover: rgba(42, 55, 82, 0.98);
+  --pip-card-bg: rgba(15, 22, 36, 0.96);
+  --pip-concierge-bg: rgba(240, 189, 79, 0.1);
+  --pip-concierge-border: rgba(240, 189, 79, 0.38);
+  --pip-user-bg: rgba(201, 56, 40, 0.16);
+  --pip-user-border: rgba(223, 74, 54, 0.42);
+  --pip-border: rgba(240, 189, 79, 0.28);
+  --pip-border-strong: rgba(240, 189, 79, 0.56);
+  --pip-accent: #f0bd4f;
+  --pip-accent-ink: #171c28;
+  --pip-accent-soft: rgba(240, 189, 79, 0.14);
+  --pip-ramp: #df4a36;
+  --pip-text: #f3e9d2;
+  --pip-muted: #c2b8a3;
+  --pip-shadow: 0 22px 54px rgba(6, 10, 20, 0.62), 0 0 0 1px rgba(240, 189, 79, 0.08) inset;
+  --pip-trigger-bg: #182235;
+  --pip-trigger-shadow: 0 12px 28px rgba(6, 10, 20, 0.58), 0 0 18px rgba(240, 189, 79, 0.22);
+  --pip-code-bg: rgba(8, 12, 22, 0.72);
+
+  left: calc(env(safe-area-inset-left, 0px) + 20px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  align-items: flex-start;
+}
+
 /* Hide cleanly during full-frame photo / telescope modes */
 body.choco-postcard-mode .pip-root,
 body.choco-telescope-mode .pip-root {
@@ -414,10 +442,13 @@ body.choco-telescope-mode .pip-root {
 /* Disable backdrop-filter over active 3D WebGL worlds to avoid GPU compositor stalls */
 .pip-root--choco-island .pip-drawer,
 .pip-root--ice-island .pip-drawer,
+.pip-root--origami-grove .pip-drawer,
 .pip-root--choco-island .pip-greeting,
 .pip-root--ice-island .pip-greeting,
+.pip-root--origami-grove .pip-greeting,
 .pip-root--choco-island .pip-dock-label,
-.pip-root--ice-island .pip-dock-label {
+.pip-root--ice-island .pip-dock-label,
+.pip-root--origami-grove .pip-dock-label {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -427,7 +458,8 @@ body.choco-telescope-mode .pip-root {
     max-height: calc(100dvh - 138px);
   }
 
-  .pip-root--ice-island .pip-drawer {
+  .pip-root--ice-island .pip-drawer,
+  .pip-root--origami-grove .pip-drawer {
     max-height: calc(100dvh - 178px);
   }
 }
@@ -1537,7 +1569,8 @@ body.choco-telescope-mode .pip-root {
 
 @media (hover: none) and (pointer: coarse) {
   .pip-root--choco-island,
-  .pip-root--ice-island {
+  .pip-root--ice-island,
+  .pip-root--origami-grove {
     left: calc(env(safe-area-inset-left, 0px) + 14px);
     bottom: calc(env(safe-area-inset-bottom, 0px) + 158px);
   }

@@ -174,12 +174,12 @@ const TOOL_DEFS: readonly ToolDef[] = [
   },
   {
     name: 'enter_world',
-    description: 'Opens a playable 3D world (choco-island or ice-island) or returns to the landing overview.',
+    description: 'Opens a playable 3D world (choco-island, ice-island, or origami-grove) or returns to the landing overview.',
     compactDescription: 'Open a 3D world or return to landing.',
     parameters: {
       type: 'object',
       properties: {
-        world_id: { type: 'string', enum: ['choco-island', 'ice-island', 'landing'] },
+        world_id: { type: 'string', enum: ['choco-island', 'ice-island', 'origami-grove', 'landing'] },
       },
       required: ['world_id'],
     },
@@ -396,7 +396,13 @@ function executeTool(name: string, rawArgs: unknown, ctx: WorldGuideContext): Ex
       return { label: 'World lookup', args, result: { ok: false, error: 'Unknown world_id' } }
     }
     const worldName =
-      worldId === 'choco-island' ? 'Bonbon Isle' : worldId === 'ice-island' ? 'Aurora Isle' : 'Landing Overview'
+      worldId === 'choco-island'
+        ? 'Bonbon Isle'
+        : worldId === 'ice-island'
+          ? 'Aurora Isle'
+          : worldId === 'origami-grove'
+            ? 'Origami Grove'
+            : 'Landing Overview'
     return {
       label: worldId === 'landing' ? 'Returned to portfolio page' : `Opened ${worldName}`,
       args: { world_id: worldId },
@@ -413,7 +419,7 @@ function executeTool(name: string, rawArgs: unknown, ctx: WorldGuideContext): Ex
         args,
         result: {
           ok: false,
-          error: 'Visitor is on the main page. Call enter_world (choco-island or ice-island) first.',
+          error: 'Visitor is on the main page. Call enter_world (choco-island, ice-island, or origami-grove) first.',
         },
       }
     }
@@ -441,7 +447,12 @@ function executeTool(name: string, rawArgs: unknown, ctx: WorldGuideContext): Ex
       }
     }
     if (action === 'visit_summit') {
-      const summit = ctx.surface === 'choco-island' ? 'Cherry Summit' : 'Southern Alps Summit'
+      const summit =
+        ctx.surface === 'choco-island'
+          ? 'Cherry Summit'
+          : ctx.surface === 'origami-grove'
+            ? 'Crane Summit'
+            : 'Southern Alps Summit'
       return {
         label: `Headed to ${summit}`,
         args: { action },
@@ -487,6 +498,28 @@ function executeTool(name: string, rawArgs: unknown, ctx: WorldGuideContext): Ex
           label: `Shifted sky to ${mapped}`,
           args: { action, lighting_mode: mapped },
           result: { ok: true, world: 'choco-island', lighting_mode: mapped },
+          clientAction: { type: 'world_guide', guideAction: 'set_lighting', lightingMode: mapped },
+          moodHint: 'happy',
+        }
+      }
+      if (ctx.surface === 'origami-grove') {
+        const mapped =
+          lightingMode === 'twilight' || lightingMode === 'midnight'
+            ? 'dusk'
+            : lightingMode === 'alpenglow'
+              ? 'golden'
+              : lightingMode
+        if (!['morning', 'golden', 'dusk'].includes(mapped)) {
+          return {
+            label: 'Sky lighting',
+            args,
+            result: { ok: false, error: 'Origami Grove supports morning, golden, or dusk.' },
+          }
+        }
+        return {
+          label: `Shifted lighting to ${mapped}`,
+          args: { action, lighting_mode: mapped },
+          result: { ok: true, world: 'origami-grove', lighting_mode: mapped },
           clientAction: { type: 'world_guide', guideAction: 'set_lighting', lightingMode: mapped },
           moodHint: 'happy',
         }

@@ -1,8 +1,8 @@
 import { sections, siteMeta } from '../src/content/sections.ts'
 import { projects } from '../src/content/projects.ts'
 
-export const VALID_SURFACE_IDS = new Set(['landing', 'choco-island', 'ice-island'] as const)
-export type CompanionSurface = 'landing' | 'choco-island' | 'ice-island'
+export const VALID_SURFACE_IDS = new Set(['landing', 'choco-island', 'ice-island', 'origami-grove'] as const)
+export type CompanionSurface = 'landing' | 'choco-island' | 'ice-island' | 'origami-grove'
 
 export const VALID_SECTION_IDS = [
   'about',
@@ -58,6 +58,13 @@ export const WORLDS_CATALOG = [
     theme:
       'Polar aurora expedition island where visitors waddle and belly-slide as a penguin past Hearthfire Igloo Village (About), Glacier Monolith Gallery (Projects), Aurora Prism Observatory (Skills), Alpine Chalet (Experience), Stone Circle (Education), Polar Radio Outpost (Contact), Southern Alps Summit & Glacier Chute, and 5 Aurora Shards.',
     skyMoods: ['midnight', 'alpenglow'],
+  },
+  {
+    id: 'origami-grove',
+    name: 'Origami Grove',
+    theme:
+      'Sunlit low-poly papercraft sanctuary with real-time unfolding bridges and pavilions, a morphing origami traveler who folds into a paper boat on the indigo crease-river and spreads glider wings off Crane Summit, 100% data-driven scaling across resume entries, and 5 collectible Golden Paper Cranes.',
+    lightingModes: ['morning', 'golden', 'dusk'],
   },
 ] as const
 
@@ -161,7 +168,7 @@ function buildCompactProfileBlock(): string {
     `- SmartKart (smartkart.pages.dev): Multi-vendor e-commerce platform (Angular 20, Django 6, PostgreSQL). 4 AI features on Claude Haiku 4.5 (streaming product description writer, semantic search via Voyage+pgvector, seller assistant with 11 read tools + approval-only mutations, multi-turn buyer assistant). Concurrency-safe checkout (no double-charging), 404-not-403 privacy isolation, cached INR conversion, concurrent 401 token-refresh queue, active AI cost control (count_tokens API). 208 automated tests, 20+ endpoints, 3 roles.`,
     `- LoreTrace (loretrace.pages.dev): Source-grounded AI knowledge/RAG API (async FastAPI, SQLAlchemy 2.0, PostgreSQL+pgvector, Angular 21). Answers only from retrieved sources and shows conflicting viewpoints side by side. Tuned retrieval against real evals (replaced 58% recall@5 model with BGE-small, tightened threshold 0.65→0.35), cutting off-topic answers from 12/12 to 3/12 (75% reduction) with zero recall loss. Automatic Groq fallback on 429/404, polite scraper + Postgres SKIP LOCKED async queue, 180+ backend tests.`,
     `- Interactive Portfolio Worlds (this site): Fast React 19 + TypeScript portfolio paired with 2 playable procedural 3D WebGL worlds (Bonbon Isle & Aurora Isle), lazy-loaded 3D chunks, custom GLSL shaders, procedural Web Audio, and this live AI representative.`,
-    `Worlds: choco-island (Bonbon Isle — morning/golden/twilight), ice-island (Aurora Isle — midnight/alpenglow). Districts: about, skills, project, experience, education, contact.`,
+    `Worlds: choco-island (Bonbon Isle — morning/golden/twilight), ice-island (Aurora Isle — midnight/alpenglow), origami-grove (Origami Grove — morning/golden/dusk). Districts: about, skills, project, experience, education, contact.`,
   ].join('\n')
 }
 
@@ -174,7 +181,9 @@ export function buildSystemInstruction(ctx: WorldGuideContext, budget: PromptBud
       ? `inside Bonbon Isle (lighting: ${ctx.lightingMode ?? 'morning'})`
       : ctx.surface === 'ice-island'
         ? `inside Aurora Isle (sky: ${ctx.skyMood ?? 'midnight'})`
-        : 'on the main portfolio page'
+        : ctx.surface === 'origami-grove'
+          ? `inside Origami Grove (lighting: ${ctx.lightingMode ?? 'morning'})`
+          : 'on the main portfolio page'
 
   const liveNotes: string[] = [`Visitor is ${surfaceLabel}.`]
   if (ctx.openSection) liveNotes.push(`Viewing: ${ctx.openSection}.`)

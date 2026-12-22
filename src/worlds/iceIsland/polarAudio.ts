@@ -3,6 +3,7 @@ import { useGameStore } from '../../store/useGameStore'
 import { useIceShowcaseStore } from './iceShowcaseState'
 import { ISLAND_HALF_X, ISLAND_HALF_Z, SPAWN_POINT } from './islandConfig'
 import { penguinState } from './penguinState'
+import { disposePolarMusic, updatePolarMusic } from './polarMusic'
 
 const HEARTH_SOURCES: [number, number][] = [
   [SPAWN_POINT[0] - 8.5, SPAWN_POINT[1] + 12.2], // Basecamp campfire
@@ -267,6 +268,7 @@ function ensurePolarAudio(): PolarAudioNodes | null {
 }
 
 export function updatePolarAudio(elapsedTime: number, delta: number): void {
+  updatePolarMusic()
   const graph = ensurePolarAudio()
   if (!graph) return
 
@@ -313,11 +315,11 @@ export function updatePolarAudio(elapsedTime: number, delta: number): void {
   // Sparse generative Aurora synth pad above the snowline & while gazing through the telescope
   const breath = 0.62 + 0.38 * Math.sin(elapsedTime * 0.19)
   const shimmerLift = 0.5 + 0.5 * Math.sin(elapsedTime * 0.09)
-  const padPresence = Math.max(snowlinePadNorm * 0.85, telescopeOpen ? 0.92 : 0)
+  const padPresence = Math.max(snowlinePadNorm * 0.42, telescopeOpen ? 0.52 : 0)
   const modalDuck = openSectionId ? 0.45 : 1.0
   padOsc3.frequency.setTargetAtTime(329.63 + shimmerLift * 40.36, now, 0.6) // Slow E4 <-> F#4 drift
   padFilter.frequency.setTargetAtTime(350 + breath * 220 + (telescopeOpen ? 90 : 0), now, 0.45)
-  padGain.gain.setTargetAtTime(padPresence * breath * 0.038 * modalDuck, now, 0.55)
+  padGain.gain.setTargetAtTime(padPresence * breath * 0.016 * modalDuck, now, 0.55)
 
   // Spatial coastal surf near shorelines & Southern Ocean (softer high up on the glacier crest)
   const edgeR = Math.hypot(px / ISLAND_HALF_X, pz / ISLAND_HALF_Z)
@@ -546,6 +548,7 @@ export function playCrystalCollectSound(isFinal = false): void {
 }
 
 export function disposePolarAudio(): void {
+  disposePolarMusic()
   if (!nodes) return
   const stopSafe = (src: { stop: () => void }) => {
     try {

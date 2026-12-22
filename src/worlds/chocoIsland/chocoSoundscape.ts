@@ -1,4 +1,4 @@
-import { getAudioOutput, isMuted } from '../../audio/audioEngine'
+import { getAudioOutput, isMusicMuted, isMuted } from '../../audio/audioEngine'
 import type { LightingMode } from './chocoStore'
 import { THEMES, type MoodTheme } from './chocoThemes'
 
@@ -1278,7 +1278,7 @@ function tickMusicScheduler(nodes: AmbienceNodes) {
   if (ambience !== nodes || !nodes.musicEnabled || nodes.moodSwitchTimer !== null) return
   const { ctx } = nodes
   const hidden = typeof document !== 'undefined' && document.hidden
-  if (hidden || isMuted() || ctx.state !== 'running' || !getAudioOutput()) {
+  if (hidden || isMuted() || isMusicMuted() || ctx.state !== 'running' || !getAudioOutput()) {
     nodes.nextNoteTime = ctx.currentTime + 0.08
     return
   }

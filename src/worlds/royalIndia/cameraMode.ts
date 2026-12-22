@@ -1,0 +1,39 @@
+export type CameraMode = 'follow' | 'orbit'
+
+export const cameraModeState = {
+  mode: 'follow' as CameraMode,
+  orbitYaw: Math.PI, // Match spawn looking North
+  orbitPitch: 0.28,
+  orbitDistance: 21,
+  snapPending: false,
+  introActive: false,
+  introStartedAt: 0,
+}
+
+export function startArrivalIntro(): void {
+  cameraModeState.mode = 'follow'
+  cameraModeState.orbitYaw = Math.PI
+  cameraModeState.orbitPitch = 0.26
+  cameraModeState.orbitDistance = 21
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (prefersReduced) {
+    cameraModeState.introActive = false
+    cameraModeState.snapPending = true
+    return
+  }
+  cameraModeState.introActive = true
+  cameraModeState.introStartedAt = performance.now()
+}
+
+export function cancelArrivalIntro(): void {
+  cameraModeState.introActive = false
+}
+
+export function setCameraMode(mode: CameraMode): void {
+  cameraModeState.mode = mode
+  if (mode === 'orbit') {
+    cancelArrivalIntro()
+  }
+}

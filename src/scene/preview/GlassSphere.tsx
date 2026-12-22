@@ -9,7 +9,7 @@ export const COLLECTOR_DOME_CENTER_Y = 0.14
 export const COLLECTOR_DOME_RADIUS = 1.66
 export const COLLECTOR_FLOOR_Y = -0.56
 
-export type PlinthTheme = 'cocoa' | 'obsidian'
+export type PlinthTheme = 'cocoa' | 'obsidian' | 'sandstone'
 
 interface GlassSphereProps {
   children: ReactNode
@@ -72,6 +72,14 @@ const PLINTH_PALETTES: Record<
     brassDim: '#8e6b2f',
     floor: '#080c14',
     rimGlow: '#67e8f9',
+  },
+  sandstone: {
+    body: '#3e1e18',
+    waist: '#27110d',
+    brass: '#f0bf54',
+    brassDim: '#a67a29',
+    floor: '#1c120d',
+    rimGlow: '#fde68a',
   },
 }
 
@@ -664,7 +672,8 @@ export function GlassSphere({
   )
 
   const camFov = collectorPlinth ? 38 : daylight ? 42 : eyeLevel ? 44 : 43
-  const warmBounce = plinthTheme === 'cocoa' ? '#ffd28a' : '#7dd3fc'
+  const warmBounce =
+    plinthTheme === 'cocoa' ? '#ffd28a' : plinthTheme === 'sandstone' ? '#fde68a' : '#7dd3fc'
 
   return (
     <div

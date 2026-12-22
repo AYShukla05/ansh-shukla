@@ -1,0 +1,936 @@
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Vector3, type Group, type MeshBasicMaterial } from 'three'
+import { setWalkTarget } from './elephantState'
+import { getKalashaFinialGeometry, getSamvaranaRoofGeometry } from './indianShapes'
+import { royal } from './palette'
+import { useRoyalStore } from './royalStore'
+import { getTharPoint } from './terrainBiomes'
+import { getTerrainHeight, SUMMIT_PEAK, SUMMIT_TRAIL } from './terrainHeight'
+
+const PRAYER_COLORS = ['#1d4ed8', '#ffffff', '#dc2626', '#15803d', '#f59e0b']
+
+/** Live Toy Train world position & heading read by CameraRig when Follow Train mode is active. */
+export const toyTrainState = {
+  position: new Vector3(0, 16.8, -167),
+  yaw: Math.PI / 2,
+}
+
+/** Kumbhalgarh Fort — "The Great Wall of India" (36 km crenellated wall snaking over the western Aravalli/Thar crest) */
+function KumbhalgarhWall() {
+  const nodes = useMemo(() => {
+    const pts: [number, number, number][] = []
+    for (let i = 0; i <= 10; i++) {
+      const u = 0.16 + (i / 10) * 0.68
+      const v = 0.34 + Math.sin(i * 0.85) * 0.09
+      pts.push(getTharPoint(u, v))
+    }
+    return pts
+  }, [])
+
+  return (
+    <group name="kumbhalgarh-great-wall">
+      {nodes.map((p, i) => {
+        const next = nodes[i + 1]
+        return (
+          <group key={i}>
+            {/* Rounded Rajput bastion watchtower plunging deeply into the dune ridge */}
+            <group position={[p[0], p[1] - 2.0, p[2]]}>
+              <mesh castShadow receiveShadow position={[0, 4.2, 0]}>
+                <cylinderGeometry args={[3.4, 4.2, 12.8, 10]} />
+                <meshStandardMaterial color="#c99557" roughness={0.86} />
+              </mesh>
+              <mesh position={[0, 10.9, 0]}>
+                <cylinderGeometry args={[3.8, 3.6, 0.9, 10]} />
+                <meshStandardMaterial color="#a67238" roughness={0.84} />
+              </mesh>
+              {/* Stepped sandstone Rajput-Nagara chhatri turret on alternate bastions */}
+              {i % 2 === 0 && (
+                <group position={[0, 11.4, 0]}>
+                  <mesh position={[0, 1.3, 0]}>
+                    <cylinderGeometry args={[1.4, 1.6, 2.4, 8]} />
+                    <meshStandardMaterial color="#dfb074" roughness={0.78} />
+                  </mesh>
+                  <mesh geometry={getSamvaranaRoofGeometry()} position={[0, 2.5, 0]} rotation={[0, Math.PI / 4, 0]} scale={[1.9, 1.55, 1.9]}>
+                    <meshStandardMaterial color="#c98548" roughness={0.72} />
+                  </mesh>
+                  <mesh geometry={getKalashaFinialGeometry()} position={[0, 4.55, 0]} scale={[0.45, 0.55, 0.45]}>
+                    <meshStandardMaterial color={royal.goldBright} metalness={0.92} roughness={0.18} />
+                  </mesh>
+                </group>
+              )}
+            </group>
+
+            {/* Connecting thick crenellated curtain wall segment */}
+            {next && (() => {
+              const mx = (p[0] + next[0]) * 0.5
+              const my = (p[1] + next[1]) * 0.5 - 2.0
+              const mz = (p[2] + next[2]) * 0.5
+              const dx = next[0] - p[0]
+              const dy = next[1] - p[1]
+              const dz = next[2] - p[2]
+              const horiz = Math.hypot(dx, dz)
+              const len = Math.hypot(horiz, dy) + 1.2
+              const yaw = Math.atan2(dx, dz)
+              const pitch = -Math.atan2(dy, horiz)
+              return (
+                <group position={[mx, my + 4.4, mz]} rotation={[0, yaw, 0]}>
+                  <group rotation={[pitch, 0, 0]}>
+                    <mesh castShadow receiveShadow>
+                      <boxGeometry args={[2.6, 10.6, len]} />
+                      <meshStandardMaterial color="#d49e5e" roughness={0.86} />
+                    </mesh>
+                    {/* Crenellated sandstone battlement parapet lip */}
+                    <mesh position={[0, 5.6, 0]}>
+                      <boxGeometry args={[3.15, 0.9, len]} />
+                      <meshStandardMaterial color="#a67238" roughness={0.84} />
+                    </mesh>
+                  </group>
+                </group>
+              )
+            })()}
+          </group>
+        )
+      })}
+    </group>
+  )
+}
+
+/** Jodhpur "Blue City" terraced indigo & azure stucco homes hugging the slope below Kumbhalgarh */
+function JodhpurBlueTerraces() {
+  const houses = useMemo(() => {
+    const blues = ['#2563eb', '#3b82f6', '#1d4ed8', '#60a5fa', '#0284c7', '#38bdf8']
+    return Array.from({ length: 16 }, (_, i) => {
+      const row = i % 3
+      const u = 0.23 + (i / 15) * 0.42
+      const v = 0.16 + row * 0.06
+      const p = getTharPoint(u, v)
+      return {
+        pos: [p[0], p[1] - 0.45, p[2]] as [number, number, number],
+        w: 3.4 + (i % 3) * 1.0,
+        h: 3.0 + (i % 4) * 0.85,
+        d: 3.2 + ((i + 1) % 3) * 0.7,
+        col: blues[i % blues.length],
+        rot: (i % 5) * 0.18 - 0.36,
+      }
+    })
+  }, [])
+
+  return (
+    <group name="jodhpur-blue-terraces">
+      {houses.map((h, i) => (
+        <group key={i} position={h.pos} rotation={[0, h.rot, 0]}>
+          {/* Deep sandstone retaining plinth plunges into the sloping dune so corners never float */}
+          <mesh receiveShadow position={[0, -4.0, 0]}>
+            <boxGeometry args={[h.w + 0.5, 8.6, h.d + 0.5]} />
+            <meshStandardMaterial color="#c4955e" roughness={0.9} />
+          </mesh>
+          <mesh castShadow receiveShadow position={[0, h.h * 0.5, 0]}>
+            <boxGeometry args={[h.w, h.h, h.d]} />
+            <meshStandardMaterial color={h.col} roughness={0.76} />
+          </mesh>
+          {/* Lime-washed roof terrace cornice */}
+          <mesh position={[0, h.h + 0.18, 0]}>
+            <boxGeometry args={[h.w + 0.36, 0.36, h.d + 0.36]} />
+            <meshStandardMaterial color="#e0f2fe" roughness={0.62} />
+          </mesh>
+          {/* Rooftop water tank & terracotta pot details */}
+          {i % 2 === 0 && (
+            <mesh position={[h.w * 0.24, h.h + 0.68, -h.d * 0.18]}>
+              <cylinderGeometry args={[0.38, 0.42, 0.72, 8]} />
+              <meshStandardMaterial color="#1e293b" roughness={0.6} />
+            </mesh>
+          )}
+          <mesh position={[-h.w * 0.26, h.h + 0.56, h.d * 0.22]}>
+            <cylinderGeometry args={[0.24, 0.16, 0.44, 7]} />
+            <meshStandardMaterial color="#b45309" roughness={0.85} />
+          </mesh>
+          {/* Recessed dark doorway arch niche */}
+          <mesh position={[0, 0.9, h.d * 0.51]}>
+            <boxGeometry args={[0.85, 1.55, 0.08]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.82} />
+          </mesh>
+          {/* Colorful laundry pennant line strung between rooftops on select houses */}
+          {i % 3 === 1 && (
+            <group position={[h.w * 0.72, h.h + 0.65, 0]}>
+              <mesh position={[0, 0.18, 0]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.02, 0.02, 2.2, 4]} />
+                <meshBasicMaterial color="#cbd5e1" />
+              </mesh>
+              {['#ef4444', '#facc15', '#ec4899'].map((lc, li) => (
+                <mesh key={li} position={[-0.65 + li * 0.65, -0.08, 0]}>
+                  <boxGeometry args={[0.42, 0.48, 0.04]} />
+                  <meshStandardMaterial color={lc} roughness={0.85} />
+                </mesh>
+              ))}
+            </group>
+          )}
+          {/* Tiny warm evening window glow */}
+          <mesh position={[h.w * 0.52, h.h * 0.55, 0]}>
+            <boxGeometry args={[0.1, 0.8, 0.65]} />
+            <meshStandardMaterial color="#fde68a" emissive="#f59e0b" emissiveIntensity={0.65} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** Graceful Rajasthani desert camel caravan drifting quietly beneath Kumbhalgarh Wall */
+function DesertCamelCaravan() {
+  const caravanRef = useRef<Group>(null)
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime
+    if (!caravanRef.current) return
+    const u = 0.22 + ((Math.sin(t * 0.08) * 0.5 + 0.5) * 0.46)
+    const dir = Math.cos(t * 0.08) >= 0 ? 1 : -1
+    const base = getTharPoint(u, 0.23)
+    const ahead = getTharPoint(u + 0.02 * dir, 0.23)
+    caravanRef.current.position.set(base[0], base[1] + 0.2, base[2])
+    caravanRef.current.rotation.y = Math.atan2(ahead[0] - base[0], ahead[2] - base[2])
+  })
+
+  return (
+    <group ref={caravanRef} name="thar-camel-caravan">
+      {[0, -5.2, -10.4].map((cz, i) => (
+        <group key={i} position={[0, 0, cz]}>
+          <mesh castShadow position={[0, 1.5, 0]} scale={[0.75, 0.72, 1.4]}>
+            <sphereGeometry args={[0.78, 8, 8]} />
+            <meshStandardMaterial color="#c4874d" roughness={0.88} />
+          </mesh>
+          <mesh position={[0, 2.2, 0]}>
+            <sphereGeometry args={[0.45, 7, 7]} />
+            <meshStandardMaterial color={i % 2 === 0 ? '#a6143b' : '#0d9488'} roughness={0.76} />
+          </mesh>
+          <mesh position={[0, 2.15, 1.1]} rotation={[0.42, 0, 0]}>
+            <cylinderGeometry args={[0.18, 0.28, 1.5, 6]} />
+            <meshStandardMaterial color="#c4874d" roughness={0.88} />
+          </mesh>
+          <mesh position={[0, 2.85, 1.5]}>
+            <sphereGeometry args={[0.26, 6, 6]} />
+            <meshStandardMaterial color="#b37842" roughness={0.88} />
+          </mesh>
+          {[-0.36, 0.36].map((lx) => (
+            <group key={lx}>
+              <mesh position={[lx, 0.72, 0.55]}>
+                <cylinderGeometry args={[0.09, 0.11, 1.45, 5]} />
+                <meshStandardMaterial color="#a86d3b" roughness={0.9} />
+              </mesh>
+              <mesh position={[lx, 0.72, -0.55]}>
+                <cylinderGeometry args={[0.09, 0.11, 1.45, 5]} />
+                <meshStandardMaterial color="#a86d3b" roughness={0.9} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** Kallanai Dam (Grand Anicut — 2nd century CE Chola Tamil Nadu granite water weir) */
+function KallanaiDam() {
+  const foamRefs = useRef<(MeshBasicMaterial | null)[]>([])
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime
+    const mood = useRoyalStore.getState().weatherMood
+    const boost = mood === 'monsoon' ? 0.78 : 0.52
+    foamRefs.current.forEach((m, i) => {
+      if (m) m.opacity = boost + Math.sin(t * 4.5 + i * 1.1) * 0.12
+    })
+  })
+
+  return (
+    <group position={[42, -0.7, -118]} rotation={[0, -0.45, 0]} name="kallanai-ancient-dam">
+      {/* Curved ancient Chola granite main dam body (built in 5 stepped arc segments) */}
+      {[-2, -1, 0, 1, 2].map((k) => {
+        const angle = k * 0.16
+        const x = Math.sin(angle) * 32
+        const z = (1 - Math.cos(angle)) * 18
+        return (
+          <group key={k} position={[x, 0, z]} rotation={[0, angle * 0.9, 0]}>
+            {/* Massive dressed dark Chola granite block */}
+            <mesh castShadow receiveShadow position={[0, 2.2, 0]}>
+              <boxGeometry args={[7.8, 5.4, 5.8]} />
+              <meshStandardMaterial color="#665d55" roughness={0.88} />
+            </mesh>
+            {/* Upper walkway slab & parapet */}
+            <mesh castShadow position={[0, 5.1, 0]}>
+              <boxGeometry args={[8.1, 0.7, 4.8]} />
+              <meshStandardMaterial color="#87796b" roughness={0.82} />
+            </mesh>
+            {/* Heavy buttress pier facing downstream */}
+            <mesh castShadow position={[0, 1.8, 3.6]}>
+              <boxGeometry args={[2.1, 4.6, 2.4]} />
+              <meshStandardMaterial color="#524a43" roughness={0.9} />
+            </mesh>
+            {/* Foaming white sluice spill water plunging into emerald basin */}
+            <mesh position={[0, 1.6, 3.1]} rotation={[0.32, 0, 0]}>
+              <planeGeometry args={[4.4, 4.8]} />
+              <meshBasicMaterial
+                ref={(m) => {
+                  foamRefs.current[k + 2] = m
+                }}
+                color="#e0f7fa"
+                transparent
+                opacity={0.55}
+                depthWrite={false}
+              />
+            </mesh>
+          </group>
+        )
+      })}
+      {/* Turquoise tranquil reservoir behind the ancient weir */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.15, -14]}>
+        <circleGeometry args={[22, 24]} />
+        <meshStandardMaterial color="#189ab4" roughness={0.14} metalness={0.28} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Colorful Sikkim Hilltop Pagoda, blooming Rhododendrons & Meghalaya Living-Root Bridge */
+function NorthEastShowcase() {
+  const sikkimPos = useMemo<[number, number, number]>(() => {
+    const sx = 74
+    const sz = -56
+    return [sx, Math.max(0.2, getTerrainHeight(sx, sz)), sz]
+  }, [])
+
+  return (
+    <group name="northeast-sikkim-showcase">
+      {/* Vibrant Sikkim multi-tiered hillside pagoda perched cleanly on the lush eastern hills */}
+      <group position={[sikkimPos[0], sikkimPos[1] - 0.6, sikkimPos[2]]} rotation={[0, -0.7, 0]}>
+        <mesh castShadow position={[0, -2.5, 0]}>
+          <cylinderGeometry args={[9.5, 13.5, 11.0, 8]} />
+          <meshStandardMaterial color="#3c6642" roughness={0.94} flatShading />
+        </mesh>
+        {/* Layered crimson, ivory, emerald & golden pagoda roofs */}
+        {[
+          { y: 4.5, w: 10.6, h: 3.4, c: '#f7f1e3', r: '#b91c1c' },
+          { y: 8.2, w: 8.0, h: 2.8, c: '#f9f3e8', r: '#0d9488' },
+          { y: 11.4, w: 5.6, h: 2.5, c: '#f7f1e3', r: '#e5ab35' },
+        ].map((tier, i) => (
+          <group key={i} position={[0, tier.y, 0]}>
+            <mesh castShadow>
+              <boxGeometry args={[tier.w, tier.h, tier.w * 0.85]} />
+              <meshStandardMaterial color={tier.c} roughness={0.8} />
+            </mesh>
+            <mesh castShadow position={[0, tier.h * 0.55 + 0.55, 0]}>
+              <coneGeometry args={[tier.w * 0.86, 1.85, 4]} />
+              <meshStandardMaterial color={tier.r} roughness={0.65} flatShading />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[0, 14.5, 0]}>
+          <coneGeometry args={[0.7, 2.8, 8]} />
+          <meshStandardMaterial color={royal.goldBright} metalness={0.9} roughness={0.18} />
+        </mesh>
+
+        {/* Blooming Sikkim Rhododendron shrubs: dark-wood branches, green foliage & small crimson/magenta blossom clusters */}
+        {[
+          [-11, 2.0, 4, '#e11d48'],
+          [-8, 3.2, 8, '#db2777'],
+          [10, 2.2, 5, '#be123c'],
+          [13, 1.0, -2, '#f43f5e'],
+          [-13, 0.8, -4, '#9d174d'],
+          [7, 3.6, 9, '#ea580c'],
+        ].map(([rx, ry, rz, rc], ri) => (
+          <group key={ri} position={[rx as number, ry as number, rz as number]} rotation={[0, ri * 1.1, 0]}>
+            <mesh position={[0, 1.05, 0]} rotation={[0.08, 0, 0.1]}>
+              <cylinderGeometry args={[0.16, 0.3, 2.2, 7]} />
+              <meshStandardMaterial color="#422a1d" roughness={0.92} />
+            </mesh>
+            <mesh position={[-0.55, 1.9, 0.25]} rotation={[0.25, 0, 0.65]}>
+              <cylinderGeometry args={[0.1, 0.16, 1.5, 6]} />
+              <meshStandardMaterial color="#4a3122" roughness={0.92} />
+            </mesh>
+            <mesh position={[0.55, 1.85, -0.22]} rotation={[-0.2, 0, -0.62]}>
+              <cylinderGeometry args={[0.1, 0.15, 1.45, 6]} />
+              <meshStandardMaterial color="#4a3122" roughness={0.92} />
+            </mesh>
+            {/* Layered deep-green rhododendron foliage pillows */}
+            {[
+              [0, 2.6, 0, 1.55],
+              [-1.05, 2.25, 0.45, 1.18],
+              [1.05, 2.2, -0.35, 1.22],
+              [0.1, 2.3, -0.95, 1.08],
+            ].map(([fx, fy, fz, fr], fi) => (
+              <mesh key={fi} castShadow position={[fx, fy, fz]} scale={[1.18, 0.72, 1.1]}>
+                <sphereGeometry args={[fr, 10, 8]} />
+                <meshStandardMaterial color={fi % 2 === 0 ? '#1e522e' : '#28643a'} roughness={0.86} />
+              </mesh>
+            ))}
+            {/* Clusters of small delicate blossoms nestled naturally atop the shrub */}
+            {[
+              [0, 3.28, 0.25],
+              [-0.95, 2.85, 0.68],
+              [0.92, 2.82, -0.18],
+              [-0.38, 3.05, -0.62],
+              [0.52, 2.95, 0.72],
+            ].map(([bx, by, bz], bi) => (
+              <mesh key={bi} position={[bx, by, bz]}>
+                <sphereGeometry args={[0.42 - (bi % 2) * 0.08, 8, 7]} />
+                <meshStandardMaterial color={rc as string} roughness={0.76} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+      </group>
+
+      {/* Miniature Meghalaya Living-Root Bridge curving gently across the emerald eastern edge */}
+      <group position={[92, -0.4, -36]} rotation={[0, -0.35, 0]}>
+        <mesh rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[1.6, 1.6, 20, 12, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial color="#4e3927" roughness={0.94} />
+        </mesh>
+        {[-7, -3.5, 0, 3.5, 7].map((bx, i) => (
+          <mesh key={i} position={[bx, 2.1 - Math.abs(bx) * 0.14, 0.9]}>
+            <cylinderGeometry args={[0.14, 0.24, 3.4, 5]} />
+            <meshStandardMaterial color="#3c6638" roughness={0.9} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  )
+}
+
+/** Darjeeling / Shimla Himalayan Mountain Toy Train chugging across a multi-arched stone viaduct */
+function HimalayanToyTrain() {
+  const trainRef = useRef<Group>(null)
+  const steamRefs = useRef<(MeshBasicMaterial | null)[]>([])
+  const headlightRef = useRef<MeshBasicMaterial>(null)
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime
+    const mood = useRoyalStore.getState().weatherMood
+    const u = Math.sin(t * 0.14)
+    const x = u * 64
+    const z = -158 - Math.cos(u * 1.1) * 9
+    const dx = Math.cos(t * 0.14) * 64
+    const dz = Math.sin(u * 1.1) * 9 * Math.cos(t * 0.14) * 1.1
+    const yaw = Math.atan2(dx, dz)
+    toyTrainState.position.set(x, 16.8, z)
+    toyTrainState.yaw = yaw
+    if (trainRef.current) {
+      trainRef.current.position.set(x, 16.8, z)
+      trainRef.current.rotation.y = yaw
+    }
+    steamRefs.current.forEach((m, i) => {
+      if (m) m.opacity = (mood === 'diwali' ? 0.42 : 0.72) * (0.65 + Math.sin(t * 3.5 + i) * 0.25)
+    })
+    if (headlightRef.current) {
+      headlightRef.current.opacity = mood === 'diwali' ? 0.36 : mood === 'sunset' || mood === 'monsoon' ? 0.22 : 0.0
+    }
+  })
+
+  return (
+    <group name="himalayan-toy-train-viaduct">
+      {/* 9-arch classical colonial masonry stone viaduct curving across the foothills */}
+      {Array.from({ length: 9 }).map((_, i) => {
+        const u = (i - 4) / 4
+        const px = u * 68
+        const pz = -158 - Math.cos(u * 1.1) * 9
+        return (
+          <group key={i} position={[px, 0, pz]} rotation={[0, -u * 0.25, 0]}>
+            <mesh castShadow receiveShadow position={[0, 3.8, 0]}>
+              <boxGeometry args={[3.0, 24.0, 4.6]} />
+              <meshStandardMaterial color="#8f8377" roughness={0.88} />
+            </mesh>
+            <mesh receiveShadow position={[0, -1.5, 0]}>
+              <boxGeometry args={[4.2, 6.2, 5.8]} />
+              <meshStandardMaterial color="#70665c" roughness={0.92} />
+            </mesh>
+            <mesh position={[0, 14.9, 0]}>
+              <boxGeometry args={[3.6, 0.6, 5.1]} />
+              <meshStandardMaterial color="#b3a799" roughness={0.82} />
+            </mesh>
+            {i < 8 && (
+              <>
+                <mesh castShadow receiveShadow position={[8.5, 15.6, 0]}>
+                  <boxGeometry args={[17.6, 1.8, 4.8]} />
+                  <meshStandardMaterial color="#a69a8d" roughness={0.84} />
+                </mesh>
+                {/* Steel railway rails & wooden sleepers along the viaduct deck */}
+                {[-0.85, 0.85].map((rz) => (
+                  <mesh key={rz} position={[8.5, 16.58, rz]}>
+                    <boxGeometry args={[17.6, 0.14, 0.16]} />
+                    <meshStandardMaterial color="#334155" metalness={0.72} roughness={0.35} />
+                  </mesh>
+                ))}
+                {[2, 5.5, 9, 12.5, 15.5].map((sx) => (
+                  <mesh key={sx} position={[sx, 16.53, 0]}>
+                    <boxGeometry args={[0.42, 0.08, 2.6]} />
+                    <meshStandardMaterial color="#451a03" roughness={0.92} />
+                  </mesh>
+                ))}
+                {/* Masonry arch ring spanning solidly between flanking piers */}
+                <mesh position={[8.5, 7.2, 0]} rotation={[0, 0, 0]}>
+                  <torusGeometry args={[7.45, 0.92, 6, 18, Math.PI]} />
+                  <meshStandardMaterial color="#7f7368" roughness={0.9} />
+                </mesh>
+              </>
+            )}
+          </group>
+        )
+      })}
+
+      {/* Darjeeling / Shimla Blue-and-Cream Steam Engine & 3 Passenger Carriages */}
+      <group ref={trainRef} position={[0, 16.8, -167]}>
+        <mesh castShadow position={[0, 1.15, 3.8]}>
+          <boxGeometry args={[2.1, 1.9, 3.8]} />
+          <meshStandardMaterial color="#1d4ed8" roughness={0.5} />
+        </mesh>
+        <mesh castShadow position={[0, 1.75, 4.4]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.85, 0.85, 2.4, 10]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.45} />
+        </mesh>
+        <mesh position={[0, 2.9, 5.1]}>
+          <cylinderGeometry args={[0.3, 0.42, 1.5, 8]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.5} />
+        </mesh>
+        {/* Soft warm volumetric headlight beam visible at Sunset/Monsoon/Diwali */}
+        <mesh position={[0, 1.85, 10.6]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[2.6, 10.5, 12, 1, true]} />
+          <meshBasicMaterial
+            ref={headlightRef}
+            color="#fef08a"
+            transparent
+            opacity={0}
+            depthWrite={false}
+          />
+        </mesh>
+        {[0, 1, 2, 3].map((si) => (
+          <mesh key={si} position={[0, 4.2 + si * 1.15, 4.8 - si * 1.9]}>
+            <sphereGeometry args={[0.85 + si * 0.42, 8, 8]} />
+            <meshBasicMaterial
+              ref={(m) => {
+                steamRefs.current[si] = m
+              }}
+              color="#f8fafc"
+              transparent
+              opacity={0.55}
+              depthWrite={false}
+            />
+          </mesh>
+        ))}
+        {/* 3 bright blue-and-cream Himalayan Railway coaches */}
+        {[-0.2, -4.6, -9.0].map((cz, ci) => (
+          <group key={ci} position={[0, 1.35, cz]}>
+            <mesh castShadow>
+              <boxGeometry args={[2.0, 1.6, 3.7]} />
+              <meshStandardMaterial color="#1d4ed8" roughness={0.52} />
+            </mesh>
+            <mesh position={[0, 0.9, 0]}>
+              <boxGeometry args={[2.1, 0.55, 3.85]} />
+              <meshStandardMaterial color="#fef3c7" roughness={0.58} />
+            </mesh>
+            {/* Tiny warm glowing passenger windows */}
+            <mesh position={[1.03, 0.25, 0]}>
+              <boxGeometry args={[0.06, 0.5, 2.8]} />
+              <meshStandardMaterial color="#fde68a" emissive="#f59e0b" emissiveIntensity={1.1} />
+            </mesh>
+            <mesh position={[-1.03, 0.25, 0]}>
+              <boxGeometry args={[0.06, 0.5, 2.8]} />
+              <meshStandardMaterial color="#fde68a" emissive="#f59e0b" emissiveIntensity={1.1} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </group>
+  )
+}
+
+/** Walkable Himachali Suspension Rope Bridge & Panoramic Snow-Edge Lookout Deck (north behind Brihadeeswarar) */
+function HimachaliRopeBridge() {
+  const onDeckClick = (x: number, z: number) => {
+    setWalkTarget(x, z)
+  }
+
+  return (
+    <group name="himachali-rope-bridge">
+      {/* Timber plank suspension deck stretching from z=-102 (y=0) to z=-138 (y=4.4) */}
+      {Array.from({ length: 18 }).map((_, i) => {
+        const t = i / 17
+        const z = -102 - t * 36
+        const y = t * 4.4 - Math.sin(t * Math.PI) * 0.55
+        return (
+          <mesh
+            key={i}
+            castShadow
+            receiveShadow
+            position={[0, y - 0.18, z]}
+            onClick={(e) => {
+              if (e.delta > 6) return
+              onDeckClick(0, z)
+            }}
+          >
+            <boxGeometry args={[6.6, 0.36, 1.85]} />
+            <meshStandardMaterial color={i % 2 === 0 ? '#7a4d2c' : '#653e22'} roughness={0.88} />
+          </mesh>
+        )
+      })}
+
+      {/* Timber pylon towers at bridge entry & lookout end + inviting golden lanterns */}
+      {[-102, -138].map((pz, pi) => {
+        const baseY = pi === 0 ? 0 : 4.4
+        return (
+          <group key={pz} position={[0, baseY, pz]}>
+            {[-3.4, 3.4].map((px) => (
+              <group key={px} position={[px, 0, 0]}>
+                <mesh castShadow position={[0, 4.2, 0]}>
+                  <boxGeometry args={[0.72, 8.8, 0.72]} />
+                  <meshStandardMaterial color="#59351e" roughness={0.88} />
+                </mesh>
+                {/* Warm brass trailhead lanterns inviting players across the bridge */}
+                <mesh position={[0, 3.1, pi === 0 ? 0.65 : -0.65]}>
+                  <sphereGeometry args={[0.38, 8, 8]} />
+                  <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={1.9} />
+                </mesh>
+              </group>
+            ))}
+            <mesh position={[0, 8.3, 0]}>
+              <boxGeometry args={[7.8, 0.65, 0.65]} />
+              <meshStandardMaterial color="#7a4d2c" roughness={0.84} />
+            </mesh>
+          </group>
+        )
+      })}
+
+      {/* Swaying continuous catenary suspension cables, handrail posts & colorful prayer flags */}
+      {[-3.3, 3.3].map((rx) => (
+        <group key={rx}>
+          {Array.from({ length: 12 }).map((_, fi) => {
+            const t0 = fi / 12
+            const t1 = (fi + 1) / 12
+            const z0 = -102 - t0 * 36
+            const z1 = -102 - t1 * 36
+            const y0 = t0 * 4.4 - Math.sin(t0 * Math.PI) * 0.55
+            const y1 = t1 * 4.4 - Math.sin(t1 * Math.PI) * 0.55
+            const mz = (z0 + z1) * 0.5
+            const my = (y0 + y1) * 0.5
+            const dz = z1 - z0
+            const dy = y1 - y0
+            const segLen = Math.hypot(dz, dy) + 0.08
+            const pitch = Math.atan2(dy, dz)
+            const t = (fi + 0.5) / 12
+            const z = -102 - t * 36
+            const y = t * 4.4 - Math.sin(t * Math.PI) * 0.55
+            return (
+              <group key={fi}>
+                {/* Upper handrail suspension rope segment */}
+                <mesh position={[rx, my + 2.75, mz]} rotation={[-pitch, 0, 0]}>
+                  <cylinderGeometry args={[0.09, 0.09, segLen, 5]} />
+                  <meshStandardMaterial color="#a17b4e" roughness={0.92} />
+                </mesh>
+                {/* Lower deck-side safety rope segment */}
+                <mesh position={[rx, my + 1.15, mz]} rotation={[-pitch, 0, 0]}>
+                  <cylinderGeometry args={[0.07, 0.07, segLen, 5]} />
+                  <meshStandardMaterial color="#8c673e" roughness={0.94} />
+                </mesh>
+                {/* Vertical side stanchion cord */}
+                <mesh position={[rx, y + 1.4, z]}>
+                  <cylinderGeometry args={[0.05, 0.05, 2.7, 4]} />
+                  <meshStandardMaterial color="#73512f" roughness={0.94} />
+                </mesh>
+                {/* Colorful Himalayan prayer flag */}
+                <mesh position={[rx, y + 2.25, z]}>
+                  <boxGeometry args={[0.12, 0.88, 1.12]} />
+                  <meshStandardMaterial color={PRAYER_COLORS[fi % PRAYER_COLORS.length]} roughness={0.85} />
+                </mesh>
+              </group>
+            )
+          })}
+        </group>
+      ))}
+
+      {/* Circular stone-rimmed Mountain Lookout Terrace (walkable end overlooking glacial waterfall!) */}
+      <group
+        position={[0, 4.4, -146]}
+        onClick={(e) => {
+          if (e.delta > 6) return
+          onDeckClick(0, -146)
+        }}
+      >
+        <mesh castShadow receiveShadow position={[0, -2.8, 0]}>
+          <cylinderGeometry args={[9.0, 10.6, 5.6, 12]} />
+          <meshStandardMaterial color="#606b7c" roughness={0.92} flatShading />
+        </mesh>
+        <mesh receiveShadow position={[0, -0.05, 0]}>
+          <cylinderGeometry args={[8.6, 8.8, 0.35, 16]} />
+          <meshStandardMaterial color="#efe3cc" roughness={0.62} />
+        </mesh>
+        {/* Warm glowing brass mountain lookout braziers */}
+        {[-6.8, 6.8].map((bx) => (
+          <group key={bx} position={[bx, 0.2, -3.5]}>
+            <mesh position={[0, 1.2, 0]}>
+              <cylinderGeometry args={[0.45, 0.65, 2.4, 8]} />
+              <meshStandardMaterial color={royal.gold} metalness={0.82} roughness={0.28} />
+            </mesh>
+            <mesh position={[0, 2.7, 0]}>
+              <sphereGeometry args={[0.46, 8, 8]} />
+              <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={1.8} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </group>
+  )
+}
+
+/** Living Sky Spectacles: High V-formation migratory crane flock + golden eagles circling snow peaks */
+function LivingSkyBirds() {
+  const cranesRef = useRef<Group>(null)
+  const eaglesRef = useRef<Group>(null)
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime
+    if (cranesRef.current) {
+      const a = t * 0.11
+      cranesRef.current.position.set(Math.sin(a) * 165, 76 + Math.sin(t * 0.6) * 4, -145 + Math.cos(a) * 55)
+      cranesRef.current.rotation.y = Math.atan2(Math.cos(a) * 165, -Math.sin(a) * 55)
+      cranesRef.current.children.forEach((bird, idx) => {
+        const wing = Math.sin(t * 5.2 + idx * 0.45) * 0.42
+        if (bird.children[0]) bird.children[0].rotation.z = wing
+        if (bird.children[1]) bird.children[1].rotation.z = -wing
+      })
+    }
+    if (eaglesRef.current) {
+      eaglesRef.current.children.forEach((eagle, idx) => {
+        const radius = 58 + idx * 18
+        const a = t * (0.14 + idx * 0.03) + idx * 2.1
+        const cx = idx === 0 ? -115 : idx === 1 ? 112 : 0
+        eagle.position.set(cx + Math.cos(a) * radius, 118 + idx * 16 + Math.sin(t * 0.9 + idx) * 6, -245 + Math.sin(a) * radius * 0.6)
+        eagle.rotation.y = -a
+        const glide = Math.sin(t * 1.4 + idx) * 0.14 + 0.1
+        if (eagle.children[0]) eagle.children[0].rotation.z = glide
+        if (eagle.children[1]) eagle.children[1].rotation.z = -glide
+      })
+    }
+  })
+
+  return (
+    <group name="living-sky-birds">
+      {/* V-formation migratory crane flock with articulated two-wing flapping */}
+      <group ref={cranesRef}>
+        {Array.from({ length: 9 }).map((_, i) => {
+          const rank = Math.ceil(i / 2)
+          const side = i === 0 ? 0 : i % 2 === 1 ? -1 : 1
+          return (
+            <group key={i} position={[side * rank * 4.2, 0, -rank * 3.8]}>
+              <group>
+                <mesh position={[-1.05, 0, 0]} rotation={[0, 0.22, 0]}>
+                  <boxGeometry args={[2.1, 0.18, 0.72]} />
+                  <meshBasicMaterial color="#f8fafc" />
+                </mesh>
+              </group>
+              <group>
+                <mesh position={[1.05, 0, 0]} rotation={[0, -0.22, 0]}>
+                  <boxGeometry args={[2.1, 0.18, 0.72]} />
+                  <meshBasicMaterial color="#f8fafc" />
+                </mesh>
+              </group>
+              <mesh scale={[0.42, 0.28, 1.8]}>
+                <boxGeometry args={[1, 1, 1]} />
+                <meshBasicMaterial color="#e2e8f0" />
+              </mesh>
+            </group>
+          )
+        })}
+      </group>
+
+      {/* 3 soaring golden Himalayan eagles with broad articulated wings riding snow-peak thermals */}
+      <group ref={eaglesRef}>
+        {[0, 1, 2].map((i) => (
+          <group key={i}>
+            <group>
+              <mesh position={[-1.95, 0, 0]} rotation={[0, 0.18, 0]}>
+                <boxGeometry args={[3.9, 0.24, 1.15]} />
+                <meshBasicMaterial color="#451a03" />
+              </mesh>
+            </group>
+            <group>
+              <mesh position={[1.95, 0, 0]} rotation={[0, -0.18, 0]}>
+                <boxGeometry args={[3.9, 0.24, 1.15]} />
+                <meshBasicMaterial color="#451a03" />
+              </mesh>
+            </group>
+            <mesh scale={[0.75, 0.42, 2.5]}>
+              <boxGeometry args={[1, 1, 1]} />
+              <meshBasicMaterial color="#2b1102" />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </group>
+  )
+}
+
+/** Playable Indira Col Summit Viewpoint Terrace (y = 24.5m) with switchback lantern trail cairns & prayer-flag stupa */
+function HimalayanSummitOverlook() {
+  const trailCairns = useMemo(() => {
+    const markers: { x: number; y: number; z: number }[] = []
+    for (let i = 0; i < SUMMIT_TRAIL.length - 1; i++) {
+      const [ax, az] = SUMMIT_TRAIL[i]
+      const [bx, bz] = SUMMIT_TRAIL[i + 1]
+      const steps = i === 0 ? 2 : 3
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps
+        const x = ax + (bx - ax) * t
+        const z = az + (bz - az) * t
+        markers.push({ x, y: Math.max(0, getTerrainHeight(x, z)), z })
+      }
+    }
+    return markers
+  }, [])
+
+  return (
+    <group name="himalayan-summit-overlook">
+      {/* Inviting lantern cairn trail markers guiding climbers straight up the switchback ridge */}
+      {trailCairns.map((c, i) => (
+        <group
+          key={i}
+          position={[c.x + (i % 2 === 0 ? 2.6 : -2.6), c.y, c.z]}
+          onClick={(e) => {
+            if (e.delta > 6) return
+            setWalkTarget(c.x, c.z)
+          }}
+        >
+          <mesh castShadow position={[0, 0.5, 0]}>
+            <cylinderGeometry args={[0.38, 0.62, 1.0, 7]} />
+            <meshStandardMaterial color="#64748b" roughness={0.92} flatShading />
+          </mesh>
+          <mesh position={[0, 1.15, 0]}>
+            <cylinderGeometry args={[0.26, 0.34, 0.55, 7]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.88} flatShading />
+          </mesh>
+          <mesh position={[0, 1.65, 0]}>
+            <sphereGeometry args={[0.24, 8, 8]} />
+            <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={1.6} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Broad panoramic Summit Viewpoint Terrace atop Indira Col Peak */}
+      <group
+        position={[SUMMIT_PEAK.x, SUMMIT_PEAK.height, SUMMIT_PEAK.z]}
+        onClick={(e) => {
+          if (e.delta > 6) return
+          setWalkTarget(SUMMIT_PEAK.x, SUMMIT_PEAK.z)
+        }}
+      >
+        {/* Deep chiseled granite drum anchoring solidly into the summit slope */}
+        <mesh castShadow receiveShadow position={[0, -4.4, 0]}>
+          <cylinderGeometry args={[SUMMIT_PEAK.radius + 0.5, SUMMIT_PEAK.radius + 4.4, 8.8, 16]} />
+          <meshStandardMaterial color="#586375" roughness={0.94} flatShading />
+        </mesh>
+        {/* Paved slate & warm sandstone summit medallion deck */}
+        <mesh receiveShadow position={[0, -0.06, 0]}>
+          <cylinderGeometry args={[SUMMIT_PEAK.radius, SUMMIT_PEAK.radius + 0.25, 0.38, 24]} />
+          <meshStandardMaterial color="#e7dfd1" roughness={0.72} />
+        </mesh>
+        <mesh receiveShadow position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[2.2, 2.55, 32]} />
+          <meshStandardMaterial color="#b45309" roughness={0.62} />
+        </mesh>
+        {/* Low perimeter safety cairn stones leaving sweeping 360° sightlines open */}
+        {Array.from({ length: 12 }).map((_, bi) => {
+          const ang = (bi / 12) * Math.PI * 2
+          // Leave opening on SE side where switchback trail arrives
+          if (ang > 0.7 && ang < 1.9) return null
+          return (
+            <mesh
+              key={bi}
+              position={[Math.cos(ang) * (SUMMIT_PEAK.radius - 0.55), 0.42, Math.sin(ang) * (SUMMIT_PEAK.radius - 0.55)]}
+            >
+              <dodecahedronGeometry args={[0.52, 0]} />
+              <meshStandardMaterial color="#64748b" roughness={0.92} flatShading />
+            </mesh>
+          )
+        })}
+
+        {/* Sacred Mani Stone Stupa Cairn crowned with gilded spire & radiating prayer flags */}
+        <group position={[-4.2, 0.1, -3.6]}>
+          <mesh castShadow position={[0, 0.65, 0]}>
+            <cylinderGeometry args={[1.05, 1.4, 1.3, 8]} />
+            <meshStandardMaterial color="#e2e8f0" roughness={0.86} />
+          </mesh>
+          <mesh castShadow position={[0, 1.75, 0]}>
+            <sphereGeometry args={[0.88, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.65]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 2.95, 0]}>
+            <cylinderGeometry args={[0.08, 0.12, 2.8, 6]} />
+            <meshStandardMaterial color={royal.gold} metalness={0.88} roughness={0.22} />
+          </mesh>
+          <mesh position={[0, 4.45, 0]}>
+            <sphereGeometry args={[0.24, 8, 8]} />
+            <meshStandardMaterial color={royal.goldBright} metalness={0.92} roughness={0.16} />
+          </mesh>
+          {/* Radiating colorful Himalayan prayer flags fluttering outward */}
+          {[0.4, 1.9, 3.6, 5.1].map((fa, fi) => (
+            <group key={fi} position={[0, 3.65, 0]} rotation={[0, fa, 0]}>
+              {PRAYER_COLORS.map((fc, ci) => (
+                <mesh key={ci} position={[1.1 + ci * 0.92, -ci * 0.18, 0]}>
+                  <boxGeometry args={[0.68, 0.56, 0.06]} />
+                  <meshStandardMaterial color={fc} roughness={0.82} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+        </group>
+
+        {/* Twin glowing brass summit beacon braziers visible from across northern India */}
+        {[
+          [4.6, -2.2],
+          [-5.2, 2.6],
+        ].map(([bx, bz], bi) => (
+          <group key={bi} position={[bx, 0.15, bz]}>
+            <mesh castShadow position={[0, 1.1, 0]}>
+              <cylinderGeometry args={[0.36, 0.56, 2.2, 8]} />
+              <meshStandardMaterial color={royal.gold} metalness={0.86} roughness={0.24} />
+            </mesh>
+            <mesh position={[0, 2.55, 0]}>
+              <sphereGeometry args={[0.42, 8, 8]} />
+              <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={2.0} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Wooden mountain compass & summit marker post */}
+        <group position={[3.2, 0.15, 2.8]} rotation={[0, -0.5, 0]}>
+          <mesh castShadow position={[0, 1.15, 0]}>
+            <cylinderGeometry args={[0.1, 0.14, 2.3, 6]} />
+            <meshStandardMaterial color="#5c3620" roughness={0.9} />
+          </mesh>
+          <mesh position={[0.4, 2.0, 0]}>
+            <boxGeometry args={[1.4, 0.36, 0.12]} />
+            <meshStandardMaterial color="#8c5a34" roughness={0.82} />
+          </mesh>
+          <mesh position={[-0.36, 1.56, 0]} rotation={[0, 0.6, 0]}>
+            <boxGeometry args={[1.2, 0.32, 0.12]} />
+            <meshStandardMaterial color="#734827" roughness={0.82} />
+          </mesh>
+        </group>
+      </group>
+    </group>
+  )
+}
+
+export function GrandIndiaWonders() {
+  return (
+    <group name="grand-india-wonders">
+      <KumbhalgarhWall />
+      <JodhpurBlueTerraces />
+      <DesertCamelCaravan />
+      <KallanaiDam />
+      <NorthEastShowcase />
+      <HimalayanToyTrain />
+      <HimachaliRopeBridge />
+      <HimalayanSummitOverlook />
+      <LivingSkyBirds />
+    </group>
+  )
+}

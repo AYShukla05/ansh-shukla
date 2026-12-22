@@ -18,40 +18,40 @@ interface LightPreset {
 
 const LIGHT_PRESETS: Record<WeatherMood, LightPreset> = {
   morning: {
-    keyColor: new Color('#ffe9c2'),
-    keyIntensity: 2.85,
-    keyPos: new Vector3(132, 92, -68),
-    hemiSky: new Color('#9ad4ff'),
-    hemiGround: new Color('#b28154'),
-    hemiIntensity: 0.92,
-    ambientColor: new Color('#fff4e3'),
-    ambientIntensity: 0.32,
-    fillColor: new Color('#b8d9f5'),
-    fillIntensity: 0.62,
+    keyColor: new Color('#ffe3b0'),
+    keyIntensity: 3.1,
+    keyPos: new Vector3(132, 86, -68),
+    hemiSky: new Color('#93cffc'),
+    hemiGround: new Color('#a67549'),
+    hemiIntensity: 0.78,
+    ambientColor: new Color('#fff0d6'),
+    ambientIntensity: 0.24,
+    fillColor: new Color('#a7cef2'),
+    fillIntensity: 0.44,
   },
   sunset: {
-    keyColor: new Color('#ffab6b'),
-    keyIntensity: 2.15,
-    keyPos: new Vector3(135, 58, -95),
-    hemiSky: new Color('#ff9275'),
-    hemiGround: new Color('#6e3b38'),
-    hemiIntensity: 0.72,
-    ambientColor: new Color('#ffe0c2'),
-    ambientIntensity: 0.28,
-    fillColor: new Color('#8c6ec4'),
-    fillIntensity: 0.52,
+    keyColor: new Color('#ff9e58'),
+    keyIntensity: 2.35,
+    keyPos: new Vector3(135, 50, -95),
+    hemiSky: new Color('#ff7f68'),
+    hemiGround: new Color('#5e2d2b'),
+    hemiIntensity: 0.62,
+    ambientColor: new Color('#ffd3ad'),
+    ambientIntensity: 0.22,
+    fillColor: new Color('#7c5bb8'),
+    fillIntensity: 0.42,
   },
   monsoon: {
-    keyColor: new Color('#b4cbde'),
-    keyIntensity: 1.25,
+    keyColor: new Color('#9bb7cf'),
+    keyIntensity: 0.92,
     keyPos: new Vector3(75, 140, -60),
-    hemiSky: new Color('#7792a6'),
-    hemiGround: new Color('#3c4d4a'),
-    hemiIntensity: 0.85,
-    ambientColor: new Color('#9eb4c4'),
-    ambientIntensity: 0.42,
-    fillColor: new Color('#6e8ea8'),
-    fillIntensity: 0.55,
+    hemiSky: new Color('#587185'),
+    hemiGround: new Color('#2c3b3a'),
+    hemiIntensity: 0.62,
+    ambientColor: new Color('#7d95a8'),
+    ambientIntensity: 0.34,
+    fillColor: new Color('#53728c'),
+    fillIntensity: 0.42,
   },
   holi: {
     keyColor: new Color('#fff3d4'),
@@ -104,10 +104,8 @@ function DiwaliWarmPools({ isEco }: { isEco: boolean }) {
       ]
     : [
         [0, 7.5, 56, '#ff9f43'], // Arrival rangoli plaza
-        [0, 9.5, 22, '#fbbf24'], // Sanchi Torana & lotus pool south
-        [0, 7.5, -34, '#f59e0b'], // North rangoli plaza
-        [22, 10, 76, '#ff9838'], // Brihadeeswarar sanctum glow
-        [-40, 8.5, -28, '#ffb347'], // Jaipur Heritage Plaza
+        [0, 9.5, 18, '#fbbf24'], // Sanchi Torana & lotus pool south
+        [0, 8.0, -34, '#f59e0b'], // North rangoli plaza
       ]
 
   return (
@@ -120,9 +118,9 @@ function DiwaliWarmPools({ isEco }: { isEco: boolean }) {
           }}
           position={[x, y, z]}
           color={col}
-          intensity={i < 2 ? 48 : 34}
-          distance={54}
-          decay={1.5}
+          intensity={i < 2 ? 46 : 36}
+          distance={58}
+          decay={1.8}
         />
       ))}
     </group>
@@ -138,7 +136,7 @@ export function Lighting({ isEco = false }: { isEco?: boolean }) {
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05)
-    const k = Math.min(1, dt * 1.9)
+    const k = Math.min(1, dt * 3.8)
     const t = state.clock.elapsedTime
     const store = useRoyalStore.getState()
     const preset = LIGHT_PRESETS[store.weatherMood]

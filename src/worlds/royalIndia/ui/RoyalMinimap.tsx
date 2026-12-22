@@ -34,10 +34,7 @@ export function RoyalMinimap() {
   const [collapsed, setCollapsed] = useState(
     () => isTouchDevice() || (typeof window !== 'undefined' && window.innerWidth <= 768),
   )
-
-  useEffect(() => {
-    if (mapExpanded) setCollapsed(false)
-  }, [mapExpanded])
+  const isCollapsedView = collapsed && !mapExpanded
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -60,7 +57,7 @@ export function RoyalMinimap() {
   }, [mapExpanded, openSectionId, portalOpen, setMapExpanded])
 
   useEffect(() => {
-    if (collapsed && !mapExpanded) return
+    if (isCollapsedView) return
     let raf = 0
     const tick = () => {
       if (markerRef.current) {
@@ -72,7 +69,7 @@ export function RoyalMinimap() {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [collapsed, mapExpanded])
+  }, [isCollapsedView])
 
   const poolTL = toMap(POOL_CENTER[0] - POOL_HALF_W, POOL_CENTER[1] - POOL_HALF_L)
   const portalPos = toMap(PORTAL_GATE_POINT[0], PORTAL_GATE_POINT[1])
@@ -120,7 +117,7 @@ export function RoyalMinimap() {
     setMapExpanded(false)
   }
 
-  if (collapsed && !mapExpanded) {
+  if (isCollapsedView) {
     return (
       <button
         type="button"
@@ -439,16 +436,27 @@ export function RoyalMinimap() {
                 <title>{`${d.landmark} (${d.label})`}</title>
                 {isNear && <circle r={11} fill="none" stroke={d.accentColor} strokeWidth={1.8} />}
                 <circle r={6.8} fill={isVisited ? d.accentColor : '#1e2c52'} stroke="#f5efe4" strokeWidth={1.4} />
-                {(!mapExpanded || activeTab === 'pavilions') && (
-                  <text
-                    x={d.id === 'about' ? 11 : 0}
-                    y={d.id === 'about' ? 4 : d.position[1] < -20 ? -10 : 16}
-                    textAnchor={d.id === 'about' ? 'start' : 'middle'}
-                    className="royal-map-label"
-                  >
-                    {d.label}{isVisited ? ' ✓' : ''}
-                  </text>
-                )}
+                {(!mapExpanded || activeTab === 'pavilions') && (() => {
+                  const offsets: Record<string, { dx: number; dy: number; anchor: 'start' | 'middle' | 'end' }> = {
+                    about: { dx: 11, dy: 5, anchor: 'start' },
+                    experience: { dx: 10, dy: -6, anchor: 'start' },
+                    education: { dx: -11, dy: 4, anchor: 'end' },
+                    contact: { dx: 0, dy: 18, anchor: 'middle' },
+                    project: { dx: -10, dy: 4, anchor: 'end' },
+                    skills: { dx: 0, dy: -11, anchor: 'middle' },
+                  }
+                  const off = offsets[d.id] ?? { dx: 0, dy: 16, anchor: 'middle' }
+                  return (
+                    <text
+                      x={off.dx}
+                      y={off.dy}
+                      textAnchor={off.anchor}
+                      className="royal-map-label"
+                    >
+                      {d.label}{isVisited ? ' ✓' : ''}
+                    </text>
+                  )
+                })()}
               </g>
             )
           })}

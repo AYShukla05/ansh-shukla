@@ -157,46 +157,46 @@ export function getRoyalTextures(): RoyalTextures {
   for (let y = 0; y < 512; y += tile) {
     for (let x = 0; x < 512; x += tile) {
       const even = (x / tile + y / tile) % 2 === 0
-      cctx.fillStyle = even ? '#f7eedb' : '#ead8b8'
+      cctx.fillStyle = even ? '#f1e5ce' : '#e8d9bd'
       cctx.fillRect(x + 2, y + 2, tile - 4, tile - 4)
-      // Delicate red-sandstone & brass inlay border
-      cctx.strokeStyle = '#b45a3d'
-      cctx.lineWidth = 2.4
+      // Delicate recessed sandstone & antique brass inlay border
+      cctx.strokeStyle = 'rgba(156, 86, 58, 0.36)'
+      cctx.lineWidth = 2.0
       cctx.strokeRect(x + 7, y + 7, tile - 14, tile - 14)
-      cctx.strokeStyle = 'rgba(212, 160, 58, 0.55)'
-      cctx.lineWidth = 1.2
+      cctx.strokeStyle = 'rgba(196, 152, 68, 0.32)'
+      cctx.lineWidth = 1.0
       cctx.strokeRect(x + 12, y + 12, tile - 24, tile - 24)
-      // Pure ancient Indian 8-petal inlaid Lotus (Padma) medallion motif
+      // Subtle inlaid Lotus (Padma) medallion motif so ground reads calm behind hero architecture
       cctx.save()
       cctx.translate(x + tile / 2, y + tile / 2)
-      const petalCol = even ? 'rgba(184, 90, 64, 0.24)' : 'rgba(20, 128, 128, 0.18)'
+      const petalCol = even ? 'rgba(168, 92, 64, 0.13)' : 'rgba(26, 118, 118, 0.10)'
       cctx.fillStyle = petalCol
       for (let k = 0; k < 8; k++) {
         cctx.rotate(Math.PI / 4)
         cctx.beginPath()
-        cctx.ellipse(0, -18, 6.5, 13, 0, 0, Math.PI * 2)
+        cctx.ellipse(0, -18, 6.0, 12.5, 0, 0, Math.PI * 2)
         cctx.fill()
       }
-      cctx.fillStyle = 'rgba(212, 160, 58, 0.34)'
+      cctx.fillStyle = 'rgba(196, 152, 68, 0.18)'
       cctx.beginPath()
-      cctx.arc(0, 0, 6.5, 0, Math.PI * 2)
+      cctx.arc(0, 0, 5.5, 0, Math.PI * 2)
       cctx.fill()
       cctx.restore()
       // Subtle tile grout recess for crisp specular catches
-      cbctx.strokeStyle = '#4a4a4a'
-      cbctx.lineWidth = 3
+      cbctx.strokeStyle = '#6e6e6e'
+      cbctx.lineWidth = 2.5
       cbctx.strokeRect(x + 1, y + 1, tile - 2, tile - 2)
     }
   }
   const courtyard = new CanvasTexture(courtCanvas)
   courtyard.colorSpace = SRGBColorSpace
   courtyard.wrapS = courtyard.wrapT = RepeatWrapping
-  courtyard.repeat.set(8, 8)
+  courtyard.repeat.set(6, 6)
   courtyard.anisotropy = 8
   const courtyardBump = new CanvasTexture(cBumpCanvas)
   courtyardBump.colorSpace = NoColorSpace
   courtyardBump.wrapS = courtyardBump.wrapT = RepeatWrapping
-  courtyardBump.repeat.set(8, 8)
+  courtyardBump.repeat.set(6, 6)
 
   // 4. Crimson & gold embroidered elephant caparison (jhol) brocade
   const brocCanvas = document.createElement('canvas')

@@ -23,7 +23,6 @@ import { ScholarsStepwell } from './landmarks/ScholarsStepwell'
 import { Lighting } from './Lighting'
 import { LotusPoolAndFountains } from './LotusPoolAndFountains'
 import { PalaceGround } from './PalaceGround'
-import { royal } from './palette'
 import { ReadySignal } from './ReadySignal'
 import { disposeRoyalAudio, updateRoyalAudio } from './royalAudio'
 import { RoyalLotuses } from './RoyalLotuses'
@@ -32,11 +31,11 @@ import { useRoyalStore, type WeatherMood } from './royalStore'
 import { WalkTargetRing } from './WalkTargetRing'
 
 const FOG_PRESETS: Record<WeatherMood, { color: Color; near: number; far: number }> = {
-  morning: { color: new Color('#cfe4f5'), near: 120, far: 495 },
-  sunset: { color: new Color('#f6be92'), near: 112, far: 465 },
-  monsoon: { color: new Color(royal.fogMonsoon), near: 96, far: 385 },
-  holi: { color: new Color('#f6dce7'), near: 128, far: 500 },
-  diwali: { color: new Color('#141736'), near: 92, far: 410 },
+  morning: { color: new Color('#d6e5f2'), near: 92, far: 405 },
+  sunset: { color: new Color('#ea946e'), near: 86, far: 375 },
+  monsoon: { color: new Color('#5e7486'), near: 70, far: 305 },
+  holi: { color: new Color('#f5dbe6'), near: 98, far: 410 },
+  diwali: { color: new Color('#0e1330'), near: 82, far: 355 },
 }
 
 const REGION_FOG_TINTS = {
@@ -51,7 +50,7 @@ function RoyalAtmosphereRig({ fogRef }: { fogRef: React.RefObject<Fog | null> })
   useEffect(() => () => disposeRoyalAudio(), [])
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05)
-    const k = Math.min(1, dt * 1.6)
+    const k = Math.min(1, dt * 3.8)
     updateRoyalAudio(clock.elapsedTime)
     const mood = useRoyalStore.getState().weatherMood
     const preset = FOG_PRESETS[mood]

@@ -23,8 +23,8 @@ export const districts: RoyalDistrict[] = [
     region: 'Thanjavur · Chola Tamil Nadu',
     position: [22, 76],
     facingYaw: -Math.PI * 0.72,
-    triggerRadius: 24,
-    approachDist: 18.5,
+    triggerRadius: 18.5,
+    approachDist: 16.5,
     accentColor: '#d89d54',
   },
   {

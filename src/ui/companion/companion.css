@@ -108,6 +108,62 @@
   align-items: flex-start;
 }
 
+/* Origami Grove (crisp opaque sumi-indigo lacquer, vermilion seal & burnished gold — zero backdrop-filter over WebGL) */
+.pip-root--origami-grove {
+  --pip-bg: rgba(18, 25, 40, 0.96);
+  --pip-surface: rgba(29, 39, 60, 0.94);
+  --pip-surface-hover: rgba(42, 55, 82, 0.98);
+  --pip-card-bg: rgba(15, 22, 36, 0.96);
+  --pip-concierge-bg: rgba(240, 189, 79, 0.1);
+  --pip-concierge-border: rgba(240, 189, 79, 0.38);
+  --pip-user-bg: rgba(201, 56, 40, 0.16);
+  --pip-user-border: rgba(223, 74, 54, 0.42);
+  --pip-border: rgba(240, 189, 79, 0.28);
+  --pip-border-strong: rgba(240, 189, 79, 0.56);
+  --pip-accent: #f0bd4f;
+  --pip-accent-ink: #171c28;
+  --pip-accent-soft: rgba(240, 189, 79, 0.14);
+  --pip-ramp: #df4a36;
+  --pip-text: #f3e9d2;
+  --pip-muted: #c2b8a3;
+  --pip-shadow: 0 22px 54px rgba(6, 10, 20, 0.62), 0 0 0 1px rgba(240, 189, 79, 0.08) inset;
+  --pip-trigger-bg: #182235;
+  --pip-trigger-shadow: 0 12px 28px rgba(6, 10, 20, 0.58), 0 0 18px rgba(240, 189, 79, 0.22);
+  --pip-code-bg: rgba(8, 12, 22, 0.72);
+
+  left: calc(env(safe-area-inset-left, 0px) + 20px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  align-items: flex-start;
+}
+
+/* Royal India (warm espresso sandstone, royal crimson & burnished gold — left-docked away from Minimap & Audio) */
+.pip-root--royal-india {
+  --pip-bg: rgba(28, 17, 13, 0.96);
+  --pip-surface: rgba(46, 26, 20, 0.94);
+  --pip-surface-hover: rgba(66, 36, 26, 0.98);
+  --pip-card-bg: rgba(22, 13, 10, 0.96);
+  --pip-concierge-bg: rgba(244, 199, 92, 0.1);
+  --pip-concierge-border: rgba(244, 199, 92, 0.42);
+  --pip-user-bg: rgba(159, 18, 57, 0.24);
+  --pip-user-border: rgba(244, 199, 92, 0.45);
+  --pip-border: rgba(224, 165, 52, 0.32);
+  --pip-border-strong: rgba(244, 199, 92, 0.62);
+  --pip-accent: #f4c75c;
+  --pip-accent-ink: #1e130f;
+  --pip-accent-soft: rgba(244, 199, 92, 0.14);
+  --pip-ramp: #e07a16;
+  --pip-text: #f9f2e4;
+  --pip-muted: #cbb89d;
+  --pip-shadow: 0 22px 54px rgba(10, 6, 4, 0.62), 0 0 0 1px rgba(244, 199, 92, 0.1) inset;
+  --pip-trigger-bg: #261611;
+  --pip-trigger-shadow: 0 12px 28px rgba(10, 6, 4, 0.58), 0 0 18px rgba(244, 199, 92, 0.22);
+  --pip-code-bg: rgba(16, 10, 8, 0.78);
+
+  left: calc(env(safe-area-inset-left, 0px) + 18px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  align-items: flex-start;
+}
+
 /* Hide cleanly during full-frame photo / telescope modes */
 body.choco-postcard-mode .pip-root,
 body.choco-telescope-mode .pip-root {
@@ -414,10 +470,16 @@ body.choco-telescope-mode .pip-root {
 /* Disable backdrop-filter over active 3D WebGL worlds to avoid GPU compositor stalls */
 .pip-root--choco-island .pip-drawer,
 .pip-root--ice-island .pip-drawer,
+.pip-root--origami-grove .pip-drawer,
+.pip-root--royal-india .pip-drawer,
 .pip-root--choco-island .pip-greeting,
 .pip-root--ice-island .pip-greeting,
+.pip-root--origami-grove .pip-greeting,
+.pip-root--royal-india .pip-greeting,
 .pip-root--choco-island .pip-dock-label,
-.pip-root--ice-island .pip-dock-label {
+.pip-root--ice-island .pip-dock-label,
+.pip-root--origami-grove .pip-dock-label,
+.pip-root--royal-india .pip-dock-label {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -427,7 +489,9 @@ body.choco-telescope-mode .pip-root {
     max-height: calc(100dvh - 138px);
   }
 
-  .pip-root--ice-island .pip-drawer {
+  .pip-root--ice-island .pip-drawer,
+  .pip-root--origami-grove .pip-drawer,
+  .pip-root--royal-india .pip-drawer {
     max-height: calc(100dvh - 178px);
   }
 }
@@ -855,6 +919,61 @@ body.choco-telescope-mode .pip-root {
   font-size: 11.5px;
   line-height: 1.42;
   color: var(--pip-muted);
+}
+
+.pip-brief-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--pip-border);
+  background: var(--pip-code-bg);
+}
+
+.pip-brief-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.pip-brief-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--pip-text);
+  background: transparent;
+  border: 1px solid var(--pip-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.pip-brief-input:focus {
+  outline: none;
+  border-color: var(--pip-accent);
+}
+
+.pip-brief-status {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--pip-muted);
+}
+
+.pip-brief-status--sent {
+  color: #6ee7b7;
+}
+
+.pip-brief-status--error {
+  color: #fca5a5;
+}
+
+.pip-brief-link {
+  color: var(--pip-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .pip-card-list {
@@ -1482,9 +1601,14 @@ body.choco-telescope-mode .pip-root {
 
 @media (hover: none) and (pointer: coarse) {
   .pip-root--choco-island,
-  .pip-root--ice-island {
+  .pip-root--ice-island,
+  .pip-root--origami-grove {
     left: calc(env(safe-area-inset-left, 0px) + 14px);
     bottom: calc(env(safe-area-inset-bottom, 0px) + 158px);
+  }
+  .pip-root--royal-india {
+    left: calc(env(safe-area-inset-left, 0px) + 16px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 206px);
   }
 }
 

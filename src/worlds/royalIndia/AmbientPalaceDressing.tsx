@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { BufferAttribute, BufferGeometry, type Group, type MeshStandardMaterial } from 'three'
+import { getSoftShadowTexture } from './IndianRides'
 import { POOL_CENTER, POOL_HALF_L, POOL_HALF_W, POOL_WATER_Y, PORTAL_GATE_POINT } from './islandConfig'
 import { royal } from './palette'
 import { getRoyalTextures } from './proceduralTextures'
@@ -173,8 +174,13 @@ const KITE_COLORS = ['#e11d48', '#f59e0b', '#0d9488', '#2563eb', '#a21caf', '#ea
 
 /** Sacred Banyan Tree with spreading horizontal branches & hanging aerial prop roots */
 function BanyanTree({ x, z, i }: { x: number; z: number; i: number }) {
+  const shadowTex = useMemo(() => getSoftShadowTexture(), [])
   return (
     <group position={[x, 0, z]} rotation={[0, i * 0.9, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+        <planeGeometry args={[15.5, 15.5]} />
+        <meshBasicMaterial map={shadowTex} transparent opacity={0.44} depthWrite={false} />
+      </mesh>
       {/* Massive gnarled primary trunk */}
       <mesh castShadow position={[0, 3.2, 0]}>
         <cylinderGeometry args={[0.95, 1.55, 6.4, 8]} />
@@ -210,10 +216,15 @@ function BanyanTree({ x, z, i }: { x: number; z: number; i: number }) {
 
 /** Fiery crimson-orange Gulmohar tree with forked boughs & smooth layered flowering canopy */
 function GulmoharTree({ x, z, i }: { x: number; z: number; i: number }) {
+  const shadowTex = useMemo(() => getSoftShadowTexture(), [])
   const c1 = i % 2 === 0 ? '#d93226' : '#e0531c'
   const c2 = i % 2 === 0 ? '#ef6c24' : '#dc2626'
   return (
     <group position={[x, 0, z]} rotation={[0, i * 1.15, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+        <planeGeometry args={[10.5, 10.5]} />
+        <meshBasicMaterial map={shadowTex} transparent opacity={0.42} depthWrite={false} />
+      </mesh>
       <mesh castShadow position={[0, 2.2, 0]} rotation={[0.04, 0, 0.05]}>
         <cylinderGeometry args={[0.3, 0.56, 4.4, 8]} />
         <meshStandardMaterial color="#593f2e" roughness={0.93} />
@@ -252,8 +263,13 @@ function GulmoharTree({ x, z, i }: { x: number; z: number; i: number }) {
 
 /** Golden Amaltas (Indian Laburnum) shower tree with soft organic blossom clusters & beaded drooping racemes */
 function AmaltasTree({ x, z, i }: { x: number; z: number; i: number }) {
+  const shadowTex = useMemo(() => getSoftShadowTexture(), [])
   return (
     <group position={[x, 0, z]} rotation={[0, i * 0.82, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+        <planeGeometry args={[9.0, 9.0]} />
+        <meshBasicMaterial map={shadowTex} transparent opacity={0.4} depthWrite={false} />
+      </mesh>
       <mesh castShadow position={[0, 2.0, 0]} rotation={[-0.03, 0, -0.04]}>
         <cylinderGeometry args={[0.25, 0.46, 4.0, 8]} />
         <meshStandardMaterial color="#614632" roughness={0.93} />
@@ -698,13 +714,16 @@ function RooftopKites() {
   const groupRef = useRef<Group>(null)
   const kiteSpecs = useMemo(
     () =>
-      Array.from({ length: 12 }, (_, i) => ({
-        x: ((i * 29) % 104) - 52,
-        y: 26 + (i % 4) * 6.5,
-        z: ((i * 37) % 92) - 46,
-        phase: i * 1.15,
-        col: KITE_COLORS[i % KITE_COLORS.length],
-      })),
+      Array.from({ length: 8 }, (_, i) => {
+        const side = i % 2 === 0 ? -1 : 1
+        return {
+          x: side * (36 + (i % 4) * 9),
+          y: 35 + (i % 3) * 7.5,
+          z: -16 + ((i * 23) % 64) - 24,
+          phase: i * 1.15,
+          col: KITE_COLORS[i % KITE_COLORS.length],
+        }
+      }),
     [],
   )
 
@@ -932,18 +951,18 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
         </group>
       ))}
 
-      {/* Overhead Marigold Toran Garland strings draped across Pushkarani */}
+      {/* Subtle warm marigold garland strings framing the Pushkarani pool edge */}
       {[-POOL_HALF_L - 0.8, POOL_HALF_L + 0.8].map((gz, gi) => (
-        <group key={`toran-${gi}`} position={[0, 5.4, POOL_CENTER[1] + gz]}>
-          {Array.from({ length: 17 }, (_, bi) => {
-            const x = -POOL_HALF_W + (bi / 16) * POOL_HALF_W * 2
-            const sag = Math.sin((bi / 16) * Math.PI) * 1.35
+        <group key={`toran-${gi}`} position={[0, 7.6, POOL_CENTER[1] + gz]}>
+          {Array.from({ length: 13 }, (_, bi) => {
+            const x = -POOL_HALF_W + (bi / 12) * POOL_HALF_W * 2
+            const sag = Math.sin((bi / 12) * Math.PI) * 1.05
             return (
               <mesh key={bi} position={[x, -sag, 0]}>
-                <sphereGeometry args={[0.28, 7, 7]} />
+                <sphereGeometry args={[0.2, 6, 6]} />
                 <meshStandardMaterial
-                  color={bi % 3 === 0 ? '#f59e0b' : bi % 3 === 1 ? '#ea580c' : '#be185d'}
-                  roughness={0.7}
+                  color={bi % 2 === 0 ? '#d98a26' : '#b8422a'}
+                  roughness={0.78}
                 />
               </mesh>
             )

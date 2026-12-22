@@ -177,7 +177,7 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
   // Precomputed spherical shell sparkler directions (even Fibonacci sphere distribution!)
   const sparkDirs = useMemo(() => {
     const dirs: [number, number, number][] = []
-    const n = 22
+    const n = 16
     const goldenAngle = Math.PI * (3 - Math.sqrt(5))
     for (let k = 0; k < n; k++) {
       const y = 1 - (k / (n - 1)) * 2
@@ -264,7 +264,7 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
           const x = r.x - (52 - y) * 0.14
           dummy.position.set(x, y, r.z)
           dummy.rotation.set(0, 0, -0.14)
-          dummy.scale.set(0.06, 2.3, 0.06)
+          dummy.scale.set(0.085, 2.8, 0.085)
           dummy.updateMatrix()
           rainRef.current.setMatrixAt(i, dummy.matrix)
         }
@@ -326,20 +326,25 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
       }
     }
 
-    // 4b. Ambient swirling Holi gulal clouds & bright flying kites (always active during holi mood!)
+    // 4b. Ambient swirling Holi gulal clouds (camera-cleared so no puff ever clips the lens!)
     if (ambientHoliRef.current) {
       const showAmbient = mood === 'holi'
       ambientHoliRef.current.visible = showAmbient
       if (showAmbient) {
+        const camX = state.camera.position.x
+        const camY = state.camera.position.y
+        const camZ = state.camera.position.z
         for (let i = 0; i < ambientHoliSeeds.length; i++) {
           const s = ambientHoliSeeds[i]
-          const y = ((s.y + Math.sin(t * 0.7 + s.phase) * 2.4) % 26) + 1.5
+          const y = ((s.y + Math.sin(t * 0.7 + s.phase) * 2.4) % 24) + 1.8
           const x = s.x + Math.sin(t * 0.45 * s.speed + s.phase) * 6.5
           const z = s.z + Math.cos(t * 0.38 * s.speed + s.phase) * 5.2
-          const puff = 0.85 + Math.sin(t * 1.8 + s.phase) * 0.28
+          const dSq = (x - camX) * (x - camX) + (y - camY) * (y - camY) + (z - camZ) * (z - camZ)
+          const camFade = dSq < 196 ? Math.max(0.001, (Math.sqrt(dSq) - 6) / 8) : 1
+          const puff = (0.72 + Math.sin(t * 1.8 + s.phase) * 0.2) * Math.max(0.001, camFade)
           dummy.position.set(x, y, z)
           dummy.rotation.set(t * 0.4 + s.phase, t * 0.3, s.phase)
-          dummy.scale.set(puff * 1.4, puff * 0.9, puff * 1.2)
+          dummy.scale.set(puff * 1.15, puff * 0.8, puff * 1.05)
           dummy.updateMatrix()
           ambientHoliRef.current.setMatrixAt(i, dummy.matrix)
         }
@@ -487,9 +492,14 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
           if (p.life > 0) {
             p.life = Math.max(0, p.life - dt * 0.95)
             p.y += dt * 1.4
-            const s = (1 - p.life * 0.5) * 1.15 * p.life
+            const s = (1 - p.life * 0.5) * 0.78 * p.life
+            const dSq =
+              (p.x - state.camera.position.x) ** 2 +
+              (p.y - state.camera.position.y) ** 2 +
+              (p.z - state.camera.position.z) ** 2
+            const cs = dSq < 100 ? s * 0.1 : s
             dummy.position.set(p.x, p.y, p.z)
-            dummy.scale.set(s, s, s)
+            dummy.scale.set(cs, cs, cs)
           } else {
             dummy.position.set(0, -40, 0)
             dummy.scale.set(0.001, 0.001, 0.001)
@@ -513,7 +523,7 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
       {/* Slanting silver monsoon rain */}
       <instancedMesh ref={rainRef} args={[undefined, undefined, rainCount]} visible={false} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial color="#cde7f5" transparent opacity={0.48} depthWrite={false} />
+        <meshBasicMaterial color="#d8edf8" transparent opacity={0.62} depthWrite={false} />
       </instancedMesh>
 
       {/* Diwali rising paper sky lanterns */}
@@ -524,8 +534,8 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
 
       {/* Interactive Holi burst gulal clouds */}
       <instancedMesh ref={holiRef} args={[undefined, undefined, holiCount]} frustumCulled={false}>
-        <sphereGeometry args={[0.42, 12, 10]} />
-        <meshBasicMaterial transparent opacity={0.42} depthWrite={false} />
+        <sphereGeometry args={[0.38, 10, 8]} />
+        <meshBasicMaterial transparent opacity={0.34} depthWrite={false} />
       </instancedMesh>
 
       {/* Ambient swirling Holi gulal powder clouds across courtyard */}
@@ -535,8 +545,8 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
         visible={false}
         frustumCulled={false}
       >
-        <sphereGeometry args={[0.56, 12, 10]} />
-        <meshBasicMaterial transparent opacity={0.34} depthWrite={false} />
+        <sphereGeometry args={[0.38, 10, 8]} />
+        <meshBasicMaterial transparent opacity={0.22} depthWrite={false} />
       </instancedMesh>
 
       {/* Colorful flying kites (patang) drifting high across the Holi spring sky */}

@@ -12,6 +12,7 @@ import {
   playWaterSplash,
 } from '../royalAudio'
 import { useRoyalStore, WEATHER_MOOD_LABELS } from '../royalStore'
+import { SCENIC_VISTAS } from '../scenicVistas'
 import { startRoyalTour, stopRoyalTour } from '../tour'
 
 function formatSunHour(hour: number | null): string {
@@ -89,6 +90,7 @@ export function RoyalTopBar() {
       {festivalsOpen && !dockCollapsed && (
         <div className="royal-festival-popover" role="group" aria-label="Exploration, festivals and sundial">
           {/* Primary Exploration & Experience Tools */}
+          <span className="royal-festival-label">Explore</span>
           <div className="royal-festival-row">
             <button
               type="button"
@@ -116,10 +118,10 @@ export function RoyalTopBar() {
                 if (!next) useRoyalStore.getState().setActiveVista(null)
                 useRoyalStore.getState().setFestivalsOpen(false)
               }}
-              title="Hands-free panoramic Cinema Reel across 16 Scenic Vistas (R)"
+              title={`Hands-free panoramic Cinema Reel across ${SCENIC_VISTAS.length} Scenic Vistas (R)`}
               aria-pressed={reelActive}
             >
-              {reelActive ? 'Stop Reel' : 'Reel (16)'}
+              {reelActive ? 'Stop Reel' : `Reel (${SCENIC_VISTAS.length})`}
             </button>
             <button
               type="button"
@@ -136,6 +138,7 @@ export function RoyalTopBar() {
           </div>
 
           {/* Festivals */}
+          <span className="royal-festival-label">Festivals & Wonders</span>
           <div className="royal-festival-row">
             <button
               type="button"
@@ -221,6 +224,7 @@ export function RoyalTopBar() {
           </div>
 
           {/* Postcard, Graphics & Royal Lotuses */}
+          <span className="royal-festival-label">Scene</span>
           <div className="royal-festival-row">
             <button
               type="button"
@@ -301,7 +305,7 @@ export function RoyalTopBar() {
               stopRoyalTour(false)
               useRoyalStore.getState().toggleMapExpanded()
             }}
-            title="Open Bharat atlas map & 16 scenic vistas (M)"
+            title={`Open Bharat atlas map & ${SCENIC_VISTAS.length} scenic vistas (M)`}
             aria-pressed={mapExpanded}
           >
             Map

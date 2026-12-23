@@ -22,7 +22,6 @@ import {
   getSamvaranaRoofGeometry,
   getToranaBeamGeometry,
 } from './indianShapes'
-import { getSoftShadowTexture } from './IndianRides'
 import { royal } from './palette'
 import { getRoyalTextures } from './proceduralTextures'
 import { useRoyalStore } from './royalStore'
@@ -57,15 +56,9 @@ function Dharmachakra({ scale = 1, position = [0, 0, 0] as [number, number, numb
 function AshokaStambha({ x, z }: { x: number; z: number }) {
   const textures = useMemo(() => getRoyalTextures(), [])
   const bellGeo = useMemo(() => getAshokaBellCapitalGeometry(), [])
-  const shadowTex = useMemo(() => getSoftShadowTexture(), [])
 
   return (
     <group position={[x, 0, z]}>
-      {/* Soft contact AO shadow grounding base even in Eco mode */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
-        <planeGeometry args={[7.2, 7.2]} />
-        <meshBasicMaterial map={shadowTex} transparent opacity={0.52} depthWrite={false} />
-      </mesh>
       {/* Stepped carved sandstone & granite jagati base */}
       <mesh castShadow receiveShadow position={[0, 0.45, 0]}>
         <cylinderGeometry args={[2.1, 2.45, 0.9, 8]} />
@@ -257,21 +250,20 @@ function GrandSanchiTorana() {
   const beamMidGeo = useMemo(() => getToranaBeamGeometry(27.8, 1.45, 1.55, 2.15), [])
   const beamTopGeo = useMemo(() => getToranaBeamGeometry(29.0, 1.65, 1.7, 2.2), [])
   const bellGeo = useMemo(() => getAshokaBellCapitalGeometry(), [])
-  const shadowTex = useMemo(() => getSoftShadowTexture(), [])
 
   const toranPts = useMemo(() => {
     const arr: { x: number; y: number; col: string; tassel: boolean }[] = []
-    const steps = 15
+    const steps = 19
     for (let i = 0; i < steps; i++) {
       const t = i / (steps - 1)
       const x = -8.4 + t * 16.8
-      const archRise = Math.sin(t * Math.PI) * 1.15
-      const scallop = Math.abs(Math.sin(t * Math.PI * 4)) * 0.34
-      const y = 11.6 + archRise - scallop
+      const archRise = Math.sin(t * Math.PI) * 1.1
+      const scallop = Math.abs(Math.sin(t * Math.PI * 5)) * 0.42
+      const y = 11.45 + archRise - scallop
       arr.push({
         x,
         y,
-        col: i % 2 === 0 ? '#d98a26' : '#1b7a3d',
+        col: i % 3 === 0 ? '#f59e0b' : i % 3 === 1 ? '#ea580c' : '#16a34a',
         tassel: i % 4 === 2,
       })
     }
@@ -295,11 +287,6 @@ function GrandSanchiTorana() {
       {/* Massive square sculpted Sanchi sandstone Torana pillars framing a wide 18m open sky passage */}
       {[-10.1, 10.1].map((px, ti) => (
         <group key={ti} position={[px, 0, 0]}>
-          {/* Soft contact AO shadow disc */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
-            <planeGeometry args={[8.4, 8.4]} />
-            <meshBasicMaterial map={shadowTex} transparent opacity={0.55} depthWrite={false} />
-          </mesh>
           {/* Stepped carved sandstone & dark granite foundation base */}
           <mesh castShadow receiveShadow position={[0, 0.75, 0]}>
             <boxGeometry args={[4.4, 1.5, 4.4]} />
@@ -426,16 +413,16 @@ function GrandSanchiTorana() {
               roughness={0.6}
             />
           </mesh>
-          {/* Subtle antique bronze rosette studs following the arch curve */}
+          {/* Carved golden lotus rosette studs following the exact quadratic arch curve */}
           {[-1.24, 1.24].map((fz) => (
             <group key={fz}>
-              {[-6.2, 0, 6.2].map((lx) => {
+              {[-6.2, -3.1, 0, 3.1, 6.2].map((lx) => {
                 const u = lx / (b.endX - 0.2)
                 const archY = b.y + b.thick * 0.52 + (1 - u * u) * b.rise
                 return (
                   <mesh key={lx} position={[lx, archY, fz]} rotation={[Math.PI / 2, 0, 0]}>
-                    <cylinderGeometry args={[0.24, 0.27, 0.12, 10]} />
-                    <meshStandardMaterial color="#c99038" metalness={0.82} roughness={0.28} />
+                    <cylinderGeometry args={[0.38, 0.42, 0.16, 12]} />
+                    <meshStandardMaterial color={royal.goldBright} metalness={0.88} roughness={0.22} />
                   </mesh>
                 )
               })}
@@ -480,29 +467,31 @@ function GrandSanchiTorana() {
         <Dharmachakra position={[0, 1.45, 0]} scale={1.52} />
       </group>
 
-      {/* Delicate scalloped mango-leaf & saffron marigold toran garland on front face only for a cleaner arch sightline */}
-      <group position={[0, 0, 1.24]}>
-        {toranPts.map((pt, i) => (
-          <group key={i} position={[pt.x, pt.y, 0]}>
-            <mesh>
-              <sphereGeometry args={[0.21, 8, 7]} />
-              <meshStandardMaterial color={pt.col} roughness={0.72} />
-            </mesh>
-            {pt.tassel && (
-              <>
-                <mesh position={[0, -0.44, 0]}>
-                  <cylinderGeometry args={[0.03, 0.03, 0.68, 6]} />
-                  <meshStandardMaterial color={royal.gold} metalness={0.85} roughness={0.24} />
-                </mesh>
-                <mesh position={[0, -0.84, 0]}>
-                  <coneGeometry args={[0.13, 0.28, 8]} />
-                  <meshStandardMaterial color="#d4a03a" metalness={0.88} roughness={0.22} />
-                </mesh>
-              </>
-            )}
-          </group>
-        ))}
-      </group>
+      {/* Delicate scalloped mango-leaf & saffron marigold toran garland on BOTH faces of the Torana */}
+      {[-1.24, 1.24].map((gz) => (
+        <group key={gz} position={[0, 0, gz]}>
+          {toranPts.map((pt, i) => (
+            <group key={i} position={[pt.x, pt.y, 0]}>
+              <mesh>
+                <sphereGeometry args={[0.26, 8, 7]} />
+                <meshStandardMaterial color={pt.col} roughness={0.65} />
+              </mesh>
+              {pt.tassel && (
+                <>
+                  <mesh position={[0, -0.48, 0]}>
+                    <cylinderGeometry args={[0.035, 0.035, 0.78, 6]} />
+                    <meshStandardMaterial color={royal.gold} metalness={0.85} roughness={0.22} />
+                  </mesh>
+                  <mesh position={[0, -0.96, 0]}>
+                    <coneGeometry args={[0.16, 0.34, 8]} />
+                    <meshStandardMaterial color={royal.goldBright} metalness={0.92} roughness={0.16} />
+                  </mesh>
+                </>
+              )}
+            </group>
+          ))}
+        </group>
+      ))}
     </group>
   )
 }
@@ -642,7 +631,6 @@ function HampiMandapaColonnade({ x, z, side }: { x: number; z: number; side: 1 |
 /** Properly proportioned sculpted ceremonial marble temple guardian elephant (Gajathara) */
 function RoyalStoneElephant({ x, z, side }: { x: number; z: number; side: number }) {
   const textures = useMemo(() => getRoyalTextures(), [])
-  const shadowTex = useMemo(() => getSoftShadowTexture(), [])
   const trunkGeo = useMemo(() => {
     const curve = new CatmullRomCurve3([
       new Vector3(0, 2.38, -1.52),
@@ -671,10 +659,6 @@ function RoyalStoneElephant({ x, z, side }: { x: number; z: number; side: number
 
   return (
     <group position={[x, 0, z]} rotation={[0, Math.PI + side * 0.42, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
-        <planeGeometry args={[5.4, 6.4]} />
-        <meshBasicMaterial map={shadowTex} transparent opacity={0.5} depthWrite={false} />
-      </mesh>
       <mesh castShadow receiveShadow position={[0, 0.4, 0]}>
         <boxGeometry args={[2.8, 0.8, 3.9]} />
         <meshStandardMaterial

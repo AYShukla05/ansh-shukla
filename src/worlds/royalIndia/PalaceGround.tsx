@@ -1,16 +1,20 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
+  CatmullRomCurve3,
   Color,
   ExtrudeGeometry,
+  RepeatWrapping,
   ShapeGeometry,
+  Vector3,
   type Group,
   type MeshStandardMaterial,
 } from 'three'
 import { setWalkTarget } from './elephantState'
+import { GujaratHeritage } from './GujaratHeritage'
 import { IndianHorizon } from './IndianHorizon'
 import { POOL_CENTER, POOL_HALF_L, POOL_HALF_W } from './islandConfig'
 import { royal } from './palette'
@@ -25,7 +29,7 @@ import { getRoyalTextures } from './proceduralTextures'
 import { playWaterSplash } from './royalAudio'
 import { useRoyalStore } from './royalStore'
 import { clamp01, fbm, smoothstep } from './terrainBiomes'
-import { getInteriorMountainHeight } from './terrainHeight'
+import { getInteriorMountainHeight, getTerrainHeight, INDIA_LAKES, INDIA_RIVERS } from './terrainHeight'
 
 /**
  * Single continuous FBM-blended vertex-colored mainland terrain & interior mountain mesh.
@@ -47,6 +51,7 @@ function buildMainlandBiomeGeometry(): BufferGeometry {
   const count = cols * rows
 
   const positions = new Float32Array(count * 3)
+  const uvs = new Float32Array(count * 2)
   const indices: number[] = []
   const insideFlags = new Uint8Array(count)
   const heights = new Float32Array(count)
@@ -65,6 +70,8 @@ function buildMainlandBiomeGeometry(): BufferGeometry {
       positions[ptr * 3] = x
       positions[ptr * 3 + 1] = inside ? Math.max(-0.004, h) : -0.46
       positions[ptr * 3 + 2] = z
+      uvs[ptr * 2] = vx * 26
+      uvs[ptr * 2 + 1] = vz * 26
       ptr++
     }
   }
@@ -84,6 +91,7 @@ function buildMainlandBiomeGeometry(): BufferGeometry {
 
   const geo = new BufferGeometry()
   geo.setAttribute('position', new BufferAttribute(positions, 3))
+  geo.setAttribute('uv', new BufferAttribute(uvs, 2))
   geo.setIndex(indices)
   geo.computeVertexNormals()
 
@@ -136,17 +144,32 @@ function buildMainlandBiomeGeometry(): BufferGeometry {
     const eastMask = Math.exp(-Math.pow((rx - 64) / 28, 2) - Math.pow((rz - 8) / 30, 2))
     cTmp.lerp(cSavanna.clone().lerp(cAlluvial, 0.55), clamp01(eastMask * 0.68))
 
-    // Western Rajasthan Thar Desert — organic transition from savanna -> ochre sand
-    const tharDist = Math.hypot((rx + 78) / 32, (rz + 38) / 42)
-    const tharEdge = 1 - smoothstep(0.45, 1.38, tharDist)
-    const tharCol = cRegion.copy(cThar).lerp(cTharDeep, texNoise * 0.48)
+    // Punjab fertile five-river wheat & mustard plains (mainland NW transitioning seamlessly across border)
+    const punjabMask = Math.exp(-Math.pow((rx + 38) / 26, 2) - Math.pow((rz + 114) / 22, 2))
+    if (punjabMask > 0.08) {
+      const stripe = Math.sin(x * 0.24 + Math.cos(z * 0.18) * 1.2) * 0.5 + 0.5
+      const crop = cRegion.copy(cSavanna).lerp(cAlluvial, 0.45 + stripe * 0.35)
+      cTmp.lerp(crop, clamp01(punjabMask * 0.82))
+    }
+
+    // Gujarat Kathiawar / Gir dry forest & golden-olive savanna (strictly SOUTH of Rann of Kutch — NOT Thar Desert!)
+    const girMask = Math.exp(-Math.pow((rx + 78) / 26, 2) - Math.pow((rz + 6) / 20, 2))
+    cTmp.lerp(cSavanna, clamp01(girMask * 0.72))
+
+    // Western Rajasthan Thar Desert — strictly NORTH of Rann of Kutch (z < -42)!
+    const tharNorthGate = smoothstep(-40, -54, rz)
+    const tharDist = Math.hypot((rx + 68) / 30, (rz + 72) / 30)
+    const tharEdge = (1 - smoothstep(0.45, 1.32, tharDist)) * tharNorthGate
+    const duneCrest = smoothstep(1.2, 4.4, h)
+    const tharCol = cRegion.copy(cThar).lerp(cTharDeep, texNoise * 0.48 + (1 - duneCrest) * 0.35)
+    tharCol.lerp(cBeach, duneCrest * 0.45)
     cTmp.lerp(cSavanna, smoothstep(0.05, 0.45, tharEdge) * (1 - smoothstep(0.45, 0.85, tharEdge)) * 0.65)
     cTmp.lerp(tharCol, smoothstep(0.28, 0.92, tharEdge))
 
-    // Great Rann of Kutch shimmering crystalline salt crust (organic warped mask)
-    const rannDist = Math.hypot((rx + 88) / 14, (rz + 28) / 11)
+    // Great Rann of Kutch shimmering crystalline salt crust (strictly separating Gujarat south & Thar north)
+    const rannDist = Math.hypot((rx + 88) / 14, (rz + 32) / 10)
     const rannMask = 1 - smoothstep(0.45, 1.12, rannDist)
-    cTmp.lerp(cRannSalt, rannMask * 0.82)
+    cTmp.lerp(cRannSalt, rannMask * 0.86)
 
     // Warm golden southern tip & coastal sand drift
     const southMask = smoothstep(92, 134, rz)
@@ -175,8 +198,21 @@ function buildMainlandBiomeGeometry(): BufferGeometry {
     } else if (h > 2.4) {
       // Western Ghats / Aravalli rocky & mossy crests
       const crestT = smoothstep(2.4, 7.6, h)
-      const rockCol = x < -42 && z < 12 ? cAlpineLight : cDeodar
+      const rockCol = x < -42 && z < -42 ? cAlpineLight : cDeodar
       cTmp.lerp(rockCol, crestT * 0.55)
+    }
+
+    // Soft sandy/pebble shoreline rim around India's carved alpine, oasis & coastal lakes
+    for (const lake of INDIA_LAKES) {
+      const dx = x - lake.cx
+      const dz = z - lake.cz
+      const c = Math.cos(-lake.rot)
+      const s = Math.sin(-lake.rot)
+      const norm = Math.hypot((dx * c - dz * s) / lake.rx, (dx * s + dz * c) / lake.rz)
+      if (norm < 1.35) {
+        const rim = 1 - smoothstep(0.75, 1.28, norm)
+        cTmp.lerp(cBeach, rim * 0.65)
+      }
     }
 
     colors[k * 3] = cTmp.r
@@ -810,6 +846,213 @@ function OffshoreIslands({ onGroundClick }: { onGroundClick: (e: ThreeEvent<Mous
   )
 }
 
+/** Build a flat terrain-hugging river ribbon geometry along a smooth Catmull-Rom curve. */
+function buildRiverRibbonGeometry(
+  points: readonly (readonly [number, number])[],
+  halfWidth: number,
+  baseY: number,
+): BufferGeometry {
+  const curve = new CatmullRomCurve3(points.map(([px, pz]) => new Vector3(px, 0, pz)))
+  const segs = 36
+  const positions: number[] = []
+  const indices: number[] = []
+  const tmpPt = new Vector3()
+  const tmpTan = new Vector3()
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs
+    curve.getPoint(t, tmpPt)
+    curve.getTangent(t, tmpTan)
+    const nx = -tmpTan.z
+    const nz = tmpTan.x
+    const len = Math.hypot(nx, nz) || 1
+    const ox = (nx / len) * halfWidth * (0.78 + Math.sin(t * Math.PI) * 0.45)
+    const oz = (nz / len) * halfWidth * (0.78 + Math.sin(t * Math.PI) * 0.45)
+    const lx = tmpPt.x + ox
+    const lz = tmpPt.z + oz
+    const rx = tmpPt.x - ox
+    const rz = tmpPt.z - oz
+    const cy = Math.max(baseY, getTerrainHeight(tmpPt.x, tmpPt.z) + 0.14)
+    positions.push(lx, cy, lz, rx, cy, rz)
+    if (i < segs) {
+      const a = i * 2
+      indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
+    }
+  }
+  const geo = new BufferGeometry()
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
+
+/** Iconic carved lakes, winding rivers, Western Ghats rainforests & Thar desert rock outcrops. */
+function IndiaLakesAndRivers() {
+  const waterMats = useRef<(MeshStandardMaterial | null)[]>([])
+
+  const riverGeos = useMemo(
+    () =>
+      INDIA_RIVERS.map((r) => ({
+        spec: r,
+        geo: buildRiverRibbonGeometry(r.points, r.width * 0.5, r.waterY),
+      })),
+    [],
+  )
+
+  useEffect(() => {
+    return () => {
+      riverGeos.forEach((rg) => rg.geo.dispose())
+    }
+  }, [riverGeos])
+
+  const forestStands = useMemo(() => {
+    const pts: { x: number; y: number; z: number; s: number }[] = [
+      { x: -38, y: 0, z: 48, s: 1.15 },
+      { x: -42, y: 0, z: 62, s: 1.3 },
+      { x: -34, y: 0, z: 74, s: 1.05 },
+      { x: -45, y: 0, z: 86, s: 1.2 },
+      { x: -36, y: 0, z: 98, s: 1.1 },
+      { x: 46, y: 0, z: -38, s: 1.25 },
+      { x: 54, y: 0, z: -30, s: 1.1 },
+      { x: 62, y: 0, z: -22, s: 1.3 },
+      { x: 42, y: 0, z: -60, s: 1.2 },
+      { x: 64, y: 0, z: 8, s: 1.1 },
+    ]
+    return pts.map((p) => ({ ...p, y: Math.max(0, getTerrainHeight(p.x, p.z)) }))
+  }, [])
+
+  const desertRocks = useMemo(() => {
+    const pts: { x: number; y: number; z: number; s: number; rot: number }[] = [
+      { x: -72, y: 0, z: -56, s: 2.1, rot: 0.4 },
+      { x: -84, y: 0, z: -68, s: 2.6, rot: 1.2 },
+      { x: -64, y: 0, z: -76, s: 1.9, rot: 2.1 },
+      { x: -90, y: 0, z: -48, s: 2.2, rot: 0.8 },
+    ]
+    return pts.map((p) => ({ ...p, y: Math.max(0, getTerrainHeight(p.x, p.z)) }))
+  }, [])
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    waterMats.current.forEach((m, i) => {
+      if (!m) return
+      m.roughness = 0.14 + Math.sin(t * 1.4 + i * 1.1) * 0.04
+      m.emissiveIntensity = 0.08 + Math.sin(t * 2.0 + i) * 0.03
+    })
+  })
+
+  return (
+    <group name="india-lakes-rivers-biomes">
+      {/* Carved lakes: Pangong Alpine, Pichola Desert Oasis & Chilika Lagoon */}
+      {INDIA_LAKES.map((lake, li) => (
+        <group key={lake.id} position={[lake.cx, lake.waterY, lake.cz]} rotation={[0, lake.rot, 0]}>
+          {/* Crisp inset shoreline ripple ring hugging the basin rim */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[lake.rx, lake.rz, 1]} position={[0, 0.015, 0]}>
+            <ringGeometry args={[0.88, 0.99, 32]} />
+            <meshBasicMaterial color="#e0f2fe" transparent opacity={0.44} depthWrite={false} />
+          </mesh>
+          {/* Mirror-like turquoise lake surface */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[lake.rx, lake.rz, 1]} receiveShadow>
+            <circleGeometry args={[1, 32]} />
+            <meshStandardMaterial
+              ref={(m) => {
+                waterMats.current[li] = m
+              }}
+              color={lake.color}
+              emissive={lake.color}
+              emissiveIntensity={0.09}
+              roughness={0.14}
+              metalness={0.42}
+              transparent
+              opacity={0.92}
+            />
+          </mesh>
+          {/* Grounded faceted alpine boulder accents tucked into Pangong shore */}
+          {lake.id === 'pangong' &&
+            [-0.82, 0.68, 0.14].map((ang, bi) => {
+              const lx = Math.cos(ang * Math.PI) * lake.rx * 1.02
+              const lz = Math.sin(ang * Math.PI) * lake.rz * 1.02
+              const cosR = Math.cos(lake.rot)
+              const sinR = Math.sin(lake.rot)
+              const wx = lake.cx + lx * cosR - lz * sinR
+              const wz = lake.cz + lx * sinR + lz * cosR
+              const groundY = getTerrainHeight(wx, wz)
+              return (
+                <mesh
+                  key={bi}
+                  castShadow
+                  receiveShadow
+                  position={[lx, groundY - lake.waterY - 0.15, lz]}
+                  rotation={[0.2 * bi, 1.1 * bi, 0.15]}
+                  scale={[1.3, 0.65, 0.95]}
+                >
+                  <dodecahedronGeometry args={[1.15, 0]} />
+                  <meshStandardMaterial color="#6b7280" roughness={0.92} flatShading />
+                </mesh>
+              )
+            })}
+        </group>
+      ))}
+
+      {/* Winding river ribbons across mountains, plains & estuaries */}
+      {riverGeos.map(({ spec, geo }, ri) => (
+        <mesh key={spec.id} geometry={geo} receiveShadow>
+          <meshStandardMaterial
+            ref={(m) => {
+              waterMats.current[INDIA_LAKES.length + ri] = m
+            }}
+            color={spec.color}
+            emissive={spec.color}
+            emissiveIntensity={0.08}
+            roughness={0.16}
+            metalness={0.38}
+            transparent
+            opacity={0.86}
+          />
+        </mesh>
+      ))}
+
+      {/* Lush Western Ghats & Central India forest canopy clusters */}
+      <group name="india-forest-groves">
+        {forestStands.map((f, fi) => (
+          <group key={fi} position={[f.x, f.y - 0.12, f.z]} scale={[f.s, f.s, f.s]}>
+            <mesh castShadow position={[0, 1.6, 0]}>
+              <cylinderGeometry args={[0.24, 0.36, 3.2, 6]} />
+              <meshStandardMaterial color="#59402e" roughness={0.94} />
+            </mesh>
+            <mesh castShadow position={[0, 3.7, 0]} scale={[1.15, 0.72, 1.05]}>
+              <sphereGeometry args={[2.1, 10, 8]} />
+              <meshStandardMaterial color={fi % 2 === 0 ? '#245831' : '#2e6b37'} roughness={0.88} />
+            </mesh>
+            <mesh castShadow position={[1.4, 3.2, 0.7]} scale={[0.92, 0.65, 0.9]}>
+              <sphereGeometry args={[1.55, 9, 7]} />
+              <meshStandardMaterial color="#3c7d3f" roughness={0.86} />
+            </mesh>
+            <mesh castShadow position={[-1.3, 3.1, -0.6]} scale={[0.9, 0.6, 0.92]}>
+              <sphereGeometry args={[1.45, 9, 7]} />
+              <meshStandardMaterial color="#1f4c2a" roughness={0.9} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Warm weathered faceted sandstone outcrops rooted into rolling Thar Desert dunes */}
+      <group name="thar-desert-outcrops">
+        {desertRocks.map((d, di) => (
+          <group key={di} position={[d.x, d.y - 0.52, d.z]} rotation={[0, d.rot, 0]}>
+            <mesh castShadow receiveShadow position={[0, d.s * 0.28, 0]} scale={[1.45, 0.55, 1.0]}>
+              <dodecahedronGeometry args={[d.s * 0.88, 0]} />
+              <meshStandardMaterial color="#b57a4a" roughness={0.93} flatShading />
+            </mesh>
+            <mesh castShadow receiveShadow position={[d.s * 0.92, d.s * 0.14, 0.35]} scale={[0.95, 0.45, 0.85]}>
+              <dodecahedronGeometry args={[d.s * 0.56, 0]} />
+              <meshStandardMaterial color="#c9935b" roughness={0.92} flatShading />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </group>
+  )
+}
+
 export function PalaceGround() {
   const textures = useMemo(() => getRoyalTextures(), [])
   const courtMatRefs = useRef<(MeshStandardMaterial | null)[]>([])
@@ -844,6 +1087,39 @@ export function PalaceGround() {
     return { landGeo: land, beachGeo: beach, cliffGeo: cliff, foamGeo: foam, biomeGeo: biome }
   }, [])
 
+  // Procedural tileable organic micro-grain bumpMap for crisp grass/rock/snow terrain tactility
+  const terrainBumpTex = useMemo(() => {
+    const size = 128
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      const img = ctx.createImageData(size, size)
+      for (let py = 0; py < size; py++) {
+        for (let px = 0; px < size; px++) {
+          const idx = (py * size + px) * 4
+          const fine = Math.sin(px * 0.49 + Math.cos(py * 0.37) * 2.1) * 18
+          const pebble = ((px * 73856093) ^ (py * 19349663)) & 255
+          const grain = (pebble / 255) * 62 - 31
+          const v = Math.max(0, Math.min(255, Math.round(128 + fine + grain)))
+          img.data[idx] = v
+          img.data[idx + 1] = v
+          img.data[idx + 2] = v
+          img.data[idx + 3] = 255
+        }
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+    const tex = new CanvasTexture(canvas)
+    tex.wrapS = RepeatWrapping
+    tex.wrapT = RepeatWrapping
+    tex.needsUpdate = true
+    return tex
+  }, [])
+
+  useEffect(() => () => terrainBumpTex.dispose(), [terrainBumpTex])
+
   const onGroundClick = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 6) return
     const p = clampToWorldBounds(e.point.x, e.point.z)
@@ -856,11 +1132,11 @@ export function PalaceGround() {
     const dt = Math.min(delta, 0.05)
     const mood = useRoyalStore.getState().weatherMood
     const targetRough = mood === 'monsoon' ? 0.16 : mood === 'diwali' ? 0.28 : 0.36
-    // Deepen marble tint gently at Diwali Night so warm diya pools & glowing rangolis pop dramatically
-    if (mood === 'diwali') targetCourtCol.set('#5a566b')
-    else if (mood === 'sunset') targetCourtCol.set('#ffe5cf')
-    else if (mood === 'monsoon') targetCourtCol.set('#cbd6de')
-    else targetCourtCol.set('#ffffff')
+    // Warm earthen sandstone tint keeps pathways integrated with living plains & desert instead of stark white slabs
+    if (mood === 'diwali') targetCourtCol.set('#3c3330')
+    else if (mood === 'sunset') targetCourtCol.set('#e9b98c')
+    else if (mood === 'monsoon') targetCourtCol.set('#a9b6bf')
+    else targetCourtCol.set('#e6d6b8')
 
     for (const mat of courtMatRefs.current) {
       if (!mat) continue
@@ -974,13 +1250,52 @@ export function PalaceGround() {
       <mesh geometry={landGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow onClick={onGroundClick}>
         <meshStandardMaterial color={royal.emeraldLawn} roughness={0.92} />
       </mesh>
-      {/* Continuous vertex-colored interior mountain & biome terrain (NO circular discs!) */}
+      {/* Continuous vertex-colored interior mountain & biome terrain with organic micro-grain bump relief */}
       <mesh geometry={biomeGeo} receiveShadow onClick={onGroundClick}>
-        <meshStandardMaterial vertexColors roughness={0.9} metalness={0.02} />
+        <meshStandardMaterial
+          vertexColors
+          bumpMap={terrainBumpTex}
+          bumpScale={0.28}
+          roughness={0.91}
+          metalness={0.02}
+        />
       </mesh>
 
+      {/* Iconic carved lakes, winding rivers, forest stands & desert dune accents */}
+      <IndiaLakesAndRivers />
+
+      {/* Natural coastal boulders & weathered rocks breaking up the uniform cream beach strip */}
+      <group name="coastal-rock-accents">
+        {[
+          [-68, 70, 2.2],
+          [-55, 92, 1.8],
+          [-38, 114, 2.4],
+          [-16, 134, 1.9],
+          [8, 136, 2.1],
+          [28, 116, 2.0],
+          [46, 94, 2.5],
+          [64, 66, 2.2],
+          [92, -16, 2.3],
+          [116, -24, 2.1],
+          [148, -32, 2.4],
+          [176, -54, 2.2],
+          [184, -92, 2.5],
+        ].map(([rx, rz, rs], ri) => (
+          <group key={ri} position={[rx, -0.18, rz]} rotation={[0, ri * 1.3, 0]}>
+            <mesh castShadow receiveShadow position={[0, rs * 0.25, 0]} scale={[1.35, 0.58, 1.0]}>
+              <sphereGeometry args={[rs, 8, 6]} />
+              <meshStandardMaterial color={ri % 2 === 0 ? '#6e7075' : '#7a756c'} roughness={0.92} />
+            </mesh>
+            <mesh castShadow position={[rs * 0.95, rs * 0.14, rs * 0.3]} scale={[0.9, 0.48, 0.85]}>
+              <sphereGeometry args={[rs * 0.65, 7, 5]} />
+              <meshStandardMaterial color="#87847d" roughness={0.94} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
       {/* Subtle crystalline hexagonal salt-crust shine nestled into the Great Rann of Kutch */}
-      <mesh rotation={[-Math.PI / 2, 0, 0.28]} position={[-86, 0.008, -28]} receiveShadow onClick={onGroundClick}>
+      <mesh rotation={[-Math.PI / 2, 0, 0.28]} position={[-88, 0.008, -32]} receiveShadow onClick={onGroundClick}>
         <circleGeometry args={[10.5, 32]} />
         <meshPhysicalMaterial
           map={textures.rannSalt}
@@ -996,6 +1311,9 @@ export function PalaceGround() {
           envMapIntensity={1.35}
         />
       </mesh>
+
+      {/* Authentic Gujarat Heritage: Modhera/Rani ki Vav stepwell, Kutchi Bhungas, Gir lions, Unity statue & kites */}
+      <GujaratHeritage />
 
       {/* Sandy coastal beach palms around Goa, Malabar, Kanyakumari & Coromandel */}
       {[
@@ -1014,9 +1332,9 @@ export function PalaceGround() {
         <CoastalPalm key={i} x={px} z={pz} scale={0.95 + (i % 3) * 0.14} lean={(i % 2 === 0 ? 1 : -1) * 0.15} />
       ))}
 
-      {/* 7. Ceremonial Makrana Pietra Dura marble boulevard connecting all relocated monuments */}
+      {/* 7. Slimmed warm sandstone regional pathways letting living plains, basins, dunes & Gujarat dominate */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 14]} receiveShadow onClick={onGroundClick}>
-        <planeGeometry args={[52, 186]} />
+        <planeGeometry args={[18, 168]} />
         <meshStandardMaterial
           ref={(m) => {
             courtMatRefs.current[0] = m
@@ -1024,9 +1342,10 @@ export function PalaceGround() {
           map={textures.courtyard}
           bumpMap={textures.courtyardBump}
           bumpScale={0.06}
-          roughness={0.36}
-          metalness={0.12}
-          envMapIntensity={1.15}
+          color="#e6d6b8"
+          roughness={0.58}
+          metalness={0.06}
+          envMapIntensity={0.85}
         />
       </mesh>
       {[
@@ -1036,18 +1355,19 @@ export function PalaceGround() {
         { x: 32, z: 36, rot: 0.35, len: 56 }, // Central -> Konark (Odisha)
       ].map((av, ai) => (
         <mesh key={ai} rotation={[-Math.PI / 2, 0, av.rot]} position={[av.x, 0.012, av.z]} receiveShadow onClick={onGroundClick}>
-          <planeGeometry args={[av.len, 11.5]} />
+          <planeGeometry args={[av.len, 7.5]} />
           <meshStandardMaterial
             map={textures.marble}
             bumpMap={textures.marbleBump}
             bumpScale={0.05}
-            roughness={0.38}
-            metalness={0.1}
+            color="#e6d6b8"
+            roughness={0.6}
+            metalness={0.05}
           />
         </mesh>
       ))}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-12, 0.015, -12]} receiveShadow onClick={onGroundClick}>
-        <planeGeometry args={[124, 18]} />
+        <planeGeometry args={[104, 9]} />
         <meshStandardMaterial
           ref={(m) => {
             courtMatRefs.current[1] = m
@@ -1055,13 +1375,14 @@ export function PalaceGround() {
           map={textures.courtyard}
           bumpMap={textures.courtyardBump}
           bumpScale={0.06}
-          roughness={0.36}
-          metalness={0.12}
-          envMapIntensity={1.15}
+          color="#e6d6b8"
+          roughness={0.58}
+          metalness={0.06}
+          envMapIntensity={0.85}
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[6, 0.015, 72]} receiveShadow onClick={onGroundClick}>
-        <planeGeometry args={[68, 26]} />
+        <planeGeometry args={[54, 11]} />
         <meshStandardMaterial
           ref={(m) => {
             courtMatRefs.current[2] = m
@@ -1069,13 +1390,14 @@ export function PalaceGround() {
           map={textures.courtyard}
           bumpMap={textures.courtyardBump}
           bumpScale={0.06}
-          roughness={0.36}
-          metalness={0.12}
-          envMapIntensity={1.15}
+          color="#e6d6b8"
+          roughness={0.58}
+          metalness={0.06}
+          envMapIntensity={0.85}
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 40]} receiveShadow onClick={onGroundClick}>
-        <planeGeometry args={[94, 16]} />
+        <planeGeometry args={[84, 8.5]} />
         <meshStandardMaterial
           ref={(m) => {
             courtMatRefs.current[3] = m
@@ -1083,17 +1405,18 @@ export function PalaceGround() {
           map={textures.courtyard}
           bumpMap={textures.courtyardBump}
           bumpScale={0.06}
-          roughness={0.36}
-          metalness={0.12}
-          envMapIntensity={1.15}
+          color="#e6d6b8"
+          roughness={0.58}
+          metalness={0.06}
+          envMapIntensity={0.85}
         />
       </mesh>
-      {/* Monument circular marble courts: Kedarnath North, Jaipur Plaza, Sanchi, Bishnupur */}
+      {/* Monument circular courts: Kedarnath North, Jaipur Plaza, Sanchi, Bishnupur */}
       {[
-        [0, -68, 19],
-        [-40, -28, 18],
-        [32, -38, 15],
-        [56, -10, 14],
+        [0, -68, 16],
+        [-40, -28, 15.5],
+        [32, -38, 13],
+        [56, -10, 12],
       ].map(([cx, cz, cr], i) => (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0.02, cz]} receiveShadow onClick={onGroundClick}>
           <circleGeometry args={[cr, 40]} />
@@ -1104,9 +1427,10 @@ export function PalaceGround() {
             map={textures.marble}
             bumpMap={textures.marbleBump}
             bumpScale={0.05}
-            roughness={0.32}
-            metalness={0.12}
-            envMapIntensity={1.2}
+            color="#e6d6b8"
+            roughness={0.52}
+            metalness={0.06}
+            envMapIntensity={0.9}
           />
         </mesh>
       ))}
@@ -1164,30 +1488,6 @@ export function PalaceGround() {
         </group>
       )}
 
-      {/* Vibrant Holi Festival splashed gulal powder decals across the marble plaza */}
-      {weatherMood === 'holi' && (
-        <group name="holi-gulal-decals">
-          {[
-            [-6, 48, 3.8, '#ec4899'],
-            [7, 42, 3.2, '#facc15'],
-            [-10, 28, 4.1, '#06b6d4'],
-            [9, 20, 3.6, '#f97316'],
-            [-4, -22, 4.2, '#a855f7'],
-            [6, -34, 3.8, '#ec4899'],
-            [-36, -24, 3.6, '#22c55e'],
-            [18, 68, 3.9, '#facc15'],
-            [-8, 76, 3.5, '#06b6d4'],
-            [4, 58, 2.8, '#f43f5e'],
-            [-12, -10, 3.2, '#eab308'],
-            [11, -12, 3.0, '#ec4899'],
-          ].map(([gx, gz, gr, gc], gi) => (
-            <mesh key={gi} rotation={[-Math.PI / 2, 0, gi * 0.7]} position={[gx as number, 0.036, gz as number]}>
-              <circleGeometry args={[gr as number, 18]} />
-              <meshBasicMaterial color={gc as string} transparent opacity={0.56} depthWrite={false} />
-            </mesh>
-          ))}
-        </group>
-      )}
 
       {/* Red sandstone carved border band framing central Pushkarani tank */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[POOL_CENTER[0], 0.022, POOL_CENTER[1]]}>

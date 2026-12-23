@@ -34,7 +34,10 @@ export function RoyalMinimap() {
   const [collapsed, setCollapsed] = useState(
     () => isTouchDevice() || (typeof window !== 'undefined' && window.innerWidth <= 768),
   )
-  const isCollapsedView = collapsed && !mapExpanded
+
+  useEffect(() => {
+    if (mapExpanded) setCollapsed(false)
+  }, [mapExpanded])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -57,7 +60,7 @@ export function RoyalMinimap() {
   }, [mapExpanded, openSectionId, portalOpen, setMapExpanded])
 
   useEffect(() => {
-    if (isCollapsedView) return
+    if (collapsed && !mapExpanded) return
     let raf = 0
     const tick = () => {
       if (markerRef.current) {
@@ -69,7 +72,7 @@ export function RoyalMinimap() {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [isCollapsedView])
+  }, [collapsed, mapExpanded])
 
   const poolTL = toMap(POOL_CENTER[0] - POOL_HALF_W, POOL_CENTER[1] - POOL_HALF_L)
   const portalPos = toMap(PORTAL_GATE_POINT[0], PORTAL_GATE_POINT[1])
@@ -108,6 +111,7 @@ export function RoyalMinimap() {
     elephantState.speed = 0
     clearWalkTarget()
     useRoyalStore.getState().setRideMode(autoRide)
+    useRoyalStore.getState().addStamp(v.id)
     cameraModeState.mode = 'follow'
     cameraModeState.orbitYaw = v.facingYaw
     cameraModeState.orbitPitch = v.orbitPitch
@@ -117,7 +121,7 @@ export function RoyalMinimap() {
     setMapExpanded(false)
   }
 
-  if (isCollapsedView) {
+  if (collapsed && !mapExpanded) {
     return (
       <button
         type="button"
@@ -221,6 +225,16 @@ export function RoyalMinimap() {
               <stop offset="62%" stopColor="#14b8a6" stopOpacity="0.45" />
               <stop offset="100%" stopColor="#0e6778" stopOpacity="0" />
             </radialGradient>
+            <radialGradient id="bharat-punjab-grad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#c9aa48" stopOpacity="0.78" />
+              <stop offset="58%" stopColor="#729c49" stopOpacity="0.52" />
+              <stop offset="100%" stopColor="#3c7344" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="bharat-gir-grad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#8fa04c" stopOpacity="0.78" />
+              <stop offset="68%" stopColor="#5c7b3f" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#2f6638" stopOpacity="0" />
+            </radialGradient>
           </defs>
           {/* Surrounding Arabian Sea, Indian Ocean & Bay of Bengal */}
           <rect x={0} y={0} width={SIZE} height={SIZE} rx={10} fill="url(#bharat-ocean-grad)" />
@@ -268,17 +282,29 @@ export function RoyalMinimap() {
             <ellipse cx={toMap(140, -96).x} cy={toMap(140, -96).y} rx={20 * SCALE} ry={8 * SCALE} fill="url(#bharat-peak-snow)" opacity={0.78} />
             <ellipse cx={toMap(176, -98).x} cy={toMap(176, -98).y} rx={22 * SCALE} ry={8 * SCALE} fill="url(#bharat-peak-snow)" opacity={0.72} />
             <ellipse cx={toMap(96, -84).x} cy={toMap(96, -84).y} rx={14 * SCALE} ry={8 * SCALE} fill="url(#bharat-peak-snow)" opacity={0.62} />
-            {/* Feathered Thar Desert & Aravalli semi-arid transition */}
-            <ellipse cx={toMap(-76, -54).x} cy={toMap(-76, -54).y} rx={56 * SCALE} ry={58 * SCALE} fill="url(#bharat-thar-grad)" />
-            <ellipse cx={toMap(-62, -32).x} cy={toMap(-62, -32).y} rx={36 * SCALE} ry={32 * SCALE} fill="url(#bharat-thar-grad)" opacity={0.55} />
+            {/* Punjab fertile five-river wheat & mustard plains */}
+            <ellipse cx={toMap(-38, -114).x} cy={toMap(-38, -114).y} rx={26 * SCALE} ry={22 * SCALE} fill="url(#bharat-punjab-grad)" />
+            {/* Feathered Thar Desert — strictly NORTH of Rann of Kutch (Rajasthan) */}
+            <ellipse cx={toMap(-68, -72).x} cy={toMap(-68, -72).y} rx={34 * SCALE} ry={28 * SCALE} fill="url(#bharat-thar-grad)" />
             {/* Soft crystalline Rann of Kutch salt flat shimmer */}
-            <ellipse cx={toMap(-88, -26).x} cy={toMap(-88, -26).y} rx={22 * SCALE} ry={14 * SCALE} fill="url(#bharat-rann-grad)" />
+            <ellipse cx={toMap(-88, -32).x} cy={toMap(-88, -32).y} rx={16 * SCALE} ry={10 * SCALE} fill="url(#bharat-rann-grad)" />
+            {/* Gujarat Kathiawar & Gir golden-olive savanna (strictly SOUTH of Rann of Kutch) */}
+            <ellipse cx={toMap(-78, -6).x} cy={toMap(-78, -6).y} rx={24 * SCALE} ry={17 * SCALE} fill="url(#bharat-gir-grad)" />
             {/* Deep emerald Central India Sal forest & Satpura belt */}
             <ellipse cx={toMap(24, -42).x} cy={toMap(24, -42).y} rx={48 * SCALE} ry={30 * SCALE} fill="url(#bharat-central-forest)" />
             {/* Western Ghats & Malabar lush coastal rainforest band */}
             <ellipse cx={toMap(-34, 62).x} cy={toMap(-34, 62).y} rx={24 * SCALE} ry={66 * SCALE} fill="url(#bharat-ghats-grad)" />
             {/* Eastern Ghats & Sundarbans forest wash */}
             <ellipse cx={toMap(46, 26).x} cy={toMap(46, 26).y} rx={22 * SCALE} ry={54 * SCALE} fill="url(#bharat-ghats-grad)" opacity={0.62} />
+            {/* Major Indian river ribbons: Ganga, Kaveri, Mahanadi & Punjab tributaries */}
+            <path
+              d={`M ${toMap(22, -92).x} ${toMap(22, -92).y} Q ${toMap(52, -62).x} ${toMap(52, -62).y} ${toMap(76, -24).x} ${toMap(76, -24).y} M ${toMap(-28, 62).x} ${toMap(-28, 62).y} Q ${toMap(-22, 86).x} ${toMap(-22, 86).y} ${toMap(-12, 112).x} ${toMap(-12, 112).y} M ${toMap(64, 16).x} ${toMap(64, 16).y} L ${toMap(84, 26).x} ${toMap(84, 26).y} M ${toMap(-26, -124).x} ${toMap(-26, -124).y} Q ${toMap(-44, -108).x} ${toMap(-44, -108).y} ${toMap(-62, -94).x} ${toMap(-62, -94).y} M ${toMap(-10, -4).x} ${toMap(-10, -4).y} L ${toMap(-54, -4).x} ${toMap(-54, -4).y}`}
+              stroke="#5eead4"
+              strokeWidth={1.35}
+              strokeLinecap="round"
+              opacity={0.72}
+              fill="none"
+            />
             {/* Subtle ridge contour strokes across Himalayas for topographic relief */}
             <path
               d={`M ${toMap(-54, -172).x} ${toMap(-54, -172).y} Q ${toMap(-24, -184).x} ${toMap(-24, -184).y} ${toMap(18, -162).x} ${toMap(18, -162).y} M ${toMap(120, -90).x} ${toMap(120, -90).y} Q ${toMap(160, -104).x} ${toMap(160, -104).y} ${toMap(202, -92).x} ${toMap(202, -92).y}`}
@@ -290,14 +316,21 @@ export function RoyalMinimap() {
             />
             {/* Subtle golden heritage trade spine connecting all directions */}
             <path
-              d={`M ${toMap(0, -68).x} ${toMap(0, -68).y} L ${toMap(0, 104).x} ${toMap(0, 104).y} M ${toMap(-68, -6).x} ${toMap(-68, -6).y} L ${toMap(-40, -28).x} ${toMap(-40, -28).y} L ${toMap(0, -10).x} ${toMap(0, -10).y} L ${toMap(56, -10).x} ${toMap(56, -10).y}`}
+              d={`M ${toMap(0, -68).x} ${toMap(0, -68).y} L ${toMap(0, 104).x} ${toMap(0, 104).y} M ${toMap(-34, -56).x} ${toMap(-34, -56).y} L ${toMap(-40, -28).x} ${toMap(-40, -28).y} L ${toMap(0, -10).x} ${toMap(0, -10).y} L ${toMap(56, -10).x} ${toMap(56, -10).y}`}
               stroke="#efe4d0"
-              strokeWidth={2.2 * SCALE}
+              strokeWidth={2.0 * SCALE}
               strokeLinecap="round"
               strokeLinejoin="round"
-              opacity={0.44}
+              opacity={0.4}
               fill="none"
             />
+          </g>
+          {/* Minimal cartographic compass rose */}
+          <g transform={`translate(${SIZE - 22} 24)`} opacity={0.85}>
+            <circle r={11} fill="rgba(12, 24, 38, 0.45)" stroke="rgba(244, 199, 92, 0.55)" strokeWidth={1} />
+            <polygon points="0,-8 2.4,0 0,-1.5 -2.4,0" fill="#f4c75c" />
+            <polygon points="0,8 2.4,0 0,1.5 -2.4,0" fill="#e2e8f0" opacity={0.65} />
+            <text y={-13} textAnchor="middle" fill="#fef3c7" fontSize="6.5" fontWeight="700">N</text>
           </g>
           {/* Accessible Offshore Islands (click any island to glide & land there!) */}
           {OFFSHORE_ISLANDS.map((isl) => {
@@ -436,27 +469,40 @@ export function RoyalMinimap() {
                 <title>{`${d.landmark} (${d.label})`}</title>
                 {isNear && <circle r={11} fill="none" stroke={d.accentColor} strokeWidth={1.8} />}
                 <circle r={6.8} fill={isVisited ? d.accentColor : '#1e2c52'} stroke="#f5efe4" strokeWidth={1.4} />
-                {(!mapExpanded || activeTab === 'pavilions') && (() => {
-                  const offsets: Record<string, { dx: number; dy: number; anchor: 'start' | 'middle' | 'end' }> = {
-                    about: { dx: 11, dy: 5, anchor: 'start' },
-                    experience: { dx: 10, dy: -6, anchor: 'start' },
-                    education: { dx: -11, dy: 4, anchor: 'end' },
-                    contact: { dx: 0, dy: 18, anchor: 'middle' },
-                    project: { dx: -10, dy: 4, anchor: 'end' },
-                    skills: { dx: 0, dy: -11, anchor: 'middle' },
-                  }
-                  const off = offsets[d.id] ?? { dx: 0, dy: 16, anchor: 'middle' }
-                  return (
-                    <text
-                      x={off.dx}
-                      y={off.dy}
-                      textAnchor={off.anchor}
-                      className="royal-map-label"
-                    >
-                      {d.label}{isVisited ? ' ✓' : ''}
-                    </text>
-                  )
-                })()}
+                {(!mapExpanded || activeTab === 'pavilions') && (
+                  <text
+                    x={
+                      d.id === 'about'
+                        ? 10
+                        : d.id === 'project'
+                          ? 10
+                          : d.id === 'skills'
+                            ? -10
+                            : d.id === 'education'
+                              ? -10
+                              : d.id === 'experience'
+                                ? 10
+                                : 0
+                    }
+                    y={
+                      d.id === 'about' || d.id === 'project' || d.id === 'skills' || d.id === 'education' || d.id === 'experience'
+                        ? 3.5
+                        : d.position[1] < -20
+                          ? -10
+                          : 16
+                    }
+                    textAnchor={
+                      d.id === 'about' || d.id === 'project' || d.id === 'experience'
+                        ? 'start'
+                        : d.id === 'skills' || d.id === 'education'
+                          ? 'end'
+                          : 'middle'
+                    }
+                    className="royal-map-label"
+                  >
+                    {d.label}{isVisited ? ' ✓' : ''}
+                  </text>
+                )}
               </g>
             )
           })}
@@ -488,30 +534,41 @@ export function RoyalMinimap() {
                 Scenic Vistas ({SCENIC_VISTAS.length})
               </button>
             </div>
-            <div className="royal-map-quickjump">
+            <div className="royal-map-quickjump is-cards">
               {activeTab === 'pavilions'
                 ? districts.map((d) => (
                     <button
                       key={d.id}
                       type="button"
-                      className={`royal-quickjump-btn${visited.includes(d.id) ? ' is-visited' : ''}`}
+                      className={`royal-dest-card${visited.includes(d.id) ? ' is-visited' : ''}`}
                       onClick={() => jumpTo(d.position[0], d.position[1], d.facingYaw, d.approachDist)}
                     >
-                      <span className="royal-quickjump-swatch" style={{ background: d.accentColor }} aria-hidden="true" />
-                      <span>{d.label}</span>
-                      {visited.includes(d.id) && <span aria-hidden="true">✓</span>}
+                      <span className="royal-dest-stripe" style={{ background: d.accentColor }} aria-hidden="true" />
+                      <span className="royal-dest-meta">
+                        <span className="royal-dest-top">
+                          <strong>{d.label}</strong>
+                          {visited.includes(d.id) && <span className="royal-dest-check" aria-hidden="true">✓</span>}
+                        </span>
+                        <span className="royal-dest-landmark">{d.landmark}</span>
+                        <span className="royal-dest-region">{d.region}</span>
+                      </span>
                     </button>
                   ))
                 : SCENIC_VISTAS.map((v) => (
                     <button
                       key={v.id}
                       type="button"
-                      className="royal-quickjump-btn"
+                      className="royal-dest-card"
                       onClick={() => jumpToVista(v)}
-                      title={v.region}
+                      title={v.note}
                     >
-                      <span className="royal-quickjump-diamond" style={{ background: v.accentColor }} aria-hidden="true" />
-                      <span>{v.label}</span>
+                      <span className="royal-dest-stripe" style={{ background: v.accentColor }} aria-hidden="true" />
+                      <span className="royal-dest-meta">
+                        <span className="royal-dest-top">
+                          <strong>{v.label}</strong>
+                        </span>
+                        <span className="royal-dest-region">{v.region}</span>
+                      </span>
                     </button>
                   ))}
             </div>

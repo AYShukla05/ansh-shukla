@@ -3,6 +3,7 @@ import { elephantState } from './elephantState'
 import { POOL_CENTER, POOL_HALF_L, POOL_HALF_W } from './islandConfig'
 import { useRoyalStore } from './royalStore'
 import { disposeRoyalMusic, getRoyalNowPlayingLabel, ROYAL_RAGA_LABELS, updateRoyalMusic } from './royalMusic'
+import { SUMMIT_PEAK } from './terrainHeight'
 
 export { getRoyalNowPlayingLabel, ROYAL_RAGA_LABELS }
 
@@ -30,6 +31,8 @@ let lastBrihadBellTime = 0
 let lastBirdTime = 0
 let lastCricketTime = 0
 let lastConchTime = 0
+let lastSummitChimeTime = 0
+let wasOnSummit = false
 let started = false
 
 function ensureRoyalAmbient() {
@@ -137,9 +140,17 @@ export function updateRoyalAudio(elapsedTime: number): void {
 
   const northProx = Math.max(0, Math.min(1, (-pz - 28) / 68))
   const westProx = Math.max(0, Math.min(1, (-px - 24) / 48))
+  const summitDist = Math.hypot(px - SUMMIT_PEAK.x, pz - SUMMIT_PEAK.z)
+  const onSummit = summitDist < 12
+  if (onSummit && !wasOnSummit && elapsedTime - lastSummitChimeTime > 12) {
+    lastSummitChimeTime = elapsedTime
+    playSingingBowl()
+  }
+  wasOnSummit = onSummit
+  const summitWindBoost = onSummit ? 0.52 : Math.max(0, 1 - summitDist / 34) * 0.25
   const peacockWind = state.rideMode === 'peacock' ? 0.38 : 0
-  const windLevel = Math.min(1, northProx * 0.9 + westProx * 0.6 + peacockWind)
-  windGain.gain.setTargetAtTime(windLevel * 0.085 + 0.0001, now, 0.5)
+  const windLevel = Math.min(1.2, northProx * 0.9 + westProx * 0.6 + peacockWind + summitWindBoost)
+  windGain.gain.setTargetAtTime(windLevel * 0.095 + 0.0001, now, 0.5)
 
   // Tuk-Tuk subtle purr rises smoothly with vehicle speed
   const spdRatio = Math.min(1, Math.abs(elephantState.speed) / 28)
@@ -411,38 +422,54 @@ export function playFireworkSound(): void {
   if (!out) return
   const { ctx, out: master } = out
   const now = ctx.currentTime
-  // Soft distant sky boom
+
+  // Brief celebratory rocket whistle before pop
+  const whistle = ctx.createOscillator()
+  const wGain = ctx.createGain()
+  whistle.type = 'sine'
+  whistle.frequency.setValueAtTime(1180 + Math.random() * 280, now)
+  whistle.frequency.exponentialRampToValueAtTime(2150 + Math.random() * 300, now + 0.14)
+  wGain.gain.setValueAtTime(0.0001, now)
+  wGain.gain.exponentialRampToValueAtTime(0.012, now + 0.04)
+  wGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16)
+  whistle.connect(wGain)
+  wGain.connect(master)
+  whistle.start(now)
+  whistle.stop(now + 0.18)
+
+  // Resonant sky boom
   const osc = ctx.createOscillator()
   const gain = ctx.createGain()
   osc.type = 'sine'
-  osc.frequency.setValueAtTime(128, now)
-  osc.frequency.exponentialRampToValueAtTime(36, now + 0.34)
-  gain.gain.setValueAtTime(0.0001, now)
-  gain.gain.exponentialRampToValueAtTime(0.085, now + 0.018)
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42)
+  osc.frequency.setValueAtTime(145 + Math.random() * 22, now + 0.08)
+  osc.frequency.exponentialRampToValueAtTime(34, now + 0.46)
+  gain.gain.setValueAtTime(0.0001, now + 0.08)
+  gain.gain.exponentialRampToValueAtTime(0.11, now + 0.098)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.52)
   osc.connect(gain)
   gain.connect(master)
-  osc.start(now)
-  osc.stop(now + 0.45)
+  osc.start(now + 0.08)
+  osc.stop(now + 0.55)
 
-  // Gentle sparkler crackle burst
-  const crackBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.28), ctx.sampleRate)
+  // Crisp multi-pop sparkler crackle burst tail
+  const crackBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.52), ctx.sampleRate)
   const data = crackBuf.getChannelData(0)
   for (let i = 0; i < data.length; i++) {
-    const spike = Math.random() > 0.96 ? (Math.random() * 2 - 1) : 0
-    data[i] = spike * (1 - i / data.length)
+    const fade = Math.pow(1 - i / data.length, 1.15)
+    const spike = Math.random() > 0.945 ? (Math.random() * 2 - 1) : 0
+    data[i] = spike * fade
   }
   const src = ctx.createBufferSource()
   src.buffer = crackBuf
   const hp = ctx.createBiquadFilter()
   hp.type = 'highpass'
-  hp.frequency.value = 1800
+  hp.frequency.value = 1650
   const cg = ctx.createGain()
-  cg.gain.value = 0.06
+  cg.gain.value = 0.085
   src.connect(hp)
   hp.connect(cg)
   cg.connect(master)
-  src.start(now + 0.04)
+  src.start(now + 0.11)
 }
 
 function playSantoorNote(freq: number, peak: number, duration: number): void {

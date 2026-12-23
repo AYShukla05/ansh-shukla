@@ -10,15 +10,89 @@ const FLAT_PLAZAS: readonly { x: number; z: number; inner: number; outer: number
   // Relocated geographically accurate monuments
   { x: 22, z: 76, inner: 18, outer: 30 }, // Brihadeeswarar (Tamil Nadu South)
   { x: 0, z: 104, inner: 15, outer: 27 }, // Meenakshi Gopuram (Madurai South)
-  { x: -40, z: -28, inner: 16, outer: 28 }, // Jantar Mantar (Jaipur, Rajasthan West)
-  { x: -68, z: -6, inner: 17, outer: 29 }, // Hawa Mahal (Jaipur, Rajasthan West)
+  { x: -40, z: -28, inner: 16, outer: 28 }, // Jantar Mantar (Jaipur, Rajasthan)
+  { x: -34, z: -56, inner: 17, outer: 28 }, // Hawa Mahal (Jaipur, Rajasthan)
   { x: 56, z: 40, inner: 15, outer: 26 }, // Konark Sun Temple (Odisha East)
   { x: -54, z: 40, inner: 16, outer: 28 }, // Kailasa Temple (Ellora, Maharashtra)
   { x: 0, z: -68, inner: 15, outer: 27 }, // Kedarnath Shrine (North Himalayan Crown)
   { x: 32, z: -38, inner: 14, outer: 25 }, // Great Sanchi Stupa (Madhya Pradesh)
   { x: 56, z: -10, inner: 14, outer: 24 }, // Bishnupur Terracotta Temple (Bengal East)
-  { x: -86, z: -28, inner: 10, outer: 18 }, // Great Rann of Kutch shimmering flat
+  { x: -88, z: -32, inner: 11, outer: 18 }, // Great Rann of Kutch shimmering flat
+  { x: -82, z: -13, inner: 7.5, outer: 13.5 }, // Modhera Stepwell Kund (Gujarat)
+  { x: -82, z: -3, inner: 7.5, outer: 13.5 }, // Gir Forest Lion Sanctuary (Gujarat)
+  { x: -52, z: 2, inner: 6, outer: 11 }, // Monument of Unity (Narmada, Gujarat)
   { x: 0, z: -102, inner: 9, outer: 17 }, // Rope bridge trailhead
+]
+
+export interface IndiaLakeSpec {
+  id: string
+  name: string
+  cx: number
+  cz: number
+  rx: number
+  rz: number
+  rot: number
+  waterY: number
+  color: string
+}
+
+/** Iconic lakes carved naturally into India's terrain: Himalayan alpine, desert oasis & coastal lagoon. */
+export const INDIA_LAKES: readonly IndiaLakeSpec[] = [
+  { id: 'pangong', name: 'Pangong & Dal Alpine Lake', cx: 14, cz: -96, rx: 7.4, rz: 4.4, rot: -0.22, waterY: 0.22, color: '#0ea5c6' },
+  { id: 'pichola', name: 'Lake Pichola Oasis', cx: -56, cz: -50, rx: 6.8, rz: 4.5, rot: 0.28, waterY: 0.12, color: '#148ea8' },
+  { id: 'chilika', name: 'Chilika Coastal Lagoon', cx: 64, cz: 16, rx: 7.8, rz: 4.8, rot: -0.42, waterY: 0.1, color: '#0f8c94' },
+]
+
+export interface IndiaRiverSpec {
+  id: string
+  name: string
+  width: number
+  waterY: number
+  color: string
+  points: readonly (readonly [number, number])[]
+}
+
+/** Winding scenic river ribbons flowing from highlands to the seas without crossing flat marble plazas. */
+export const INDIA_RIVERS: readonly IndiaRiverSpec[] = [
+  {
+    id: 'ganga',
+    name: 'Sacred Ganga',
+    width: 2.8,
+    waterY: 0.16,
+    color: '#1996ab',
+    points: [
+      [22, -92],
+      [36, -78],
+      [52, -62],
+      [68, -42],
+      [76, -24],
+    ],
+  },
+  {
+    id: 'kaveri',
+    name: 'Kaveri & Backwaters',
+    width: 2.6,
+    waterY: 0.14,
+    color: '#0e8c9e',
+    points: [
+      [-28, 62],
+      [-24, 78],
+      [-18, 96],
+      [-12, 112],
+    ],
+  },
+  {
+    id: 'mahanadi',
+    name: 'Mahanadi Estuary',
+    width: 2.5,
+    waterY: 0.12,
+    color: '#118f96',
+    points: [
+      [64, 16],
+      [74, 21],
+      [84, 26],
+    ],
+  },
 ]
 
 /** Playable Himalayan summit terrace reachable on foot / Mountain Yak via a winding switchback trail. */
@@ -156,10 +230,10 @@ export function getInteriorMountainHeight(x: number, z: number): number {
   // 1. North Himalayan interior ridges (Jammu, Kashmir, Himachal, Uttarakhand, Ladakh)
   if (z < -72) {
     const northT = smoothstep(-72, -138, z)
-    // Broad natural alpine ridge noise — keeps lush green valleys between peaks!
+    // Broad natural alpine ridge noise — sharper peaks framing deep verdant green valleys!
     const ridge = ridgedFbm(x * 0.022 + 3.1, z * 0.024 + 1.4, 4)
     const valley = fbm(x * 0.018 + 7.2, z * 0.018 + 2.8, 3)
-    const peakShape = Math.pow(ridge, 1.35) * 20.5 + valley * 5.2
+    const peakShape = Math.pow(ridge, 1.32) * 28.0 + valley * 5.6
     h = Math.max(h, peakShape * northT * bridgeClear)
   }
 
@@ -168,7 +242,7 @@ export function getInteriorMountainHeight(x: number, z: number): number {
     const neT = smoothstep(96, 134, x) * smoothstep(-28, -68, z)
     const ridge = ridgedFbm(x * 0.026 + 11.4, z * 0.026 + 5.7, 4)
     const roll = fbm(x * 0.022 + 2.1, z * 0.022 + 9.3, 3)
-    h = Math.max(h, (Math.pow(ridge, 1.25) * 16.5 + roll * 4.5) * neT)
+    h = Math.max(h, (Math.pow(ridge, 1.25) * 22.5 + roll * 5.0) * neT)
   }
 
   // 3. Western Ghats lush escarpment ridge (Maharashtra -> Karnataka -> Kerala)
@@ -176,7 +250,7 @@ export function getInteriorMountainHeight(x: number, z: number): number {
     const ghatBand = Math.exp(-Math.pow((x + 38 - (z - 55) * 0.14) / 14, 2))
     const southFade = smoothstep(18, 34, z) * (1 - smoothstep(104, 118, z))
     const ridge = fbm(x * 0.032 + 4.3, z * 0.028 + 6.1, 4)
-    h = Math.max(h, (ridge * 8.2 + 1.2) * ghatBand * southFade)
+    h = Math.max(h, (ridge * 13.2 + 1.8) * ghatBand * southFade)
   }
 
   // 4. Aravalli rocky hills flanking Rajasthan Heritage Plaza
@@ -184,24 +258,41 @@ export function getInteriorMountainHeight(x: number, z: number): number {
     const aravalliBand = Math.exp(-Math.pow((x + 56 + (z + 40) * 0.25) / 13, 2))
     const lenFade = smoothstep(-104, -84, z) * (1 - smoothstep(-8, 12, z))
     const hill = ridgedFbm(x * 0.035 + 1.7, z * 0.032 + 8.9, 3)
-    h = Math.max(h, hill * 6.4 * aravalliBand * lenFade)
+    h = Math.max(h, hill * 10.2 * aravalliBand * lenFade)
   }
 
-  // 5. Gentle walkable sand dunes across open western Thar Desert
-  if (x < -56 && x > -104 && z < -32 && z > -108) {
-    const desertT = smoothstep(-56, -74, x) * smoothstep(-32, -46, z)
-    const dune = (Math.sin(x * 0.13 + fbm(x * 0.04, z * 0.04, 2) * 2.2) * 0.5 + 0.5) * 2.1
+  // 5. Rolling walkable barchan sand dunes strictly north of Rann of Kutch (Thar Desert, Rajasthan)
+  if (x < -52 && x > -104 && z < -48 && z > -108) {
+    const desertT = smoothstep(-52, -70, x) * smoothstep(-48, -62, z)
+    const warp = fbm(x * 0.045, z * 0.045, 2) * 2.5
+    const dune = Math.pow(Math.sin(x * 0.145 + warp) * 0.5 + 0.5, 1.35) * 5.4
     h = Math.max(h, dune * desertT)
   }
 
-  // 6. Subtle Eastern Ghats / Vindhya rolling greenery
+  // 6. Eastern Ghats / Vindhya rolling greenery
   if (x > 20 && x < 86 && z > -64 && z < 70) {
     const roll = fbm(x * 0.028 + 9.1, z * 0.028 + 3.4, 3)
     const eastEnv = smoothstep(20, 40, x) * (1 - smoothstep(72, 86, x))
-    h = Math.max(h, Math.max(0, roll - 0.35) * 5.2 * eastEnv)
+    h = Math.max(h, Math.max(0, roll - 0.32) * 8.6 * eastEnv)
   }
 
   let baseHeight = h * mask * coastFade
+
+  // Carve smooth bowl depressions for iconic highland, oasis & lagoon lakes so water rests organically
+  for (const lake of INDIA_LAKES) {
+    const dx = x - lake.cx
+    const dz = z - lake.cz
+    const c = Math.cos(-lake.rot)
+    const s = Math.sin(-lake.rot)
+    const lx = (dx * c - dz * s) / lake.rx
+    const lz = (dx * s + dz * c) / lake.rz
+    const norm = Math.hypot(lx, lz)
+    if (norm < 1.35) {
+      const bowl = 1 - smoothstep(0.68, 1.32, norm)
+      const bedY = lake.waterY - 0.85 * (1 - smoothstep(0, 0.92, norm))
+      baseHeight = baseHeight * (1 - bowl) + Math.min(baseHeight, bedY) * bowl
+    }
+  }
 
   // 7. Heroic climbable Indira Col Summit Peak & smooth switchback trail (NW of Rope Bridge)
   if (x > -66 && x < 4 && z < -86 && z > -182) {
@@ -287,7 +378,7 @@ export function getFlightFloorHeight(x: number, z: number): number {
   // Clear relocated monuments smoothly
   if (Math.hypot(x - 22, z - 76) < 16) floor = Math.max(floor, 30) // Brihadeeswarar spire (South)
   if (Math.hypot(x, z + 68) < 14) floor = Math.max(floor, 22) // Kedarnath Shrine (North Crown)
-  if (Math.hypot(x + 68, z + 6) < 15) floor = Math.max(floor, 19) // Hawa Mahal (Jaipur West)
+  if (Math.hypot(x + 34, z + 56) < 15) floor = Math.max(floor, 19) // Hawa Mahal (Jaipur)
   if (Math.hypot(x + 40, z + 28) < 14) floor = Math.max(floor, 18) // Jantar Mantar (Jaipur West)
   if (Math.hypot(x - 56, z - 40) < 13) floor = Math.max(floor, 17) // Konark (Odisha East)
   if (Math.hypot(x + 54, z - 40) < 14) floor = Math.max(floor, 18) // Kailasa (Ellora West)
@@ -322,7 +413,7 @@ export function getSurfaceType(x: number, z: number): 'wood' | 'marble' | 'sand'
   if (getIslandAt(x, z, 2.5)) return 'sand'
   const { dist, signedDist } = getCoastDistance(x, z)
   if (signedDist <= 10 || dist <= 6.5) return 'sand'
-  if (x < -46 && z < 8) return 'sand'
+  if (x < -50 && z < -42) return 'sand'
   if (z > 92) return 'sand'
   return 'grass'
 }
@@ -376,8 +467,8 @@ export function getAutoRideForPosition(
     return 'tiger'
   }
 
-  // Thar Desert & shimmering Great Rann of Kutch (western Gujarat & Rajasthan)
-  if (inside && x < -48 && z > -104 && z < 12) return 'camel'
+  // Thar Desert (Rajasthan) & Great Rann of Kutch salt flats (north Gujarat)
+  if (inside && ((x < -42 && z < -44 && z > -108) || (x < -72 && z >= -44 && z <= -22))) return 'camel'
 
   // Coastal golden beaches & southern tip
   if (!inside || dist <= 16 || z > 96) return 'tuktuk'
@@ -407,8 +498,10 @@ export function getRegionLabelForPosition(x: number, z: number): string {
   if (x > 88 && z > -38 && z < -2) return 'Sundarbans · Bengal'
   if (x > 36 && z >= -26 && z <= 56) return 'Bengal & Odisha East'
   if (x > 18 && x < 92 && z > -86 && z < -22) return 'Central India · Madhya Pradesh'
-  if (x < -72 && z > -42 && z < -12) return 'Great Rann of Kutch · Gujarat'
-  if (x < -34 && z > -104 && z < 12) return 'Rajasthan · Thar Desert'
+  if (x < -72 && z >= -44 && z <= -22) return 'Great Rann of Kutch · Gujarat'
+  if (x < -46 && z > -22 && z < 16) return 'Gujarat · Gir & Narmada'
+  if (x < -12 && x >= -58 && z <= -104 && z > -136) return 'Punjab · Five-River Plains'
+  if (x < -30 && z < -44 && z > -108) return 'Rajasthan · Thar Desert'
   if (z > 62 && x > -16) return 'Tamil Nadu · Chola South'
   if (z > 88 && x <= -16) return 'Kerala · Malabar Coast'
   if (dist <= 18) return x < 0 ? 'Goa & Konkan Coast' : 'Coromandel Coast'

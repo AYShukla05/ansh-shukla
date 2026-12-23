@@ -178,7 +178,8 @@ export interface ArcSpec {
 export const GREATER_HIMALAYA_ARC: ArcSpec = { centerAngle: 0, halfArc: 1.04, rInner: 308, rOuter: 485 }
 export const LESSER_HIMALAYA_ARC: ArcSpec = { centerAngle: 0, halfArc: 0.96, rInner: 236, rOuter: 350 }
 export const SHIVALIK_ARC: ArcSpec = { centerAngle: 0, halfArc: 0.88, rInner: 204, rOuter: 274 }
-export const THAR_DUNES_ARC: ArcSpec = { centerAngle: -Math.PI * 0.5, halfArc: 0.72, rInner: 146, rOuter: 278 }
+// Strictly NW Rajasthan border (theta in [-1.28, -0.72] -> z <= -42, north of Rann of Kutch!)
+export const THAR_DUNES_ARC: ArcSpec = { centerAngle: -1.0, halfArc: 0.28, rInner: 146, rOuter: 274 }
 export const GHATS_HILLS_ARC: ArcSpec = { centerAngle: Math.PI * 0.36, halfArc: 0.38, rInner: 244, rOuter: 356 }
 
 export interface HimalayaLayerSpec {
@@ -532,4 +533,189 @@ export function getOuterBiomeHeight(x: number, z: number): number {
   }
 
   return maxH
+}
+
+/**
+ * Continuous Eurasian / South Asian continental landmass spanning north of
+ * Sir Creek (Gujarat coast z ~ -32) and Sundarbans (Bengal coast z ~ -10).
+ * Eliminates the unnatural "ocean on all sides" moat:
+ *  - NW Rajasthan border continues as wind-rippled golden Thar Desert dunes
+ *  - Punjab border showcases fertile mustard & emerald wheat river basins
+ *  - North border rises seamlessly into pine-clad Himalayan foothills & snow peaks
+ *  - NE border rolls continuously into misty emerald forested hills
+ *  - South of Sir Creek / Sundarbans stays 100% open sparkling ocean!
+ */
+export function buildContinentalLandGeometry(
+  isInsideIndia: (x: number, z: number) => boolean,
+): BufferGeometry {
+  const segX = 112
+  const segZ = 84
+  const minX = -520
+  const maxX = 520
+  const minZ = -480
+  const maxZ = 8
+
+  const cols = segX + 1
+  const rows = segZ + 1
+  const count = cols * rows
+  const positions = new Float32Array(count * 3)
+  const heights = new Float32Array(count)
+  const indices: number[] = []
+
+  let ptr = 0
+  for (let j = 0; j < rows; j++) {
+    const vz = j / segZ
+    const z = minZ + (maxZ - minZ) * vz
+    for (let i = 0; i < cols; i++) {
+      const vx = i / segX
+      const x = minX + (maxX - minX) * vx
+
+      // Curved southern shoreline limit marking real ocean boundary:
+      // west of India (Sir Creek z ~ -32) -> north of mainland -> east of India (Sundarbans z ~ -10)
+      const westT = smoothstep(-24, 140, x)
+      const coastZLimit = -32 + westT * 22
+
+      let y = -1.35
+      if (z < coastZLimit && !isInsideIndia(x, z)) {
+        const landFade = smoothstep(coastZLimit, coastZLimit - 14, z)
+        // Base rolling continent slightly below playable India border so coastlines never z-fight
+        let h = -0.08 + fbm(x * 0.015 + 1.2, z * 0.015 + 3.4, 3) * 0.9
+
+        // 1. NW Rajasthan / Sindh continuous golden Thar Desert dunes (strictly north of Rann of Kutch!)
+        if (x < -82 && z < -42) {
+          const desertW = smoothstep(-82, -118, x) * smoothstep(-42, -62, z)
+          const warp = fbm(x * 0.025, z * 0.025, 2) * 3.0
+          const dune = Math.pow(Math.sin(x * 0.075 + warp) * 0.5 + 0.5, 1.4) * 8.5
+          const farLift = smoothstep(-150, -340, x) * 14.0
+          h = Math.max(h, (dune + farLift) * desertW)
+        }
+
+        // 2. Northern Himalayan continuous foothills & valleys (eliminates ocean gap behind viaduct!)
+        if (z < -94 && x > -170 && x < 290) {
+          const northT = smoothstep(-94, -142, z)
+          const ridge = ridgedFbm(x * 0.018 + 2.3, z * 0.02 + 1.7, 4)
+          const foot = fbm(x * 0.014 + 5.1, z * 0.014 + 4.3, 3)
+          let mtn = (Math.pow(ridge, 1.25) * 30.0 + foot * 8.0) * northT
+          // Carve a graceful valley pocket directly around Kallanai Dam (42, -118) so its reservoir shows!
+          const dDam = Math.hypot(x - 42, z + 118)
+          if (dDam < 36) {
+            mtn *= smoothstep(18, 36, dDam)
+            if (dDam < 26) h = -0.35
+          }
+          // Keep the Himalayan Toy Train viaduct central corridor open beneath its arches (pine valley floor)
+          if (Math.abs(x) < 62 && z > -172 && z < -144) {
+            mtn *= 0.28 + 0.72 * smoothstep(32, 62, Math.abs(x))
+          }
+          h = Math.max(h, mtn)
+        }
+
+        // 3. Far-west / NW mountains (Balochistan / Hindu Kush frame behind Punjab)
+        if (x < -120 && z < -130) {
+          const nwT = smoothstep(-120, -210, x) * smoothstep(-130, -190, z)
+          const nwRidge = ridgedFbm(x * 0.018 + 9.2, z * 0.018 + 4.1, 4)
+          h = Math.max(h, nwRidge * 38.0 * nwT)
+        }
+
+        // 4. NE forested hills (Myanmar / Bhutan / Tibet borderlands extending east of NE India)
+        if (x > 110 && z < -10) {
+          const neT = smoothstep(110, 152, x) * smoothstep(-10, -34, z)
+          const hill = fbm(x * 0.02 + 3.7, z * 0.02 + 8.1, 4)
+          const ridge = ridgedFbm(x * 0.022 + 1.4, z * 0.022 + 2.9, 3)
+          h = Math.max(h, (hill * 18.0 + ridge * 16.0) * neT)
+        }
+
+        // 5. Lush flat Punjab five-river plains (keep low & fertile for mustard fields & rivers!)
+        const punjabMask =
+          Math.exp(-Math.pow((x + 88) / 48, 2) - Math.pow((z + 96) / 36, 2))
+        if (punjabMask > 0.35) {
+          h = h * (1 - punjabMask * 0.65) + 0.12 * (punjabMask * 0.65)
+        }
+
+        // Smooth drop to sea level right along southern Gujarat/Bengal border
+        y = -1.35 * (1 - landFade) + h * landFade
+      }
+
+      positions[ptr * 3] = x
+      positions[ptr * 3 + 1] = y
+      positions[ptr * 3 + 2] = z
+      heights[ptr] = y
+      ptr++
+    }
+  }
+
+  for (let j = 0; j < segZ; j++) {
+    for (let i = 0; i < segX; i++) {
+      const a = j * cols + i
+      const b = a + 1
+      const c = a + cols
+      const d = c + 1
+      // Keep only quads that actually rise above ocean floor so ocean stays super clean!
+      if (heights[a] > -0.95 || heights[b] > -0.95 || heights[c] > -0.95 || heights[d] > -0.95) {
+        indices.push(a, c, b, b, c, d)
+      }
+    }
+  }
+
+  const geo = new BufferGeometry()
+  geo.setAttribute('position', new BufferAttribute(positions, 3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+
+  const normals = geo.getAttribute('normal') as BufferAttribute
+  const colors = new Float32Array(count * 3)
+
+  const cGrass = new Color('#3f7843')
+  const cPunjabCrop = new Color('#7ba34b')
+  const cMustard = new Color('#d9b44a')
+  const cThar = new Color('#dfb06c')
+  const cTharCrest = new Color('#edd08e')
+  const cDeodar = new Color('#26543a')
+  const cForestNE = new Color('#235c36')
+  const cRock = new Color('#5f6b7a')
+  const cSnow = new Color('#eef4fb')
+  const cTmp = new Color()
+
+  for (let k = 0; k < count; k++) {
+    const x = positions[k * 3]
+    const y = positions[k * 3 + 1]
+    const z = positions[k * 3 + 2]
+    const ny = Math.max(0, normals.getY(k))
+    const n = fbm(x * 0.03 + 1.5, z * 0.03 + 2.7, 2)
+
+    cTmp.copy(cGrass).lerp(cDeodar, n * 0.35)
+
+    // Punjab fertile agricultural patchwork: emerald wheat + golden mustard stripes!
+    const punjab = Math.exp(-Math.pow((x + 88) / 52, 2) - Math.pow((z + 96) / 38, 2))
+    if (punjab > 0.12) {
+      const fieldStripe = Math.sin(x * 0.16 + Math.cos(z * 0.12) * 1.4) * 0.5 + 0.5
+      const cropCol = cPunjabCrop.clone().lerp(cMustard, fieldStripe * 0.58)
+      cTmp.lerp(cropCol, punjab * 0.88)
+    }
+
+    // NW Thar Desert continuous warm ochre sand & bright wind-swept crests (strictly north of Rann!)
+    const desert = (1 - smoothstep(-105, -62, x)) * smoothstep(-42, -66, z) * (1 - punjab * 0.6)
+    if (desert > 0.02) {
+      const sandCol = cThar.clone().lerp(cTharCrest, smoothstep(2.5, 11.0, y) * 0.65)
+      cTmp.lerp(sandCol, clamp01(desert))
+    }
+
+    // NE misty emerald forest hills
+    const eastHills = smoothstep(104, 148, x) * smoothstep(-8, -32, z)
+    if (eastHills > 0.02) {
+      cTmp.lerp(cForestNE, eastHills * 0.82)
+    }
+
+    // Himalayan elevation ramp: pine foothills -> slate granite -> snow crests
+    if (y > 3.5) {
+      cTmp.lerp(cDeodar, smoothstep(3.5, 11.0, y) * 0.72)
+      cTmp.lerp(cRock, smoothstep(11.0, 21.0, y) * (0.45 + 0.55 * (1 - smoothstep(0.58, 0.86, ny))))
+      cTmp.lerp(cSnow, smoothstep(22.0, 31.0, y) * smoothstep(0.52, 0.82, ny) * 0.92)
+    }
+
+    colors[k * 3] = cTmp.r
+    colors[k * 3 + 1] = cTmp.g
+    colors[k * 3 + 2] = cTmp.b
+  }
+  geo.setAttribute('color', new BufferAttribute(colors, 3))
+  return geo
 }

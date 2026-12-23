@@ -183,7 +183,7 @@ export function RoyalSky() {
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05)
-    const k = Math.min(1, dt * 3.8)
+    const k = Math.min(1, dt * 1.9)
     const store = useRoyalStore.getState()
     const preset = SKY_PRESETS[store.weatherMood]
 

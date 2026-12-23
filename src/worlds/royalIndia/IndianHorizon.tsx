@@ -1,13 +1,28 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CanvasTexture, Color, type Group, type InstancedMesh, type MeshBasicMaterial, type MeshStandardMaterial, Object3D } from 'three'
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  CatmullRomCurve3,
+  Color,
+  type Group,
+  type InstancedMesh,
+  type MeshBasicMaterial,
+  type MeshStandardMaterial,
+  Object3D,
+  Vector3,
+} from 'three'
 import { royal } from './palette'
+import { isInsideIndiaMainland } from './peninsulaShape'
 import { useRoyalStore, type WeatherMood } from './royalStore'
 import {
+  buildContinentalLandGeometry,
   buildGhatsHillsGeometry,
   buildHimalayaLayerGeometry,
   buildTharDunesGeometry,
   getLesserRidgePoint,
+  getOuterBiomeHeight,
   getShivalikPoint,
 } from './terrainBiomes'
 
@@ -302,6 +317,25 @@ function DeodarFoothills() {
         tint: '#24573c',
       })
     })
+    // Dense foreground alpine valley & viaduct-flanking deodar pines (makes Himalayas feel mountainous!)
+    const valleySpots: [number, number, number][] = [
+      [-92, -138, 1.1], [-84, -148, 1.25], [-76, -136, 1.0], [-72, -152, 1.15],
+      [-58, -142, 0.95], [-46, -150, 1.05], [-38, -172, 1.2], [-28, -178, 1.3],
+      [18, -178, 1.15], [32, -172, 1.2], [54, -148, 1.0], [66, -140, 1.1],
+      [78, -150, 1.25], [88, -136, 1.1], [96, -144, 1.3], [110, -126, 1.15],
+      [126, -116, 1.2], [142, -112, 1.1], [-64, -168, 1.15], [-52, -164, 1.0],
+      [58, -168, 1.1], [72, -166, 1.25], [-108, -124, 1.05], [-122, -136, 1.2],
+      [152, -62, 1.2], [164, -46, 1.15], [178, -38, 1.25], [192, -52, 1.2],
+      [168, -28, 1.05], [184, -22, 1.15],
+    ]
+    valleySpots.forEach(([vx, vz, sc], vi) => {
+      const vy = Math.max(0.1, getOuterBiomeHeight(vx, vz))
+      list.push({
+        pos: [vx, vy - 0.5, vz],
+        scale: sc,
+        tint: vi % 3 === 0 ? '#1b4731' : vi % 3 === 1 ? '#23553b' : '#2c6444',
+      })
+    })
     return list
   }, [])
 
@@ -353,7 +387,67 @@ function DeodarFoothills() {
   )
 }
 
+/** Winding Punjab five-river basin channels gleaming across NW border mustard & wheat fields */
+function PunjabRiverBasins() {
+  const geos = useMemo(() => {
+    const rivers: (readonly (readonly [number, number])[])[] = [
+      [[-58, -128], [-76, -112], [-96, -98], [-118, -82], [-142, -62]],
+      [[-52, -110], [-70, -96], [-88, -82], [-108, -68], [-128, -50]],
+      [[-46, -94], [-62, -80], [-82, -66], [-102, -52]],
+    ]
+    return rivers.map((pts) => {
+      const curve = new CatmullRomCurve3(pts.map(([x, z]) => new Vector3(x, 0.26, z)))
+      const segs = 24
+      const positions: number[] = []
+      const indices: number[] = []
+      const p = new Vector3()
+      const t = new Vector3()
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs
+        curve.getPoint(u, p)
+        curve.getTangent(u, t)
+        const nx = -t.z
+        const nz = t.x
+        const len = Math.hypot(nx, nz) || 1
+        const hw = 1.6 + Math.sin(u * Math.PI) * 0.85
+        positions.push(p.x + (nx / len) * hw, p.y, p.z + (nz / len) * hw)
+        positions.push(p.x - (nx / len) * hw, p.y, p.z - (nz / len) * hw)
+        if (i < segs) {
+          const a = i * 2
+          indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
+        }
+      }
+      const g = new BufferGeometry()
+      g.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
+      g.setIndex(indices)
+      g.computeVertexNormals()
+      return g
+    })
+  }, [])
+
+  useEffect(() => () => geos.forEach((g) => g.dispose()), [geos])
+
+  return (
+    <group name="punjab-five-river-basins">
+      {geos.map((g, i) => (
+        <mesh key={i} geometry={g} receiveShadow>
+          <meshStandardMaterial
+            color="#1c9eb5"
+            emissive="#0e7490"
+            emissiveIntensity={0.08}
+            roughness={0.16}
+            metalness={0.38}
+            transparent
+            opacity={0.9}
+          />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
 export function IndianHorizon() {
+  const continentGeo = useMemo(() => buildContinentalLandGeometry(isInsideIndiaMainland), [])
   const himGreater = useMemo(() => buildHimalayaLayerGeometry({ layer: 'greater' }), [])
   const himLesser = useMemo(() => buildHimalayaLayerGeometry({ layer: 'lesser' }), [])
   const himShivalik = useMemo(() => buildHimalayaLayerGeometry({ layer: 'shivalik' }), [])
@@ -363,6 +457,7 @@ export function IndianHorizon() {
 
   useEffect(() => {
     return () => {
+      continentGeo.dispose()
       himGreater.dispose()
       himLesser.dispose()
       himShivalik.dispose()
@@ -370,11 +465,17 @@ export function IndianHorizon() {
       ghatsHills.dispose()
       mistTex.dispose()
     }
-  }, [himGreater, himLesser, himShivalik, tharDunes, ghatsHills, mistTex])
+  }, [continentGeo, himGreater, himLesser, himShivalik, tharDunes, ghatsHills, mistTex])
 
   return (
     <group name="indian-sculpted-horizon">
-      {/* NORTH: 3-Layer Sculpted Ridged Himalayan Massif with V-Valley framing Brihadeeswarar */}
+      {/* Seamless Eurasian / South Asian continent north of Gujarat & Sundarbans (no ocean moat!) */}
+      <mesh geometry={continentGeo} receiveShadow name="continental-landmass">
+        <meshStandardMaterial vertexColors roughness={0.94} flatShading />
+      </mesh>
+      <PunjabRiverBasins />
+
+      {/* NORTH: 3-Layer Sculpted Ridged Himalayan Massif with V-Valley framing Kedarnath & Pangong */}
       <mesh geometry={himGreater} receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.94} flatShading />
       </mesh>
@@ -396,7 +497,7 @@ export function IndianHorizon() {
         <meshStandardMaterial vertexColors roughness={0.95} flatShading />
       </mesh>
 
-      {/* EAST: Sculpted Western Ghats / Munnar terraced emerald tea-estate hills */}
+      {/* EAST: Sculpted misty forested North-East & Eastern Ghats hills */}
       <mesh geometry={ghatsHills} receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.93} flatShading />
       </mesh>

@@ -313,6 +313,7 @@ function HimalayanStoneTemple({ x, z }: { x: number; z: number }) {
 /** Tawang-inspired Eastern Himalayan Monastery Gompa proudly crowning Arunachal Pradesh */
 function ArunachalTawangGompa({ x, z }: { x: number; z: number }) {
   const wheelRefs = useRef<(Group | null)[]>([])
+  const flagRefs = useRef<(Mesh | null)[]>([])
   const groundY = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
 
   useFrame(({ clock }) => {
@@ -320,10 +321,16 @@ function ArunachalTawangGompa({ x, z }: { x: number; z: number }) {
     wheelRefs.current.forEach((w, i) => {
       if (w) w.rotation.y = t * (0.95 + i * 0.14)
     })
+    flagRefs.current.forEach((f, i) => {
+      if (!f) return
+      f.rotation.x = Math.sin(t * 2.6 + i * 0.7) * 0.18
+      f.rotation.z = Math.cos(t * 2.1 + i * 0.9) * 0.08
+    })
   })
 
   return (
     <group position={[x, groundY, z]} rotation={[0, -0.35, 0]} name="arunachal-tawang-gompa">
+      {/* Retaining stone plinth anchored deeply into mountain slope */}
       <mesh castShadow receiveShadow position={[0, -5.5, 0.8]}>
         <boxGeometry args={[18.8, 12.0, 14.8]} />
         <meshStandardMaterial color="#475161" roughness={0.94} />
@@ -332,42 +339,111 @@ function ArunachalTawangGompa({ x, z }: { x: number; z: number }) {
         <boxGeometry args={[17.8, 0.9, 13.8]} />
         <meshStandardMaterial color="#64748b" roughness={0.92} />
       </mesh>
+      {/* Stone lower sanctuary wall with maroon belt molding */}
       <mesh castShadow receiveShadow position={[0, 1.8, 0]}>
         <boxGeometry args={[14.5, 2.6, 10.5]} />
         <meshStandardMaterial color="#545e6e" roughness={0.9} />
       </mesh>
+      <mesh position={[0, 3.05, 0]}>
+        <boxGeometry args={[14.8, 0.28, 10.8]} />
+        <meshStandardMaterial color="#7f1d1d" roughness={0.78} />
+      </mesh>
+      {/* Cream-white monastery assembly hall */}
       <mesh castShadow position={[0, 5.2, 0]}>
         <boxGeometry args={[12.4, 4.6, 8.6]} />
         <meshStandardMaterial color="#f8f3ea" roughness={0.82} />
       </mesh>
-      <mesh position={[0, 7.6, 0]}>
-        <boxGeometry args={[13.0, 0.95, 9.2]} />
-        <meshStandardMaterial color="#881337" roughness={0.78} />
+      {/* Timber balcony deck & carved red veranda pillars across the front facade */}
+      <mesh castShadow position={[0, 3.12, 4.75]}>
+        <boxGeometry args={[12.8, 0.22, 1.4]} />
+        <meshStandardMaterial color="#5c3620" roughness={0.84} />
       </mesh>
-      <mesh castShadow position={[0, 9.2, 0]} rotation={[0, Math.PI / 4, 0]}>
-        <coneGeometry args={[8.4, 2.8, 4]} />
+      {[-5.4, -2.7, 0, 2.7, 5.4].map((px) => (
+        <group key={`tp-${px}`} position={[px, 5.2, 5.15]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.16, 0.19, 4.05, 8]} />
+            <meshStandardMaterial color="#9f1239" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 1.98, 0]}>
+            <boxGeometry args={[0.72, 0.24, 0.56]} />
+            <meshStandardMaterial color="#d97706" roughness={0.58} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 4.0, 5.2]}>
+        <boxGeometry args={[11.2, 0.14, 0.14]} />
+        <meshStandardMaterial color="#7c2d12" roughness={0.82} />
+      </mesh>
+      {/* Rich maroon frieze & gold decorative cornice brackets */}
+      <mesh position={[0, 7.6, 0]}>
+        <boxGeometry args={[13.2, 1.0, 9.4]} />
+        <meshStandardMaterial color="#881337" roughness={0.76} />
+      </mesh>
+      {[-5.2, -3.4, -1.7, 0, 1.7, 3.4, 5.2].map((bx) => (
+        <mesh key={`br-${bx}`} position={[bx, 7.3, 4.78]}>
+          <boxGeometry args={[0.3, 0.34, 0.42]} />
+          <meshStandardMaterial color={royal.gold} metalness={0.72} roughness={0.32} />
+        </mesh>
+      ))}
+      {/* Golden tiered hip roof + corner dragon-horn upturned finials */}
+      <mesh castShadow position={[0, 9.25, 0]} rotation={[0, Math.PI / 4, 0]}>
+        <coneGeometry args={[8.7, 2.9, 4]} />
         <meshStandardMaterial color={royal.gold} metalness={0.84} roughness={0.22} />
       </mesh>
-      <mesh position={[0, 11.2, 0]}>
-        <coneGeometry args={[0.48, 2.0, 8]} />
+      {[
+        [-5.9, -4.3],
+        [5.9, -4.3],
+        [-5.9, 4.3],
+        [5.9, 4.3],
+      ].map(([cx, cz], ci) => (
+        <mesh key={`fin-${ci}`} position={[cx, 8.35, cz]} rotation={[cz > 0 ? 0.35 : -0.35, 0, cx > 0 ? -0.35 : 0.35]}>
+          <coneGeometry args={[0.24, 1.15, 6]} />
+          <meshStandardMaterial color={royal.goldBright} metalness={0.92} roughness={0.16} />
+        </mesh>
+      ))}
+      <mesh position={[0, 11.25, 0]}>
+        <coneGeometry args={[0.48, 2.1, 8]} />
         <meshStandardMaterial color={royal.goldBright} metalness={0.94} roughness={0.14} />
       </mesh>
+      {/* Glowing carved sanctuary windows with timber frames, sills & painted shutters */}
       {[-3.4, 0, 3.4].map((wx) => (
-        <group key={wx} position={[wx, 5.1, 4.36]}>
+        <group key={wx} position={[wx, 5.15, 4.36]}>
           <mesh>
-            <boxGeometry args={[1.15, 1.55, 0.12]} />
-            <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={1.15} />
+            <boxGeometry args={[1.18, 1.62, 0.12]} />
+            <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={1.25} />
           </mesh>
-          <mesh position={[0, 0.96, 0.08]}>
-            <boxGeometry args={[1.65, 0.28, 0.2]} />
+          <mesh position={[-0.7, 0, 0.06]}>
+            <boxGeometry args={[0.26, 1.66, 0.12]} />
+            <meshStandardMaterial color="#7f1d1d" roughness={0.78} />
+          </mesh>
+          <mesh position={[0.7, 0, 0.06]}>
+            <boxGeometry args={[0.26, 1.66, 0.12]} />
+            <meshStandardMaterial color="#7f1d1d" roughness={0.78} />
+          </mesh>
+          <mesh position={[0, -0.88, 0.1]}>
+            <boxGeometry args={[1.62, 0.18, 0.24]} />
+            <meshStandardMaterial color="#4a2b18" roughness={0.86} />
+          </mesh>
+          <mesh position={[0, 0.98, 0.08]}>
+            <boxGeometry args={[1.76, 0.28, 0.22]} />
             <meshStandardMaterial color="#881337" roughness={0.76} />
           </mesh>
-          <mesh position={[0, 1.14, 0.12]}>
-            <boxGeometry args={[1.82, 0.1, 0.18]} />
+          <mesh position={[0, 1.18, 0.14]}>
+            <boxGeometry args={[1.94, 0.12, 0.2]} />
             <meshStandardMaterial color={royal.goldBright} metalness={0.88} roughness={0.2} />
           </mesh>
         </group>
       ))}
+      {/* Grand red-lacquer entrance doorway */}
+      <mesh position={[0, 1.72, 5.3]}>
+        <boxGeometry args={[2.1, 2.35, 0.18]} />
+        <meshStandardMaterial color="#7f1d1d" roughness={0.72} />
+      </mesh>
+      <mesh position={[0, 2.98, 5.38]}>
+        <boxGeometry args={[2.8, 0.26, 0.36]} />
+        <meshStandardMaterial color={royal.gold} metalness={0.82} roughness={0.25} />
+      </mesh>
+      {/* Spinning gilded prayer wheels */}
       {[-2.4, 0, 2.4].map((px, i) => (
         <group key={px} position={[px, 1.65, 6.2]}>
           <mesh position={[0, -0.3, 0]}>
@@ -391,10 +467,27 @@ function ArunachalTawangGompa({ x, z }: { x: number; z: number }) {
           </group>
         </group>
       ))}
+      {/* Courtyard flag rope & gently fluttering Tibetan prayer flags */}
+      {[-5.9, 5.9].map((px) => (
+        <mesh key={`fp-${px}`} position={[px, 2.5, 6.2]}>
+          <cylinderGeometry args={[0.07, 0.1, 4.2, 6]} />
+          <meshStandardMaterial color="#4a2b18" roughness={0.88} />
+        </mesh>
+      ))}
+      <mesh position={[0, 4.3, 6.2]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.025, 0.025, 11.8, 5]} />
+        <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
+      </mesh>
       {PRAYER_COLS.map((c, i) => (
-        <mesh key={i} position={[-4.5 + i * 2.25, 3.8, 6.2]}>
-          <boxGeometry args={[1.3, 0.92, 0.06]} />
-          <meshStandardMaterial color={c} roughness={0.84} />
+        <mesh
+          key={i}
+          ref={(m) => {
+            flagRefs.current[i] = m
+          }}
+          position={[-4.5 + i * 2.25, 3.82, 6.2]}
+        >
+          <boxGeometry args={[1.32, 0.94, 0.05]} />
+          <meshStandardMaterial color={c} roughness={0.82} />
         </mesh>
       ))}
     </group>
@@ -1048,33 +1141,40 @@ function SalForestGrove({ x, z, scale = 1 }: { x: number; z: number; scale?: num
   )
 }
 
-/** Feathered multi-tier Himalayan Deodar Pine cluster softly dusted with snow */
+/** Feathered multi-tier Himalayan Deodar Pine cluster with natural angled boughs & soft frost-dusted crown tips */
 function SnowyPineCluster({ x, z, scale = 1 }: { x: number; z: number; scale?: number }) {
   const groundY = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   return (
     <group position={[x, groundY, z]} scale={[scale, scale, scale]}>
       {[
-        [0, 0, 1.15],
-        [-4.0, 2.6, 0.92],
-        [3.8, -1.8, 0.98],
-      ].map(([px, pz, sc], i) => (
-        <group key={i} position={[px, 0, pz]} scale={[sc, sc, sc]}>
-          <mesh castShadow position={[0, 2.2, 0]}>
-            <cylinderGeometry args={[0.24, 0.42, 4.4, 9]} />
+        [0, 0, 1.16, 0.02],
+        [-4.0, 2.6, 0.92, -0.04],
+        [3.8, -1.8, 0.98, 0.03],
+      ].map(([px, pz, sc, tilt], i) => (
+        <group key={i} position={[px, 0, pz]} scale={[sc, sc, sc]} rotation={[tilt, i * 1.1, -tilt * 0.8]}>
+          <mesh castShadow position={[0, 2.5, 0]}>
+            <cylinderGeometry args={[0.2, 0.42, 5.0, 9]} />
             <meshStandardMaterial color="#453024" roughness={0.94} />
           </mesh>
-          {[3.4, 5.2, 6.9, 8.4].map((py, ti) => (
-            <group key={ti} position={[0, py, 0]}>
-              <mesh castShadow>
-                <coneGeometry args={[2.9 - ti * 0.56, 2.7 - ti * 0.25, 14]} />
-                <meshStandardMaterial color={ti % 2 === 0 ? '#1d4430' : '#245239'} roughness={0.88} />
-              </mesh>
-              <mesh position={[0, 0.62, 0]}>
-                <coneGeometry args={[1.72 - ti * 0.34, 1.0, 14]} />
-                <meshStandardMaterial color="#eef4fa" roughness={0.82} />
-              </mesh>
-            </group>
-          ))}
+          {[3.0, 4.4, 5.75, 7.0, 8.15, 9.15].map((py, ti) => {
+            const r = 3.05 - ti * 0.42
+            const h = 2.55 - ti * 0.16
+            return (
+              <group key={ti} position={[0, py, 0]} rotation={[0.04 * (ti % 2 ? 1 : -1), ti * 0.72, 0.03 * (ti % 3 - 1)]}>
+                <mesh castShadow>
+                  <coneGeometry args={[r, h, 11]} />
+                  <meshStandardMaterial color={ti % 2 === 0 ? '#1b3f2d' : '#234e37'} roughness={0.9} />
+                </mesh>
+                {/* Delicate snow dusting strictly on the upper boughs so pines look organic, never striped */}
+                {ti >= 2 && (
+                  <mesh position={[0, h * 0.31, 0]}>
+                    <coneGeometry args={[r * 0.48, h * 0.38, 10]} />
+                    <meshStandardMaterial color="#dbe7f2" roughness={0.86} />
+                  </mesh>
+                )}
+              </group>
+            )
+          })}
         </group>
       ))}
     </group>

@@ -1,12 +1,12 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { BufferAttribute, BufferGeometry, type Group, type MeshStandardMaterial } from 'three'
-import { getSoftShadowTexture } from './IndianRides'
+import { BufferAttribute, BufferGeometry, CanvasTexture, type Group, type MeshStandardMaterial } from 'three'
 import { POOL_CENTER, POOL_HALF_L, POOL_HALF_W, POOL_WATER_Y, PORTAL_GATE_POINT } from './islandConfig'
 import { royal } from './palette'
 import { getRoyalTextures } from './proceduralTextures'
 import { playBrassBellRing } from './royalAudio'
 import { useRoyalStore } from './royalStore'
+import { getTerrainHeight } from './terrainHeight'
 
 /** Interactive swinging brass temple bells framing the Brihadeeswarar axial court. */
 function SwingingBellArch() {
@@ -172,14 +172,15 @@ const CROWD_ACTORS = [
 
 const KITE_COLORS = ['#e11d48', '#f59e0b', '#0d9488', '#2563eb', '#a21caf', '#ea580c']
 
-/** Sacred Banyan Tree with spreading horizontal branches & hanging aerial prop roots */
-function BanyanTree({ x, z, i }: { x: number; z: number; i: number }) {
-  const shadowTex = useMemo(() => getSoftShadowTexture(), [])
+/** Sacred Banyan Tree with spreading horizontal branches, hanging aerial prop roots & organic 7-cluster crown */
+function BanyanTree({ x, z, i, shadowTex }: { x: number; z: number; i: number; shadowTex: CanvasTexture }) {
+  const groundY = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   return (
-    <group position={[x, 0, z]} rotation={[0, i * 0.9, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
-        <planeGeometry args={[15.5, 15.5]} />
-        <meshBasicMaterial map={shadowTex} transparent opacity={0.44} depthWrite={false} />
+    <group position={[x, groundY - 0.1, z]} rotation={[0, i * 0.9, 0]}>
+      {/* Soft grounded canopy contact shadow */}
+      <mesh position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[14.5, 14.5]} />
+        <meshBasicMaterial map={shadowTex} transparent opacity={0.28} depthWrite={false} />
       </mesh>
       {/* Massive gnarled primary trunk */}
       <mesh castShadow position={[0, 3.2, 0]}>
@@ -197,33 +198,49 @@ function BanyanTree({ x, z, i }: { x: number; z: number; i: number }) {
           </mesh>
         )
       })}
-      {/* Broad layered organic emerald banyan umbrella canopy */}
-      <mesh castShadow position={[0, 7.2, 0]} scale={[1.65, 0.56, 1.55]}>
-        <sphereGeometry args={[4.4, 16, 12]} />
-        <meshStandardMaterial color={i % 2 === 0 ? '#245831' : '#2e6b37'} roughness={0.86} />
+      {/* Sculpted 7-cluster organic banyan foliage crown (deep shade base → sunlit upper tufts) */}
+      <mesh castShadow position={[-3.2, 6.0, -1.6]} scale={[1.18, 0.62, 1.12]}>
+        <sphereGeometry args={[2.9, 13, 10]} />
+        <meshStandardMaterial color="#1d4928" roughness={0.9} />
       </mesh>
-      <mesh castShadow position={[2.8, 6.5, 1.2]} scale={[1.1, 0.52, 1.0]}>
-        <sphereGeometry args={[3.1, 14, 10]} />
-        <meshStandardMaterial color="#3c7d3c" roughness={0.85} />
+      <mesh castShadow position={[3.0, 5.9, -2.0]} scale={[1.12, 0.58, 1.08]}>
+        <sphereGeometry args={[2.75, 13, 10]} />
+        <meshStandardMaterial color="#21522e" roughness={0.9} />
       </mesh>
-      <mesh castShadow position={[-2.9, 6.4, -1.4]} scale={[1.05, 0.5, 1.05]}>
-        <sphereGeometry args={[3.0, 14, 10]} />
-        <meshStandardMaterial color="#1f4c2a" roughness={0.86} />
+      <mesh castShadow position={[0.4, 6.3, 3.1]} scale={[1.22, 0.58, 1.05]}>
+        <sphereGeometry args={[2.8, 13, 10]} />
+        <meshStandardMaterial color="#255c31" roughness={0.88} />
+      </mesh>
+      <mesh castShadow position={[0, 7.1, 0]} scale={[1.25, 0.64, 1.18]}>
+        <sphereGeometry args={[3.4, 14, 10]} />
+        <meshStandardMaterial color={i % 2 === 0 ? '#2b6635' : '#316f39'} roughness={0.87} />
+      </mesh>
+      <mesh castShadow position={[3.2, 6.9, 1.5]} scale={[1.05, 0.6, 0.98]}>
+        <sphereGeometry args={[2.6, 12, 9]} />
+        <meshStandardMaterial color="#3c7d3f" roughness={0.85} />
+      </mesh>
+      <mesh castShadow position={[-2.6, 7.3, 1.2]} scale={[1.02, 0.58, 1.04]}>
+        <sphereGeometry args={[2.55, 12, 9]} />
+        <meshStandardMaterial color="#36753b" roughness={0.86} />
+      </mesh>
+      <mesh position={[0.8, 8.35, -0.5]} scale={[1.1, 0.55, 1.02]}>
+        <sphereGeometry args={[2.35, 12, 9]} />
+        <meshStandardMaterial color="#4b8f44" roughness={0.84} />
       </mesh>
     </group>
   )
 }
 
 /** Fiery crimson-orange Gulmohar tree with forked boughs & smooth layered flowering canopy */
-function GulmoharTree({ x, z, i }: { x: number; z: number; i: number }) {
-  const shadowTex = useMemo(() => getSoftShadowTexture(), [])
+function GulmoharTree({ x, z, i, shadowTex }: { x: number; z: number; i: number; shadowTex: CanvasTexture }) {
+  const groundY = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   const c1 = i % 2 === 0 ? '#d93226' : '#e0531c'
   const c2 = i % 2 === 0 ? '#ef6c24' : '#dc2626'
   return (
-    <group position={[x, 0, z]} rotation={[0, i * 1.15, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
-        <planeGeometry args={[10.5, 10.5]} />
-        <meshBasicMaterial map={shadowTex} transparent opacity={0.42} depthWrite={false} />
+    <group position={[x, groundY - 0.08, z]} rotation={[0, i * 1.15, 0]}>
+      <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[8.5, 8.5]} />
+        <meshBasicMaterial map={shadowTex} transparent opacity={0.24} depthWrite={false} />
       </mesh>
       <mesh castShadow position={[0, 2.2, 0]} rotation={[0.04, 0, 0.05]}>
         <cylinderGeometry args={[0.3, 0.56, 4.4, 8]} />
@@ -262,13 +279,13 @@ function GulmoharTree({ x, z, i }: { x: number; z: number; i: number }) {
 }
 
 /** Golden Amaltas (Indian Laburnum) shower tree with soft organic blossom clusters & beaded drooping racemes */
-function AmaltasTree({ x, z, i }: { x: number; z: number; i: number }) {
-  const shadowTex = useMemo(() => getSoftShadowTexture(), [])
+function AmaltasTree({ x, z, i, shadowTex }: { x: number; z: number; i: number; shadowTex: CanvasTexture }) {
+  const groundY = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   return (
-    <group position={[x, 0, z]} rotation={[0, i * 0.82, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
-        <planeGeometry args={[9.0, 9.0]} />
-        <meshBasicMaterial map={shadowTex} transparent opacity={0.4} depthWrite={false} />
+    <group position={[x, groundY - 0.08, z]} rotation={[0, i * 0.82, 0]}>
+      <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[7.0, 7.0]} />
+        <meshBasicMaterial map={shadowTex} transparent opacity={0.22} depthWrite={false} />
       </mesh>
       <mesh castShadow position={[0, 2.0, 0]} rotation={[-0.03, 0, -0.04]}>
         <cylinderGeometry args={[0.25, 0.46, 4.0, 8]} />
@@ -321,7 +338,8 @@ function AmaltasTree({ x, z, i }: { x: number; z: number; i: number }) {
 }
 
 /** Curved Swaying Coconut / Toddy Palm with drooping feathery frond ribbons */
-function CurvedIndianPalm({ x, z, i }: { x: number; z: number; i: number }) {
+function CurvedIndianPalm({ x, z, i, shadowTex }: { x: number; z: number; i: number; shadowTex: CanvasTexture }) {
+  const groundY = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   const crownRef = useRef<Group>(null)
   useFrame(({ clock }) => {
     if (crownRef.current) {
@@ -332,7 +350,11 @@ function CurvedIndianPalm({ x, z, i }: { x: number; z: number; i: number }) {
   })
 
   return (
-    <group position={[x, 0, z]} rotation={[0, i * 1.35, 0]}>
+    <group position={[x, groundY - 0.08, z]} rotation={[0, i * 1.35, 0]}>
+      <mesh position={[0.2, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[4.4, 4.4]} />
+        <meshBasicMaterial map={shadowTex} transparent opacity={0.22} depthWrite={false} />
+      </mesh>
       {/* Curved segmented trunk */}
       <mesh castShadow position={[0.15, 2.2, 0]} rotation={[0, 0, -0.09]}>
         <cylinderGeometry args={[0.36, 0.56, 4.4, 7]} />
@@ -364,39 +386,60 @@ function CurvedIndianPalm({ x, z, i }: { x: number; z: number; i: number }) {
   )
 }
 
-/** Dense emerald bamboo clump */
+/** Dense emerald bamboo clump grounded on terrain with segmented nodes & soft layered foliage */
 function BambooGrove({ x, z, i }: { x: number; z: number; i: number }) {
+  const groundY = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   return (
-    <group position={[x, 0, z]} rotation={[0, i, 0]}>
+    <group position={[x, groundY - 0.1, z]} rotation={[0, i, 0]}>
       {[
-        [-0.8, 0.3, 8.8],
-        [0.4, -0.5, 10.2],
-        [1.1, 0.6, 7.6],
-        [-0.3, -1.1, 9.4],
-        [0.1, 0.9, 8.2],
-      ].map(([bx, bz, bh], bi) => (
-        <group key={bi} position={[bx, 0, bz]}>
-          <mesh castShadow position={[0, bh / 2, 0]} rotation={[bi * 0.03, 0, (bi - 2) * 0.03]}>
-            <cylinderGeometry args={[0.14, 0.2, bh, 6]} />
-            <meshStandardMaterial color={bi % 2 === 0 ? '#5c9a3d' : '#4a8532'} roughness={0.72} />
+        [-0.85, 0.35, 8.8, 0.055],
+        [0.42, -0.52, 10.2, -0.04],
+        [1.1, 0.58, 7.6, 0.065],
+        [-0.32, -1.08, 9.4, -0.05],
+        [0.14, 0.92, 8.2, 0.035],
+        [-0.55, 0.85, 6.8, -0.06],
+      ].map(([bx, bz, bh, tilt], bi) => (
+        <group key={bi} position={[bx, 0, bz]} rotation={[tilt, bi * 0.4, (bi - 2.5) * 0.025]}>
+          {/* Slender tapering segmented bamboo culm */}
+          <mesh castShadow position={[0, bh / 2, 0]}>
+            <cylinderGeometry args={[0.1, 0.18, bh, 8]} />
+            <meshStandardMaterial color={bi % 2 === 0 ? '#5c9a3d' : '#4a8532'} roughness={0.68} />
           </mesh>
-          <mesh position={[0, bh, 0]}>
-            <dodecahedronGeometry args={[1.15, 0]} />
-            <meshStandardMaterial color="#3f7c33" roughness={0.82} flatShading />
-          </mesh>
+          {/* Distinct bamboo node rings */}
+          {[0.22, 0.44, 0.66, 0.86].map((nf) => (
+            <mesh key={nf} position={[0, bh * nf, 0]}>
+              <torusGeometry args={[0.145 - nf * 0.045, 0.024, 5, 8]} />
+              <meshStandardMaterial color="#3c6e27" roughness={0.74} />
+            </mesh>
+          ))}
+          {/* Soft layered bamboo leaf tufts instead of angular dodecahedrons */}
+          {[
+            [0, bh, 0, 0.92, 0.48],
+            [0.48, bh - 0.8, 0.25, 0.72, 0.38],
+            [-0.44, bh - 1.35, -0.22, 0.68, 0.36],
+            [0.24, bh - 2.05, -0.3, 0.58, 0.32],
+          ].map(([lx, ly, lz, lr, sy], li) => (
+            <mesh key={li} position={[lx, ly, lz]} scale={[1.25, sy, 1.0]}>
+              <sphereGeometry args={[lr, 9, 7]} />
+              <meshStandardMaterial color={li % 2 === 0 ? '#3f7c33' : '#4f913d'} roughness={0.84} />
+            </mesh>
+          ))}
         </group>
       ))}
     </group>
   )
 }
 
-/** Graceful Spotted Chital Deer grazing near the banyan forest */
+/** Graceful Spotted Chital Deer grazing smoothly on live terrain height */
 function ChitalDeer({ x, z, phase }: { x: number; z: number; phase: number }) {
   const ref = useRef<Group>(null)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime * 0.35 + phase
     if (ref.current) {
-      ref.current.position.set(x + Math.cos(t) * 4.5, 0, z + Math.sin(t) * 3.2)
+      const nx = x + Math.cos(t) * 4.5
+      const nz = z + Math.sin(t) * 3.2
+      const ny = Math.max(0, getTerrainHeight(nx, nz))
+      ref.current.position.set(nx, ny, nz)
       ref.current.rotation.y = Math.atan2(-Math.sin(t), Math.cos(t))
     }
   })
@@ -466,8 +509,9 @@ function ChitalDeer({ x, z, phase }: { x: number; z: number; phase: number }) {
 
 /** Peaceful adorned white Kamdhenu Temple Cow with horns, ears, tail & marigold garland */
 function TempleCow({ x, z, rot }: { x: number; z: number; rot: number }) {
+  const groundY = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   return (
-    <group position={[x, 0, z]} rotation={[0, rot, 0]}>
+    <group position={[x, groundY, z]} rotation={[0, rot, 0]}>
       <mesh castShadow position={[0, 1.18, 0]} scale={[0.85, 0.86, 1.45]}>
         <sphereGeometry args={[0.78, 12, 10]} />
         <meshStandardMaterial color="#f9f5ee" roughness={0.82} />
@@ -525,8 +569,9 @@ function TempleCow({ x, z, rot }: { x: number; z: number; rot: number }) {
 
 /** Graceful wading pink-white Sarus Cranes standing in shallow Pushkarani / coastal cove */
 function SarusCrane({ x, z, rot }: { x: number; z: number; rot: number }) {
+  const groundY = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   return (
-    <group position={[x, 0, z]} rotation={[0, rot, 0]}>
+    <group position={[x, groundY, z]} rotation={[0, rot, 0]}>
       <mesh position={[-0.12, 0.58, 0]}>
         <cylinderGeometry args={[0.03, 0.03, 1.16, 6]} />
         <meshStandardMaterial color="#be185d" />
@@ -714,16 +759,13 @@ function RooftopKites() {
   const groupRef = useRef<Group>(null)
   const kiteSpecs = useMemo(
     () =>
-      Array.from({ length: 8 }, (_, i) => {
-        const side = i % 2 === 0 ? -1 : 1
-        return {
-          x: side * (36 + (i % 4) * 9),
-          y: 35 + (i % 3) * 7.5,
-          z: -16 + ((i * 23) % 64) - 24,
-          phase: i * 1.15,
-          col: KITE_COLORS[i % KITE_COLORS.length],
-        }
-      }),
+      Array.from({ length: 12 }, (_, i) => ({
+        x: ((i * 29) % 104) - 52,
+        y: 26 + (i % 4) * 6.5,
+        z: ((i * 37) % 92) - 46,
+        phase: i * 1.15,
+        col: KITE_COLORS[i % KITE_COLORS.length],
+      })),
     [],
   )
 
@@ -731,7 +773,7 @@ function RooftopKites() {
     const t = clock.elapsedTime
     const mood = useRoyalStore.getState().weatherMood
     if (!groupRef.current) return
-    groupRef.current.visible = mood !== 'monsoon'
+    groupRef.current.visible = mood !== 'monsoon' && mood !== 'diwali'
     groupRef.current.children.forEach((k, i) => {
       const s = kiteSpecs[i]
       k.position.x = s.x + Math.sin(t * 0.65 + s.phase) * 4.5
@@ -838,8 +880,82 @@ function GoldenDustMotes() {
   )
 }
 
+const WILDFLOWER_PALETTE = ['#f59e0b', '#e11d48', '#fef3c7', '#fb923c', '#f472b6'] as const
+
+/** Lush low meadow shrubs & wildflower accents grounded across the Sikkim & eastern foothills */
+function EasternMeadowWildflowers() {
+  const patches = useMemo(() => {
+    const list: { x: number; y: number; z: number; scale: number; col: string; rot: number }[] = []
+    for (let i = 0; i < 28; i++) {
+      const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453
+      const r1 = s1 - Math.floor(s1)
+      const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453
+      const r2 = s2 - Math.floor(s2)
+      const x = 52 + r1 * 38
+      const z = -72 + r2 * 44
+      const y = getTerrainHeight(x, z)
+      if (y < 0.35 || y > 18) continue
+      list.push({
+        x,
+        y,
+        z,
+        scale: 0.72 + (i % 4) * 0.2,
+        col: WILDFLOWER_PALETTE[i % WILDFLOWER_PALETTE.length],
+        rot: (i * 1.7) % (Math.PI * 2),
+      })
+    }
+    return list
+  }, [])
+
+  return (
+    <group name="eastern-meadow-wildflowers">
+      {patches.map((p, idx) => (
+        <group key={idx} position={[p.x, p.y - 0.06, p.z]} rotation={[0, p.rot, 0]} scale={[p.scale, p.scale, p.scale]}>
+          <mesh position={[0, 0.24, 0]} scale={[1.38, 0.52, 1.22]}>
+            <sphereGeometry args={[0.72, 9, 7]} />
+            <meshStandardMaterial color={idx % 2 === 0 ? '#2e6b37' : '#3d7d3f'} roughness={0.9} />
+          </mesh>
+          <mesh position={[0.48, 0.44, 0.22]}>
+            <sphereGeometry args={[0.26, 7, 6]} />
+            <meshStandardMaterial color={p.col} roughness={0.76} />
+          </mesh>
+          <mesh position={[-0.42, 0.42, -0.22]}>
+            <sphereGeometry args={[0.24, 7, 6]} />
+            <meshStandardMaterial color={WILDFLOWER_PALETTE[(idx + 2) % WILDFLOWER_PALETTE.length]} roughness={0.76} />
+          </mesh>
+          <mesh position={[0.04, 0.56, -0.34]}>
+            <sphereGeometry args={[0.22, 7, 6]} />
+            <meshStandardMaterial color="#fef08a" roughness={0.78} />
+          </mesh>
+          <mesh position={[-0.1, 0.52, 0.36]}>
+            <sphereGeometry args={[0.2, 7, 6]} />
+            <meshStandardMaterial color={WILDFLOWER_PALETTE[(idx + 4) % WILDFLOWER_PALETTE.length]} roughness={0.76} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
 export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
   const textures = useMemo(() => getRoyalTextures(), [])
+  const treeShadowTex = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 64
+    c.height = 64
+    const ctx = c.getContext('2d')!
+    const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 32)
+    grad.addColorStop(0.0, 'rgba(15, 23, 18, 0.8)')
+    grad.addColorStop(0.55, 'rgba(15, 23, 18, 0.36)')
+    grad.addColorStop(1.0, 'rgba(15, 23, 18, 0.0)')
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 64, 64)
+    const tex = new CanvasTexture(c)
+    tex.needsUpdate = true
+    return tex
+  }, [])
+  useEffect(() => () => { treeShadowTex.dispose() }, [treeShadowTex])
+
   const portalGlowRef = useRef<Group>(null)
   const stallLampRef = useRef<MeshStandardMaterial>(null)
 
@@ -951,18 +1067,18 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
         </group>
       ))}
 
-      {/* Subtle warm marigold garland strings framing the Pushkarani pool edge */}
+      {/* Overhead Marigold Toran Garland strings draped across Pushkarani */}
       {[-POOL_HALF_L - 0.8, POOL_HALF_L + 0.8].map((gz, gi) => (
-        <group key={`toran-${gi}`} position={[0, 7.6, POOL_CENTER[1] + gz]}>
-          {Array.from({ length: 13 }, (_, bi) => {
-            const x = -POOL_HALF_W + (bi / 12) * POOL_HALF_W * 2
-            const sag = Math.sin((bi / 12) * Math.PI) * 1.05
+        <group key={`toran-${gi}`} position={[0, 5.4, POOL_CENTER[1] + gz]}>
+          {Array.from({ length: 17 }, (_, bi) => {
+            const x = -POOL_HALF_W + (bi / 16) * POOL_HALF_W * 2
+            const sag = Math.sin((bi / 16) * Math.PI) * 1.35
             return (
               <mesh key={bi} position={[x, -sag, 0]}>
-                <sphereGeometry args={[0.2, 6, 6]} />
+                <sphereGeometry args={[0.28, 7, 7]} />
                 <meshStandardMaterial
-                  color={bi % 2 === 0 ? '#d98a26' : '#b8422a'}
-                  roughness={0.78}
+                  color={bi % 3 === 0 ? '#f59e0b' : bi % 3 === 1 ? '#ea580c' : '#be185d'}
+                  roughness={0.7}
                 />
               </mesh>
             )
@@ -972,20 +1088,21 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
 
       {/* --- AUTHENTIC INDIAN FLORA --- */}
       {BANYAN_COORDS.map(([x, z], i) => (
-        <BanyanTree key={`banyan-${i}`} x={x} z={z} i={i} />
+        <BanyanTree key={`banyan-${i}`} x={x} z={z} i={i} shadowTex={treeShadowTex} />
       ))}
       {GULMOHAR_COORDS.map(([x, z], i) => (
-        <GulmoharTree key={`gul-${i}`} x={x} z={z} i={i} />
+        <GulmoharTree key={`gul-${i}`} x={x} z={z} i={i} shadowTex={treeShadowTex} />
       ))}
       {AMALTAS_COORDS.map(([x, z], i) => (
-        <AmaltasTree key={`amaltas-${i}`} x={x} z={z} i={i} />
+        <AmaltasTree key={`amaltas-${i}`} x={x} z={z} i={i} shadowTex={treeShadowTex} />
       ))}
       {PALM_COORDS.map(([x, z], i) => (
-        <CurvedIndianPalm key={`palm-${i}`} x={x} z={z} i={i} />
+        <CurvedIndianPalm key={`palm-${i}`} x={x} z={z} i={i} shadowTex={treeShadowTex} />
       ))}
       {BAMBOO_COORDS.map(([x, z], i) => (
         <BambooGrove key={`bamboo-${i}`} x={x} z={z} i={i} />
       ))}
+      <EasternMeadowWildflowers />
 
       {/* Sacred Tulsi Vrindavan planters flanking the axial approach to Kedarnath North Crown */}
       {[-12, 12].map((tx) => (

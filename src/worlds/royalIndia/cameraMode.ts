@@ -3,8 +3,8 @@ export type CameraMode = 'follow' | 'orbit'
 export const cameraModeState = {
   mode: 'follow' as CameraMode,
   orbitYaw: Math.PI, // Match spawn looking North
-  orbitPitch: 0.3,
-  orbitDistance: 18.2,
+  orbitPitch: 0.29,
+  orbitDistance: 15.8,
   snapPending: false,
   introActive: false,
   introStartedAt: 0,
@@ -14,7 +14,7 @@ export function startArrivalIntro(): void {
   cameraModeState.mode = 'follow'
   cameraModeState.orbitYaw = Math.PI
   cameraModeState.orbitPitch = 0.29
-  cameraModeState.orbitDistance = 18.2
+  cameraModeState.orbitDistance = 15.8
   const prefersReduced =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches

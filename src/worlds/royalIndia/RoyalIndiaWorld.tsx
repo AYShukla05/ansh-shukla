@@ -36,9 +36,30 @@ import { stopRoyalTour } from './tour'
 import { RoyalCameraControls } from './ui/RoyalCameraControls'
 import { RoyalDiscoveryModal } from './ui/RoyalDiscoveryModal'
 import { RoyalMinimap } from './ui/RoyalMinimap'
+import { RoyalPassportDrawer } from './ui/RoyalPassportDrawer'
 import { RoyalTopBar } from './ui/RoyalTopBar'
 import { RoyalTourBanner } from './ui/RoyalTourBanner'
 import { RoyalWorldPortalModal } from './ui/RoyalWorldPortalModal'
+
+const REGION_TAGLINES: Record<string, string> = {
+  'Indira Col Summit · 5,764 m': 'Karakoram Crown · Prayer flags above glaciers & snow arêtes',
+  'Kashmir & Ladakh Himalayas': 'High Alpine Valleys · Deodar pines, turquoise lakes & passes',
+  'Himachal & Uttarakhand': 'Sacred Peaks · Suspension bridges & heritage steam viaducts',
+  'Arunachal & North-East': 'Land of Dawn · Cloud-wrapped monasteries & living-root hills',
+  'Rajasthan · Thar Desert': 'Golden Dunes · Caravan trails, pink palaces & marble sundials',
+  'Great Rann of Kutch · Gujarat': 'White Horizon · Shimmering crystalline salt flats & craft',
+  'Central India · Madhya Pradesh': 'Emerald Sal Forests · Ancient stupas & tiger corridors',
+  'Sundarbans · Bengal': 'Tidal Mangroves · Winding estuarine rivers & golden reeds',
+  'Bengal & Odisha East': 'Sun & Clay · Terracotta temples, lagoons & coastal dawn',
+  'Tamil Nadu · Chola South': 'Dravidian Towers · Carved granite shrines & temple bells',
+  'Kerala · Malabar Coast': 'Backwater Serenity · Timber houseboats, palms & ocean surf',
+  'Goa & Konkan Coast': 'Arabian Shoreline · Golden beaches, coves & breezy sunsets',
+  'Coromandel Coast': 'Bay of Bengal · Sunlit sands, fishing shores & gentle waves',
+  'Lakshadweep Coral Atoll': 'Turquoise Lagoons · Living coral rings & coconut sands',
+  'Andaman & Nicobar Islands': 'Volcanic Archipelago · Emerald karst bays & crystal reefs',
+  'Indian Ocean · Kanyakumari': 'Three-Sea Confluence · Where sun rises & sets over water',
+  'Sacred Bharat Heartland': 'Marble Courtyards · Marigolds, lotus pools & festival lights',
+}
 
 function useRoyalDiscoveryChime(total: number) {
   const openSectionId = useGameStore((s) => s.openSectionId)
@@ -61,6 +82,7 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
   const nearProjectTitle = useRoyalStore((s) => s.nearProjectTitle)
   const hudHidden = useRoyalStore((s) => s.hudHidden)
   const portalOpen = useRoyalStore((s) => s.portalOpen)
+  const passportOpen = useRoyalStore((s) => s.passportOpen)
   const nearPortal = useRoyalStore((s) => s.nearPortal)
   const lotusToastVisible = useRoyalStore((s) => s.lotusToastVisible)
   const tourToast = useRoyalStore((s) => s.tourToast)
@@ -159,6 +181,7 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
       store.setFestivalsOpen(false)
       store.setMapExpanded(false)
       store.setPortalOpen(false)
+      store.setPassportOpen(false)
       store.setNearPortal(false)
       store.setNearProject(null, null)
       store.setWeatherMood('morning')
@@ -190,6 +213,7 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
 
   useEffect(() => {
     if (!activeVista) return
+    useRoyalStore.getState().addStamp(activeVista.id)
     const t = window.setTimeout(() => useRoyalStore.getState().setActiveVista(null), 6200)
     return () => window.clearTimeout(t)
   }, [activeVista])
@@ -202,8 +226,8 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
 
   useEffect(() => {
     if (openSectionId) return
-    useGameStore.getState().setControlsEnabled(!portalOpen)
-  }, [openSectionId, portalOpen])
+    useGameStore.getState().setControlsEnabled(!portalOpen && !passportOpen)
+  }, [openSectionId, portalOpen, passportOpen])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -233,6 +257,10 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
         }
         if (store.tourActive) {
           stopRoyalTour(true)
+          return
+        }
+        if (store.passportOpen) {
+          store.setPassportOpen(false)
           return
         }
         if (store.portalOpen) store.setPortalOpen(false)
@@ -270,7 +298,7 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [nearBuildingId])
 
-  const anyModalOpen = Boolean(openSectionId || portalOpen)
+  const anyModalOpen = Boolean(openSectionId || portalOpen || passportOpen)
 
   return (
     <>
@@ -280,6 +308,7 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
       </HtmlPortalContext.Provider>
       <RoyalDiscoveryModal />
       <RoyalWorldPortalModal onEnterWorld={onEnterWorld} onExitWorld={onExitWorld} />
+      <RoyalPassportDrawer />
       {!hudHidden && (
         <>
           <TouchControls />
@@ -317,9 +346,12 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
             </div>
           )}
           {!anyModalOpen && regionToast && !activeVista && !followTrain && (
-            <div key={regionToast} className="royal-region-toast" role="status" aria-live="polite">
+            <div key={regionToast} className="royal-region-toast is-cinema" role="status" aria-live="polite">
               <span className="royal-region-toast-kicker">Now Entering</span>
-              <span className="royal-region-toast-title">{regionToast}</span>
+              <span className="royal-region-toast-title">{regionToast.split('·')[0].trim()}</span>
+              {REGION_TAGLINES[regionToast] && (
+                <span className="royal-region-toast-sub">{REGION_TAGLINES[regionToast]}</span>
+              )}
             </div>
           )}
           <AudioControl

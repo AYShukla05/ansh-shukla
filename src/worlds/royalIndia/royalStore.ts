@@ -65,6 +65,8 @@ interface RoyalStoreState {
   netsLowered: boolean
   floatingDiyas: FloatingDiya[]
   rideZoneNotice: string | null
+  passportOpen: boolean
+  stampedVistas: string[]
 
   cycleWeatherMood: () => void
   setWeatherMood: (mood: WeatherMood) => void
@@ -107,6 +109,9 @@ interface RoyalStoreState {
   addFloatingDiya: (x: number, z: number) => void
   resetFloatingDiyas: () => void
   setRideZoneNotice: (notice: string | null) => void
+  setPassportOpen: (open: boolean) => void
+  togglePassportOpen: () => void
+  addStamp: (id: string) => void
 }
 
 let nextDiyaId = 1
@@ -143,6 +148,8 @@ export const useRoyalStore = create<RoyalStoreState>((set) => ({
   netsLowered: false,
   floatingDiyas: [],
   rideZoneNotice: null,
+  passportOpen: false,
+  stampedVistas: [],
 
   cycleWeatherMood: () =>
     set((s) => {
@@ -219,4 +226,9 @@ export const useRoyalStore = create<RoyalStoreState>((set) => ({
     }),
   resetFloatingDiyas: () => set({ floatingDiyas: [] }),
   setRideZoneNotice: (rideZoneNotice) => set({ rideZoneNotice }),
+  setPassportOpen: (passportOpen) => set({ passportOpen, festivalsOpen: false }),
+  togglePassportOpen: () =>
+    set((s) => ({ passportOpen: !s.passportOpen, festivalsOpen: false, mapExpanded: false })),
+  addStamp: (id) =>
+    set((s) => (s.stampedVistas.includes(id) ? s : { stampedVistas: [...s.stampedVistas, id] })),
 }))

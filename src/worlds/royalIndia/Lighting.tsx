@@ -18,64 +18,64 @@ interface LightPreset {
 
 const LIGHT_PRESETS: Record<WeatherMood, LightPreset> = {
   morning: {
-    keyColor: new Color('#ffe3b0'),
-    keyIntensity: 3.1,
-    keyPos: new Vector3(132, 86, -68),
-    hemiSky: new Color('#93cffc'),
-    hemiGround: new Color('#a67549'),
-    hemiIntensity: 0.78,
-    ambientColor: new Color('#fff0d6'),
-    ambientIntensity: 0.24,
-    fillColor: new Color('#a7cef2'),
-    fillIntensity: 0.44,
+    keyColor: new Color('#ffdfb0'),
+    keyIntensity: 3.15,
+    keyPos: new Vector3(128, 86, -64),
+    hemiSky: new Color('#85c4f8'),
+    hemiGround: new Color('#8c6142'),
+    hemiIntensity: 0.62,
+    ambientColor: new Color('#eef4ff'),
+    ambientIntensity: 0.16,
+    fillColor: new Color('#9ec4e8'),
+    fillIntensity: 0.32,
   },
   sunset: {
-    keyColor: new Color('#ff9e58'),
-    keyIntensity: 2.35,
-    keyPos: new Vector3(135, 50, -95),
-    hemiSky: new Color('#ff7f68'),
-    hemiGround: new Color('#5e2d2b'),
-    hemiIntensity: 0.62,
-    ambientColor: new Color('#ffd3ad'),
-    ambientIntensity: 0.22,
-    fillColor: new Color('#7c5bb8'),
-    fillIntensity: 0.42,
+    keyColor: new Color('#ff9e59'),
+    keyIntensity: 2.65,
+    keyPos: new Vector3(135, 50, -92),
+    hemiSky: new Color('#f5836b'),
+    hemiGround: new Color('#4d292a'),
+    hemiIntensity: 0.54,
+    ambientColor: new Color('#ffe0c2'),
+    ambientIntensity: 0.15,
+    fillColor: new Color('#6d5ea8'),
+    fillIntensity: 0.28,
   },
   monsoon: {
-    keyColor: new Color('#9bb7cf'),
-    keyIntensity: 0.92,
-    keyPos: new Vector3(75, 140, -60),
-    hemiSky: new Color('#587185'),
-    hemiGround: new Color('#2c3b3a'),
-    hemiIntensity: 0.62,
-    ambientColor: new Color('#7d95a8'),
-    ambientIntensity: 0.34,
-    fillColor: new Color('#53728c'),
-    fillIntensity: 0.42,
+    keyColor: new Color('#a6c0d4'),
+    keyIntensity: 1.45,
+    keyPos: new Vector3(75, 138, -60),
+    hemiSky: new Color('#647e94'),
+    hemiGround: new Color('#2c3b38'),
+    hemiIntensity: 0.68,
+    ambientColor: new Color('#8ca4b8'),
+    ambientIntensity: 0.28,
+    fillColor: new Color('#587691'),
+    fillIntensity: 0.32,
   },
   holi: {
-    keyColor: new Color('#fff3d4'),
-    keyIntensity: 3.0,
-    keyPos: new Vector3(115, 118, -72),
-    hemiSky: new Color('#a5d8ff'),
-    hemiGround: new Color('#d98fb3'),
-    hemiIntensity: 1.05,
+    keyColor: new Color('#fff0cc'),
+    keyIntensity: 3.25,
+    keyPos: new Vector3(115, 110, -70),
+    hemiSky: new Color('#95ceff'),
+    hemiGround: new Color('#c97da4'),
+    hemiIntensity: 0.72,
     ambientColor: new Color('#fff0f6'),
-    ambientIntensity: 0.36,
-    fillColor: new Color('#fde08d'),
-    fillIntensity: 0.68,
+    ambientIntensity: 0.2,
+    fillColor: new Color('#f7d07a'),
+    fillIntensity: 0.38,
   },
   diwali: {
-    keyColor: new Color('#5c73b8'),
-    keyIntensity: 0.42,
+    keyColor: new Color('#384d91'),
+    keyIntensity: 0.28,
     keyPos: new Vector3(-85, 118, -90),
-    hemiSky: new Color('#1d2352'),
-    hemiGround: new Color('#291815'),
-    hemiIntensity: 0.34,
-    ambientColor: new Color('#221d3b'),
-    ambientIntensity: 0.16,
-    fillColor: new Color('#d97706'),
-    fillIntensity: 0.22,
+    hemiSky: new Color('#0e1438'),
+    hemiGround: new Color('#1a0e0c'),
+    hemiIntensity: 0.2,
+    ambientColor: new Color('#0f1126'),
+    ambientIntensity: 0.08,
+    fillColor: new Color('#92400e'),
+    fillIntensity: 0.08,
   },
 }
 
@@ -83,29 +83,32 @@ const tempSunPos = new Vector3()
 const tempTargetPos = new Vector3()
 
 function DiwaliWarmPools({ isEco }: { isEco: boolean }) {
-  const weatherMood = useRoyalStore((s) => s.weatherMood)
   const poolRefs = useRef<(import('three').PointLight | null)[]>([])
 
-  useFrame(({ clock }) => {
-    if (weatherMood !== 'diwali') return
+  // Keep lights permanently mounted (zero shader recompile hitch when toggling Diwali!)
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05)
+    const isDiwali = useRoyalStore.getState().weatherMood === 'diwali'
     const t = clock.elapsedTime
     poolRefs.current.forEach((light, i) => {
       if (!light) return
-      const flicker = 0.88 + Math.sin(t * 6.5 + i * 2.1) * 0.08 + Math.sin(t * 13.7 + i) * 0.04
-      light.intensity = (i < 2 ? 48 : 34) * flicker
+      const flicker = 0.88 + Math.sin(t * 7.2 + i * 2.1) * 0.08 + Math.sin(t * 14.3 + i) * 0.05
+      const target = isDiwali ? (i < 2 ? 64 : 44) * flicker : 0
+      light.intensity += (target - light.intensity) * Math.min(1, dt * 4.5)
     })
   })
 
-  if (weatherMood !== 'diwali') return null
   const spots: [number, number, number, string][] = isEco
     ? [
-        [0, 8, 56, '#ff9f43'],
-        [0, 9, 10, '#fbbf24'],
+        [0, 7.5, 56, '#ff9f43'],
+        [0, 8.5, 10, '#fbbf24'],
       ]
     : [
-        [0, 7.5, 56, '#ff9f43'], // Arrival rangoli plaza
-        [0, 9.5, 18, '#fbbf24'], // Sanchi Torana & lotus pool south
-        [0, 8.0, -34, '#f59e0b'], // North rangoli plaza
+        [0, 6.8, 56, '#ff9b3d'], // Arrival rangoli plaza warm diya pool
+        [0, 8.5, 22, '#fbbf24'], // Sanchi Torana & lotus pool south
+        [0, 6.8, -34, '#f59e0b'], // North rangoli plaza
+        [22, 9.5, 76, '#ff9436'], // Brihadeeswarar sanctum glow
+        [-40, 8.0, -28, '#ffb347'], // Jaipur Heritage Plaza
       ]
 
   return (
@@ -118,9 +121,9 @@ function DiwaliWarmPools({ isEco }: { isEco: boolean }) {
           }}
           position={[x, y, z]}
           color={col}
-          intensity={i < 2 ? 46 : 36}
+          intensity={0}
           distance={58}
-          decay={1.8}
+          decay={1.45}
         />
       ))}
     </group>
@@ -136,7 +139,7 @@ export function Lighting({ isEco = false }: { isEco?: boolean }) {
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05)
-    const k = Math.min(1, dt * 3.8)
+    const k = Math.min(1, dt * 1.9)
     const t = state.clock.elapsedTime
     const store = useRoyalStore.getState()
     const preset = LIGHT_PRESETS[store.weatherMood]
@@ -210,13 +213,13 @@ export function Lighting({ isEco = false }: { isEco?: boolean }) {
         castShadow={!isEco}
         shadow-mapSize={[isEco ? 1024 : 2048, isEco ? 1024 : 2048]}
         shadow-camera-near={10}
-        shadow-camera-far={440}
-        shadow-camera-left={-135}
-        shadow-camera-right={135}
-        shadow-camera-top={135}
-        shadow-camera-bottom={-135}
-        shadow-bias={-0.0005}
-        shadow-normalBias={0.035}
+        shadow-camera-far={420}
+        shadow-camera-left={-96}
+        shadow-camera-right={96}
+        shadow-camera-top={96}
+        shadow-camera-bottom={-96}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
       />
       <directionalLight ref={fillRef} position={[-90, 48, 80]} intensity={0.68} color="#f5d2a4" />
       <DiwaliWarmPools isEco={isEco} />

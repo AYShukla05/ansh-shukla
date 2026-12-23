@@ -21,8 +21,8 @@ const CIRCLE_COLLIDERS: CircleCollider[] = [
   { x: 0, z: -68, r: 8.6 },
   // Jantar Mantar Observatory (Jaipur · Rajasthan West)
   { x: -40, z: -28, r: 11.4 },
-  // Hawa Mahal Palace (Jaipur · Rajasthan West)
-  { x: -68, z: -6, r: 11.2 },
+  // Hawa Mahal Palace (Jaipur · Rajasthan)
+  { x: -34, z: -56, r: 11.2 },
   // Bishnupur Terracotta Temple (East Heartland)
   { x: 56, z: -10, r: 7.4 },
   // Great Sanchi Stupa (Madhya Pradesh Central)
@@ -43,7 +43,7 @@ export const CAMERA_OBSTACLES: readonly CameraObstacle[] = [
   { x: 22, z: 76, r: 11.8, h: 30 }, // Brihadeeswarar Vimana
   { x: 0, z: -68, r: 8.8, h: 20 }, // Kedarnath North Crown
   { x: -40, z: -28, r: 10.6, h: 15 }, // Jantar Mantar
-  { x: -68, z: -6, r: 10.5, h: 19 }, // Hawa Mahal
+  { x: -34, z: -56, r: 10.5, h: 19 }, // Hawa Mahal (Jaipur)
   { x: 56, z: -10, r: 7.4, h: 14 }, // Bishnupur Terracotta Temple
   { x: 32, z: -38, r: 9.4, h: 14 }, // Great Sanchi Stupa
   { x: 56, z: 40, r: 9.2, h: 18 }, // Konark Sun Temple

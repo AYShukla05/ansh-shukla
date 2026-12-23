@@ -23,6 +23,7 @@ import { ScholarsStepwell } from './landmarks/ScholarsStepwell'
 import { Lighting } from './Lighting'
 import { LotusPoolAndFountains } from './LotusPoolAndFountains'
 import { PalaceGround } from './PalaceGround'
+import { royal } from './palette'
 import { ReadySignal } from './ReadySignal'
 import { disposeRoyalAudio, updateRoyalAudio } from './royalAudio'
 import { RoyalLotuses } from './RoyalLotuses'
@@ -31,11 +32,19 @@ import { useRoyalStore, type WeatherMood } from './royalStore'
 import { WalkTargetRing } from './WalkTargetRing'
 
 const FOG_PRESETS: Record<WeatherMood, { color: Color; near: number; far: number }> = {
-  morning: { color: new Color('#d6e5f2'), near: 92, far: 405 },
-  sunset: { color: new Color('#ea946e'), near: 86, far: 375 },
-  monsoon: { color: new Color('#5e7486'), near: 70, far: 305 },
-  holi: { color: new Color('#f5dbe6'), near: 98, far: 410 },
-  diwali: { color: new Color('#0e1330'), near: 82, far: 355 },
+  morning: { color: new Color('#c9e0f2'), near: 112, far: 455 },
+  sunset: { color: new Color('#e8a378'), near: 98, far: 415 },
+  monsoon: { color: new Color(royal.fogMonsoon), near: 82, far: 335 },
+  holi: { color: new Color('#f6dce7'), near: 120, far: 475 },
+  diwali: { color: new Color('#090c1f'), near: 68, far: 335 },
+}
+
+const ENV_INTENSITY: Record<WeatherMood, number> = {
+  morning: 0.6,
+  sunset: 0.5,
+  monsoon: 0.34,
+  holi: 0.66,
+  diwali: 0.14,
 }
 
 const REGION_FOG_TINTS = {
@@ -50,7 +59,7 @@ function RoyalAtmosphereRig({ fogRef }: { fogRef: React.RefObject<Fog | null> })
   useEffect(() => () => disposeRoyalAudio(), [])
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05)
-    const k = Math.min(1, dt * 3.8)
+    const k = Math.min(1, dt * 1.6)
     updateRoyalAudio(clock.elapsedTime)
     const mood = useRoyalStore.getState().weatherMood
     const preset = FOG_PRESETS[mood]
@@ -93,6 +102,7 @@ function RoyalBloomEffect() {
 }
 
 export function Experience({ isEco = false }: { isEco?: boolean }) {
+  const weatherMood = useRoyalStore((s) => s.weatherMood)
   const fogRef = useRef<Fog>(null)
   const structuresRef = useRef<Group>(null)
   const [structuresMounted, setStructuresMounted] = useState(false)
@@ -110,16 +120,20 @@ export function Experience({ isEco = false }: { isEco?: boolean }) {
 
   return (
     <>
-      <fog ref={fogRef} attach="fog" args={['#cfe4f5', 145, 540]} />
+      <fog ref={fogRef} attach="fog" args={['#c9e0f2', 112, 455]} />
       <RoyalSky />
       <Lighting isEco={isEco} />
 
-      <Environment frames={1} resolution={isEco ? 64 : 128} environmentIntensity={0.82}>
-        <Lightformer color="#fff3d6" intensity={2.8} position={[12, 14, -12]} scale={[20, 10, 1]} />
-        <Lightformer color="#7bc0f2" intensity={1.45} position={[-12, 16, 8]} scale={[22, 14, 1]} rotation={[Math.PI / 2, 0, 0]} />
-        <Lightformer color="#f6aa5b" intensity={1.15} position={[0, 5, 18]} scale={[24, 6, 1]} />
-        <Lightformer color="#ffe4a3" intensity={0.95} position={[16, 8, 6]} scale={[12, 12, 1]} rotation={[0, -Math.PI / 2, 0]} />
-        <Lightformer color="#c9956b" intensity={0.6} position={[0, -6, 0]} scale={[26, 26, 1]} rotation={[-Math.PI / 2, 0, 0]} />
+      <Environment
+        frames={1}
+        resolution={isEco ? 64 : 128}
+        environmentIntensity={ENV_INTENSITY[weatherMood]}
+      >
+        <Lightformer color="#fff3d6" intensity={2.6} position={[12, 14, -12]} scale={[20, 10, 1]} />
+        <Lightformer color="#7bc0f2" intensity={1.35} position={[-12, 16, 8]} scale={[22, 14, 1]} rotation={[Math.PI / 2, 0, 0]} />
+        <Lightformer color="#f6aa5b" intensity={1.1} position={[0, 5, 18]} scale={[24, 6, 1]} />
+        <Lightformer color="#ffe4a3" intensity={0.85} position={[16, 8, 6]} scale={[12, 12, 1]} rotation={[0, -Math.PI / 2, 0]} />
+        <Lightformer color="#c9956b" intensity={0.5} position={[0, -6, 0]} scale={[26, 26, 1]} rotation={[-Math.PI / 2, 0, 0]} />
       </Environment>
 
       <group ref={structuresRef} name="world-structures">

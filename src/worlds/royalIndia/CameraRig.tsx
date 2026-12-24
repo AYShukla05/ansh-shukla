@@ -9,6 +9,7 @@ import { useRoyalStore } from './royalStore'
 import { SCENIC_VISTAS } from './scenicVistas'
 import { CAMERA_OBSTACLES } from './structureColliders'
 import { getTerrainHeight } from './terrainHeight'
+import { royalTourWalkState } from './tour'
 
 const tmpDesired = new Vector3()
 const tmpLook = new Vector3()
@@ -17,6 +18,7 @@ export function CameraRig() {
   const { camera, gl } = useThree()
   const smoothedLook = useRef(new Vector3(0, 3.2, 50))
   const draggingRef = useRef(false)
+  const activePointerIdRef = useRef<number | null>(null)
   const lastXRef = useRef(0)
   const lastYRef = useRef(0)
   const reelClockRef = useRef(0)
@@ -28,12 +30,16 @@ export function CameraRig() {
     const dom = gl.domElement
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return
+      if (activePointerIdRef.current !== null) return
+      activePointerIdRef.current = e.pointerId
       draggingRef.current = true
+      cameraModeState.userDragging = true
+      cameraModeState.recenterPending = false
       lastXRef.current = e.clientX
       lastYRef.current = e.clientY
     }
     const onPointerMove = (e: PointerEvent) => {
-      if (!draggingRef.current) return
+      if (!draggingRef.current || e.pointerId !== activePointerIdRef.current) return
       const dx = e.clientX - lastXRef.current
       const dy = e.clientY - lastYRef.current
       lastXRef.current = e.clientX
@@ -45,13 +51,17 @@ export function CameraRig() {
         if (st.followTrain) st.setFollowTrain(false)
       }
       cameraModeState.orbitYaw -= dx * 0.0055
+      cameraModeState.moveRefYaw = cameraModeState.orbitYaw
       cameraModeState.orbitPitch = Math.max(
         0.12,
         Math.min(0.82, cameraModeState.orbitPitch + dy * 0.0045),
       )
     }
-    const onPointerUp = () => {
+    const onPointerUp = (e: PointerEvent) => {
+      if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return
       draggingRef.current = false
+      activePointerIdRef.current = null
+      cameraModeState.userDragging = false
     }
     const onWheel = (e: WheelEvent) => {
       if (useGameStore.getState().openSectionId) return
@@ -63,12 +73,15 @@ export function CameraRig() {
     dom.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
     dom.addEventListener('wheel', onWheel, { passive: true })
     return () => {
       dom.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
       dom.removeEventListener('wheel', onWheel)
+      cameraModeState.userDragging = false
     }
   }, [gl])
 
@@ -158,16 +171,26 @@ export function CameraRig() {
       }
     }
 
-    const yaw =
-      cameraModeState.mode === 'follow' && !draggingRef.current
-        ? elephantState.yaw
-        : cameraModeState.orbitYaw
+    // In camera-relative exploration, keep orbitYaw rock-steady during manual movement so
+    // holding a diagonal (e.g. Forward-Right on mobile) or reversing (Back + Right) moves
+    // in a clean straight line with zero spinning. Smoothly swing behind the ride during
+    // click-to-walk, guided tours, or when explicitly toggling back to Follow camera.
+    const autoAlignCamera =
+      cameraModeState.mode === 'follow' &&
+      !draggingRef.current &&
+      !cameraModeState.manualMoveActive &&
+      (elephantState.hasWalkTarget || royalTourWalkState.active || cameraModeState.recenterPending)
 
-    if (cameraModeState.mode === 'follow' && !draggingRef.current) {
+    if (autoAlignCamera) {
       let diff = elephantState.yaw - cameraModeState.orbitYaw
       while (diff > Math.PI) diff -= Math.PI * 2
       while (diff < -Math.PI) diff += Math.PI * 2
-      cameraModeState.orbitYaw += diff * Math.min(1, dt * 2.8)
+      cameraModeState.orbitYaw += diff * Math.min(1, dt * 2.6)
+      if (Math.abs(diff) < 0.015 && cameraModeState.recenterPending) {
+        cameraModeState.orbitYaw = elephantState.yaw
+        cameraModeState.recenterPending = false
+      }
+      cameraModeState.moveRefYaw = cameraModeState.orbitYaw
     }
 
     const isGliding = store.rideMode === 'peacock'
@@ -176,7 +199,7 @@ export function CameraRig() {
     const pitch = cameraModeState.orbitPitch
     const speedRatio = Math.min(1, Math.abs(elephantState.speed) / 16)
     const camelSideOffset = isCamel && cameraModeState.mode === 'follow' && !draggingRef.current ? 0.24 : 0
-    const effectiveYaw = (cameraModeState.mode === 'follow' ? cameraModeState.orbitYaw : yaw) + camelSideOffset
+    const effectiveYaw = cameraModeState.orbitYaw + camelSideOffset
     const backX = -Math.sin(effectiveYaw) * Math.cos(pitch) * dist
     const backZ = -Math.cos(effectiveYaw) * Math.cos(pitch) * dist
     const strideSway =
@@ -238,16 +261,20 @@ export function CameraRig() {
     )
 
     tmpDesired.set(finalCamX, finalCamY, finalCamZ)
+    // Look gently ahead along the camera viewing axis (plus a subtle nudge toward the ride's
+    // nose) so walking toward the camera never causes an abrupt downward pitch dip.
     tmpLook.set(
-      elephantState.position.x + Math.sin(elephantState.yaw) * 6.2,
-      elephantState.position.y + (isGliding ? 1.8 : 4.4),
-      elephantState.position.z + Math.cos(elephantState.yaw) * 6.2,
+      elephantState.position.x + Math.sin(effectiveYaw) * 4.4 + Math.sin(elephantState.yaw) * 1.1,
+      elephantState.position.y + (isGliding ? 1.8 : 4.2),
+      elephantState.position.z + Math.cos(effectiveYaw) * 4.4 + Math.cos(elephantState.yaw) * 1.1,
     )
 
     if (cameraModeState.snapPending) {
       camera.position.copy(tmpDesired)
       smoothedLook.current.copy(tmpLook)
       safeDistFactorRef.current = bestFactor
+      cameraModeState.moveRefYaw = cameraModeState.orbitYaw
+      cameraModeState.recenterPending = false
       cameraModeState.snapPending = false
     } else {
       camera.position.lerp(tmpDesired, Math.min(1, dt * 6.2))

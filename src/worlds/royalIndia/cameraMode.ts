@@ -8,6 +8,10 @@ export const cameraModeState = {
   snapPending: false,
   introActive: false,
   introStartedAt: 0,
+  manualMoveActive: false,
+  moveRefYaw: Math.PI,
+  userDragging: false,
+  recenterPending: false,
 }
 
 export function startArrivalIntro(): void {
@@ -15,6 +19,10 @@ export function startArrivalIntro(): void {
   cameraModeState.orbitYaw = Math.PI
   cameraModeState.orbitPitch = 0.29
   cameraModeState.orbitDistance = 15.8
+  cameraModeState.manualMoveActive = false
+  cameraModeState.moveRefYaw = Math.PI
+  cameraModeState.userDragging = false
+  cameraModeState.recenterPending = false
   const prefersReduced =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -35,5 +43,8 @@ export function setCameraMode(mode: CameraMode): void {
   cameraModeState.mode = mode
   if (mode === 'orbit') {
     cancelArrivalIntro()
+    cameraModeState.recenterPending = false
+  } else {
+    cameraModeState.recenterPending = true
   }
 }

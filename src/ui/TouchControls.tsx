@@ -9,14 +9,8 @@ import { useGameStore } from '../store/useGameStore'
 // out to MAX_TRAVEL maps linearly to analog intensity (0..1) — a light
 // drag now genuinely drives gently instead of snapping straight to full
 // throttle/steering lock the instant it clears the dead zone.
-const DEAD_ZONE = 14
+const DEAD_ZONE = 10
 const MAX_TRAVEL = 42
-
-function axisIntensity(delta: number) {
-  const magnitude = Math.abs(delta)
-  if (magnitude < DEAD_ZONE) return 0
-  return Math.sign(delta) * Math.min(1, (magnitude - DEAD_ZONE) / (MAX_TRAVEL - DEAD_ZONE))
-}
 
 export function TouchControls() {
   const [visible, setVisible] = useState(false)
@@ -50,6 +44,7 @@ export function TouchControls() {
   // starts working at all.
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     e.preventDefault()
+    e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
     pointerIdRef.current = e.pointerId
     originRef.current = { x: e.clientX, y: e.clientY }
@@ -57,6 +52,7 @@ export function TouchControls() {
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (e.pointerId !== pointerIdRef.current || !originRef.current) return
+    e.stopPropagation()
     const dx = e.clientX - originRef.current.x
     const dy = e.clientY - originRef.current.y
     const distance = Math.hypot(dx, dy)
@@ -67,18 +63,28 @@ export function TouchControls() {
       nubRef.current.style.transform = `translate(calc(-50% + ${dx * scale}px), calc(-50% + ${dy * scale}px))`
     }
 
-    // Per-axis intensities rather than an angle cone — the same "hold two
-    // directions at once" shape as WASD's diagonal driving, so dragging
-    // up-left sets forward+left together instead of needing a wider
-    // gesture vocabulary of its own. dy negative (dragged up) is forward;
-    // dx negative (dragged left) is steer-left, matching keyboard's
-    // left-positive convention.
-    touchInput.throttle = -axisIntensity(dy)
-    touchInput.steer = -axisIntensity(dx)
+    if (distance <= DEAD_ZONE) {
+      touchInput.throttle = 0
+      touchInput.steer = 0
+      return
+    }
+
+    // Radial dead zone preserving exact thumb angle across all 360° directions,
+    // with a smooth blended ramp for gentle low-speed nudges near center.
+    const linear = Math.min(1, (distance - DEAD_ZONE) / (MAX_TRAVEL - DEAD_ZONE))
+    const intensity = linear * (0.45 + 0.55 * linear)
+    const dirX = dx / distance
+    const dirY = dy / distance
+
+    // dy negative (dragged up) is forward (+throttle);
+    // dx negative (dragged left) is left (+steer), preserving existing convention.
+    touchInput.throttle = -dirY * intensity
+    touchInput.steer = -dirX * intensity
   }
 
   function handlePointerEnd(e: React.PointerEvent<HTMLDivElement>) {
     if (e.pointerId !== pointerIdRef.current) return
+    e.stopPropagation()
     reset()
   }
 

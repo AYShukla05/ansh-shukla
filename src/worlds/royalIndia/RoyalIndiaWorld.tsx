@@ -387,8 +387,8 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
           )}
           {!anyModalOpen && (
             <OnboardingHint
-              desktopHint="WASD or click any beach/island · R cinema reel · F horn/bell · T weather · E enter · H photo"
-              touchHint="Drag or tap anywhere · rides shift automatically · tap ENTER at pavilion"
+              desktopHint="WASD / Arrows move relative to view · Drag to look · Click any spot to walk · F bell · H photo"
+              touchHint="Joystick glides in any direction · Drag sky to look · Tap pavilion to enter"
             />
           )}
           {!anyModalOpen && rideZoneNotice && !activeVista && !followTrain && (

@@ -5,7 +5,7 @@ import { Color, type Group, type Mesh, type MeshBasicMaterial } from 'three'
 import type { Controls } from '../../input/controls'
 import { touchInput } from '../../input/touchState'
 import { useGameStore } from '../../store/useGameStore'
-import { cancelArrivalIntro } from './cameraMode'
+import { cameraModeState, cancelArrivalIntro } from './cameraMode'
 import { ElephantModel } from './ElephantModel'
 import { elephantState } from './elephantState'
 import {
@@ -99,12 +99,15 @@ export function ElephantCharacter() {
     if (isManual) {
       elephantState.hasWalkTarget = false
       cancelArrivalIntro()
+      cameraModeState.recenterPending = false
       if (stateStore.reelActive) stateStore.setReelActive(false)
       if (stateStore.followTrain) stateStore.setFollowTrain(false)
       if (royalTourWalkState.active) {
         royalTourWalkState.active = false
         royalTourWalkState.queue = []
       }
+    } else {
+      cameraModeState.manualMoveActive = false
     }
 
     const boostMult = stateStore.royalBlessing ? 1.15 : 1.0
@@ -133,20 +136,54 @@ export function ElephantCharacter() {
         targetSpeed = Math.min(tune.trot * 0.9, dist * 2.2) * boostMult
       }
     } else if (isManual) {
-      let turnInput = 0
-      if (keys.left) turnInput += 1
-      if (keys.right) turnInput -= 1
-      if (hasTouch) turnInput += touchInput.steer
+      if (!cameraModeState.manualMoveActive || cameraModeState.userDragging) {
+        cameraModeState.moveRefYaw = cameraModeState.orbitYaw
+      }
+      cameraModeState.manualMoveActive = true
 
-      elephantState.yaw += turnInput * tune.turn * dt
-
-      const throttle =
+      // Screen-relative intent vector: +forward moves away from camera, +right moves right on screen.
+      // Combining arrow keys, WASD, or analog joystick produces natural 360-degree movement with
+      // zero tank-reverse inversions and zero circular spinning when holding a diagonal.
+      const rawForward =
         (keys.forward ? 1 : 0) -
-        (keys.back ? 0.6 : 0) +
+        (keys.back ? 1 : 0) +
         (hasTouch ? touchInput.throttle : 0)
-      const clampedThrottle = Math.max(-0.6, Math.min(1, throttle))
-      const trotting = keys.drift || touchInput.drift
-      targetSpeed = clampedThrottle * (trotting ? tune.trot : tune.cruise) * boostMult
+      const rawRight =
+        (keys.right ? 1 : 0) -
+        (keys.left ? 1 : 0) -
+        (hasTouch ? touchInput.steer : 0)
+
+      const mag = Math.hypot(rawForward, rawRight)
+      if (mag > 0.08) {
+        const clampedMag = Math.min(1, mag)
+        const normF = rawForward / mag
+        const normR = rawRight / mag
+
+        // Matches CameraRig basis (camera sits behind along -sin/cos(orbitYaw))
+        const refYaw = cameraModeState.moveRefYaw
+        const camFwdX = Math.sin(refYaw)
+        const camFwdZ = Math.cos(refYaw)
+        const camRightX = -Math.cos(refYaw)
+        const camRightZ = Math.sin(refYaw)
+
+        const moveX = camFwdX * normF + camRightX * normR
+        const moveZ = camFwdZ * normF + camRightZ * normR
+
+        const desiredYaw = Math.atan2(moveX, moveZ)
+        const diff = normalizeAngle(desiredYaw - elephantState.yaw)
+
+        // Responsive, playful turning across every ride so changing direction feels effortless
+        const turnRate = Math.max(tune.turn * 3.8, 6.4)
+        elephantState.yaw += Math.sign(diff) * Math.min(Math.abs(diff), turnRate * dt)
+
+        // Pivot tightly on big reversals (>90°), glide at full flow on gentle curves
+        const cosDiff = Math.cos(diff)
+        const alignment = cosDiff > 0 ? 0.55 + 0.45 * cosDiff : Math.max(0.12, 0.55 * (1 + cosDiff))
+        const trotting = keys.drift || touchInput.drift
+        targetSpeed = clampedMag * alignment * (trotting ? tune.trot : tune.cruise) * boostMult
+      } else {
+        targetSpeed = 0
+      }
     } else if (elephantState.hasWalkTarget) {
       elephantState.walkTargetAge += dt
       const distToGoal = Math.hypot(

@@ -16,7 +16,7 @@ export type MusicRegionId = 'himachal' | 'arunachal' | 'goa' | 'rajasthan' | 'so
 
 const REGION_MUSIC_LABEL: Record<MusicRegionId, string> = {
   himachal: 'Pahadi Suite · Santoor & Bansuri',
-  arunachal: 'Cloud Mist · Flute & Bowls',
+  arunachal: 'Flute & Singing Bowls',
   goa: 'Shoreline Acoustic · Guitar & Pad',
   rajasthan: 'Maand Desert · Ravanahatha & Dhol',
   south: 'Carnatic Adi · Veena & Mridangam',

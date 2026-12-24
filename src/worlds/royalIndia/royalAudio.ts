@@ -1,9 +1,9 @@
 import { getAudioOutput, isMuted } from '../../audio/audioEngine'
 import { elephantState } from './elephantState'
-import { POOL_CENTER, POOL_HALF_L, POOL_HALF_W } from './islandConfig'
+import { POOL_CENTER } from './islandConfig'
 import { useRoyalStore } from './royalStore'
 import { disposeRoyalMusic, getRoyalNowPlayingLabel, ROYAL_RAGA_LABELS, updateRoyalMusic } from './royalMusic'
-import { SUMMIT_PEAK } from './terrainHeight'
+import { getRiverBankFactor, SUMMIT_PEAK } from './terrainHeight'
 
 export { getRoyalNowPlayingLabel, ROYAL_RAGA_LABELS }
 
@@ -122,11 +122,10 @@ export function updateRoyalAudio(elapsedTime: number): void {
   updateRoyalMusic()
   droneGain.gain.setTargetAtTime(0.0001, now, 0.25)
 
-  const dx = Math.max(0, Math.abs(px - POOL_CENTER[0]) - POOL_HALF_W)
-  const dz = Math.max(0, Math.abs(pz - POOL_CENTER[1]) - POOL_HALF_L)
-  const poolProx = Math.max(0, 1 - Math.hypot(dx, dz) / 36)
-  fountainGain.gain.setTargetAtTime(0.015 + poolProx * 0.14, now, 0.35)
-  bazaarGain.gain.setTargetAtTime(mood === 'diwali' ? 0.02 + poolProx * 0.025 : poolProx * 0.022, now, 0.6)
+  const plazaProx = Math.max(0, 1 - Math.hypot(px - POOL_CENTER[0], pz - POOL_CENTER[1]) / 36)
+  const riverFlow = getRiverBankFactor(px, pz).inChannel
+  fountainGain.gain.setTargetAtTime(0.012 + Math.max(riverFlow * 0.16, plazaProx * 0.04), now, 0.35)
+  bazaarGain.gain.setTargetAtTime(mood === 'diwali' ? 0.02 + plazaProx * 0.025 : plazaProx * 0.02, now, 0.6)
 
   rainGain.gain.setTargetAtTime(mood === 'monsoon' ? 0.14 : 0.0001, now, 0.55)
 

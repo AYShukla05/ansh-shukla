@@ -108,7 +108,7 @@ function DiwaliWarmPools({ isEco }: { isEco: boolean }) {
         [0, 8.5, 22, '#fbbf24'], // Sanchi Torana & lotus pool south
         [0, 6.8, -34, '#f59e0b'], // North rangoli plaza
         [22, 9.5, 76, '#ff9436'], // Brihadeeswarar sanctum glow
-        [-40, 8.0, -28, '#ffb347'], // Jaipur Heritage Plaza
+        [-38, 8.0, -68, '#ffb347'], // Jaipur Heritage Plaza
       ]
 
   return (
@@ -170,13 +170,13 @@ export function Lighting({ isEco = false }: { isEco?: boolean }) {
         const u = (store.sunHour - 6) / 12 // 0 (6 AM east) -> 0.5 (noon) -> 1 (6 PM west)
         const angle = u * Math.PI
         // Aim shadows squarely at Jantar Mantar in Jaipur Heritage Plaza so hour ticks read razor-sharp
-        tempTargetPos.set(-40, 0, -28)
+        tempTargetPos.set(-38, 0, -68)
         sunRef.current.target.position.lerp(tempTargetPos, Math.min(1, dt * 4.5))
         sunRef.current.target.updateMatrixWorld()
         tempSunPos.set(
-          -40 + Math.cos(angle) * 145,
+          -38 + Math.cos(angle) * 145,
           Math.max(24, Math.sin(angle) * 145),
-          -28 - 58,
+          -68 - 58,
         )
         sunRef.current.position.lerp(tempSunPos, Math.min(1, dt * 4.5))
       } else {

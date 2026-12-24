@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, CanvasTexture, Color, type Group, type InstancedMesh, Object3D, Quaternion, Vector3 } from 'three'
 import { elephantState } from './elephantState'
-import { POOL_CENTER, POOL_HALF_L, POOL_HALF_W, POOL_WATER_Y } from './islandConfig'
+import { POOL_CENTER, POOL_WATER_Y } from './islandConfig'
 import { playFireworkSound } from './royalAudio'
 import { useRoyalStore } from './royalStore'
 
@@ -110,16 +110,10 @@ function buildDiyaLayout(): DiyaPos[] {
     add(7.8, 0.08, z)
   }
 
-  // 2. Full glowing perimeter around the Charbagh Lotus Pool rim
-  const rimW = POOL_HALF_W + 0.9
-  const rimL = POOL_HALF_L + 0.9
-  for (let z = POOL_CENTER[1] - rimL; z <= POOL_CENTER[1] + rimL; z += 3.0) {
-    add(-rimW, 0.14, z)
-    add(rimW, 0.14, z)
-  }
-  for (let x = -rimW + 2.4; x <= rimW - 2.4; x += 2.6) {
-    add(x, 0.14, POOL_CENTER[1] - rimL)
-    add(x, 0.14, POOL_CENTER[1] + rimL)
+  // 2. Soft circular ring of diyas framing the central Golden Sun-Chariot courtyard
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2
+    add(POOL_CENTER[0] + Math.cos(a) * 11.2, 0.14, POOL_CENTER[1] + Math.sin(a) * 11.2)
   }
 
   // 3. Circular rings framing both Grand Rangoli Festival Plazas
@@ -854,30 +848,99 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
       <group ref={celebrantGroupRef} visible={false} name="holi-street-celebrants">
         {HOLI_CLUSTERS.map((cl, idx) => (
           <group key={idx} position={[cl.cx, 0.05, cl.cz]} rotation={[0, cl.yaw, 0]}>
-            {/* Person A & Person B in festive stained kurtas with animated throwing arms */}
+            {/* Person A (male kurta-pyjama) & Person B (female salwar-kameez) in festive stained attire */}
             {[
-              { pos: cl.pA, kurta: '#f8fafc', stain: cl.colorA, facing: Math.PI / 2, armSide: 1 },
-              { pos: cl.pB, kurta: '#fef3c7', stain: cl.colorB, facing: -Math.PI / 2, armSide: -1 },
+              { pos: cl.pA, kurta: '#f8fafc', stain: cl.colorA, facing: Math.PI / 2, armSide: 1, isMale: true },
+              { pos: cl.pB, kurta: '#fef3c7', stain: cl.colorB, facing: -Math.PI / 2, armSide: -1, isMale: false },
             ].map((p, pi) => (
-              <group key={pi} position={[p.pos[0], 0, p.pos[1]]} rotation={[0, p.facing, 0]}>
-                <mesh castShadow position={[0, 0.92, 0]}>
-                  <cylinderGeometry args={[0.26, 0.36, 1.32, 8]} />
-                  <meshStandardMaterial color={p.kurta} roughness={0.86} />
-                </mesh>
-                {/* Bright gulal color patch smeared joyfully on kurta */}
-                <mesh position={[0, 1.05, 0.28]}>
-                  <sphereGeometry args={[0.22, 8, 7]} />
-                  <meshStandardMaterial color={p.stain} roughness={0.92} />
-                </mesh>
-                <mesh castShadow position={[0, 1.82, 0]}>
-                  <sphereGeometry args={[0.24, 9, 8]} />
-                  <meshStandardMaterial color="#b0724c" roughness={0.8} />
-                </mesh>
-                {/* Animated throwing arm holding color / pichkari */}
-                <mesh position={[p.armSide * 0.32, 1.34, 0.22]} rotation={[0.45, 0, p.armSide * -0.8]}>
-                  <cylinderGeometry args={[0.07, 0.08, 0.72, 6]} />
-                  <meshStandardMaterial color={p.stain} roughness={0.88} />
-                </mesh>
+              <group key={pi} position={[p.pos[0], 0, p.pos[1]]} rotation={[0, p.facing, 0]} scale={p.isMale ? 1 : 0.94}>
+                {/* Child 0: Torso & shoulders group */}
+                <group>
+                  <mesh castShadow position={[0, 1.24, 0]} scale={[p.isMale ? 1.15 : 1.04, 1, 0.78]}>
+                    <cylinderGeometry args={[p.isMale ? 0.22 : 0.185, p.isMale ? 0.19 : 0.15, 0.5, 10]} />
+                    <meshStandardMaterial color={p.kurta} roughness={0.86} />
+                  </mesh>
+                  <mesh castShadow position={[0, 0.92, 0]}>
+                    <cylinderGeometry args={[p.isMale ? 0.195 : 0.16, p.isMale ? 0.24 : 0.245, 0.42, 10]} />
+                    <meshStandardMaterial color={p.kurta} roughness={0.86} />
+                  </mesh>
+                  <mesh position={[0, 1.48, 0]} scale={[p.isMale ? 1.18 : 1.08, 0.5, 0.76]}>
+                    <sphereGeometry args={[p.isMale ? 0.21 : 0.18, 10, 7]} />
+                    <meshStandardMaterial color={p.kurta} roughness={0.85} />
+                  </mesh>
+                  {/* Festive gulal splash patch smeared joyfully on kurta */}
+                  <mesh position={[0.04, 1.18, 0.17]} scale={[1.1, 0.9, 0.35]}>
+                    <sphereGeometry args={[0.16, 8, 7]} />
+                    <meshStandardMaterial color={p.stain} roughness={0.92} />
+                  </mesh>
+                  {/* Off-hand arm resting naturally */}
+                  <group position={[-p.armSide * (p.isMale ? 0.28 : 0.23), 1.44, 0]} rotation={[0.28, 0, p.armSide * 0.22]}>
+                    <mesh position={[0, -0.22, 0]}>
+                      <cylinderGeometry args={[0.055, 0.046, 0.46, 7]} />
+                      <meshStandardMaterial color={p.kurta} roughness={0.84} />
+                    </mesh>
+                    <mesh position={[0, -0.47, 0]}>
+                      <sphereGeometry args={[0.045, 7, 6]} />
+                      <meshStandardMaterial color="#8d5524" roughness={0.76} />
+                    </mesh>
+                  </group>
+                </group>
+                {/* Child 1: Two distinct legs & sandals */}
+                <group>
+                  {[-0.105, 0.105].map((lx) => (
+                    <group key={lx} position={[lx, 0, 0]}>
+                      <mesh castShadow position={[0, 0.42, 0]}>
+                        <cylinderGeometry args={[0.095, 0.078, 0.74, 8]} />
+                        <meshStandardMaterial color={p.isMale ? '#e7dfd0' : p.stain} roughness={0.86} />
+                      </mesh>
+                      <mesh position={[0, 0.05, 0.04]}>
+                        <boxGeometry args={[0.1, 0.07, 0.19]} />
+                        <meshStandardMaterial color="#522c18" roughness={0.84} />
+                      </mesh>
+                    </group>
+                  ))}
+                </group>
+                {/* Child 2: Neck, sculpted head, eyes & hair/turban/bun */}
+                <group>
+                  <mesh position={[0, 1.6, 0]}>
+                    <cylinderGeometry args={[0.068, 0.078, 0.14, 8]} />
+                    <meshStandardMaterial color={p.isMale ? '#8d5524' : '#a66b3f'} roughness={0.78} />
+                  </mesh>
+                  <mesh castShadow position={[0, 1.79, 0.01]} scale={[0.92, 1.06, 0.96]}>
+                    <sphereGeometry args={[0.175, 11, 9]} />
+                    <meshStandardMaterial color={p.isMale ? '#8d5524' : '#a66b3f'} roughness={0.74} />
+                  </mesh>
+                  <mesh position={[0, 1.855, -0.02]} scale={[0.98, 0.74, 1.0]}>
+                    <sphereGeometry args={[0.176, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.65]} />
+                    <meshStandardMaterial color="#181210" roughness={0.84} />
+                  </mesh>
+                  {p.isMale ? (
+                    <mesh position={[0, 1.94, 0]} scale={[1.1, 0.56, 1.08]}>
+                      <sphereGeometry args={[0.18, 10, 7]} />
+                      <meshStandardMaterial color={p.stain} roughness={0.75} />
+                    </mesh>
+                  ) : (
+                    <mesh position={[0, 1.81, -0.17]}>
+                      <sphereGeometry args={[0.088, 8, 8]} />
+                      <meshStandardMaterial color="#181210" roughness={0.84} />
+                    </mesh>
+                  )}
+                </group>
+                {/* Child 3 (animated ref preserved!): Throwing arm holding gulal / pichkari */}
+                <group position={[p.armSide * (p.isMale ? 0.29 : 0.24), 1.44, 0.04]} rotation={[0.42, 0, p.armSide * -0.7]}>
+                  <mesh position={[0, -0.18, 0]}>
+                    <cylinderGeometry args={[0.06, 0.05, 0.36, 7]} />
+                    <meshStandardMaterial color={p.kurta} roughness={0.84} />
+                  </mesh>
+                  <mesh position={[0, -0.44, 0.04]} rotation={[-0.25, 0, 0]}>
+                    <cylinderGeometry args={[0.048, 0.04, 0.28, 7]} />
+                    <meshStandardMaterial color={p.isMale ? '#8d5524' : '#a66b3f'} roughness={0.78} />
+                  </mesh>
+                  <mesh position={[0, -0.58, 0.09]}>
+                    <sphereGeometry args={[0.08, 7, 6]} />
+                    <meshStandardMaterial color={p.stain} roughness={0.9} />
+                  </mesh>
+                </group>
               </group>
             ))}
 
@@ -1068,13 +1131,13 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
         <meshBasicMaterial color="#f5d0fe" blending={AdditiveBlending} transparent opacity={0.94} depthWrite={false} />
       </instancedMesh>
 
-      {/* Shimmering Diwali Firework Reflections across the Charbagh Lotus Pool */}
+      {/* Shimmering Diwali golden glow across the open Sun-Chariot courtyard */}
       <group ref={poolGlowRef} visible={false} position={[POOL_CENTER[0], POOL_WATER_Y + 0.04, POOL_CENTER[1]]}>
         {[
-          [-3.2, -10, '#fde047'],
-          [3.6, -2, '#fb7185'],
-          [-1.8, 9, '#22d3ee'],
-          [2.8, 16, '#fb923c'],
+          [-6.2, -5, '#fde047'],
+          [6.6, -2, '#fb7185'],
+          [-5.2, 6, '#22d3ee'],
+          [5.8, 7, '#fb923c'],
         ].map(([gx, gz, gc], i) => (
           <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[gx as number, 0, gz as number]}>
             <circleGeometry args={[3.8, 18]} />

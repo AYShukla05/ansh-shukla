@@ -219,26 +219,6 @@ function VedicMandapaPavilion({ x, z, idx }: { x: number; z: number; idx: number
   )
 }
 
-/** Miniature stepped Shikhara spirelet crowning Hampi-style colonnade wings */
-function ColonnadeSpirelet({ x, y, z }: { x: number; y: number; z: number }) {
-  const roofGeo = useMemo(() => getSamvaranaRoofGeometry(), [])
-  const amalakaGeo = useMemo(() => getAmalakaGeometry(), [])
-  const kalashaGeo = useMemo(() => getKalashaFinialGeometry(), [])
-  return (
-    <group position={[x, y, z]}>
-      <mesh geometry={roofGeo} castShadow rotation={[0, Math.PI / 4, 0]} scale={[2.35, 2.25, 2.35]}>
-        <meshStandardMaterial color="#cf8a4a" roughness={0.64} />
-      </mesh>
-      <mesh geometry={amalakaGeo} position={[0, 2.85, 0]} scale={[0.34, 0.34, 0.34]}>
-        <meshStandardMaterial color={royal.jaisalmerGold} roughness={0.52} />
-      </mesh>
-      <mesh geometry={kalashaGeo} position={[0, 3.25, 0]} scale={[0.58, 0.65, 0.58]}>
-        <meshStandardMaterial color={royal.goldBright} metalness={0.94} roughness={0.14} />
-      </mesh>
-    </group>
-  )
-}
-
 /** Monumental Great Sanchi Torana Ceremonial Gateway (3rd c. BCE Madhya Pradesh)
  *  framing the wide-open sacred sky, Pushkarani tank, golden Sun-Chariot temple,
  *  Brihadeeswarar Vimana & towering snow-capped Himalayas! */
@@ -536,98 +516,6 @@ function MorningSunShafts() {
   )
 }
 
-/** Hampi / Chola inspired trabeate post-and-lintel pillared stone Mandapa gallery (zero pointed Islamic arches!) */
-function HampiMandapaColonnade({ x, z, side }: { x: number; z: number; side: 1 | -1 }) {
-  const textures = useMemo(() => getRoyalTextures(), [])
-  const pillarGeo = useMemo(() => getFlutedPillarGeometry(), [])
-  const lampRefs = useRef<(MeshStandardMaterial | null)[]>([])
-
-  useFrame(() => {
-    const mood = useRoyalStore.getState().weatherMood
-    const boost = mood === 'diwali' ? 3.2 : mood === 'sunset' ? 2.0 : 0.65
-    for (const m of lampRefs.current) {
-      if (m) m.emissiveIntensity = boost
-    }
-  })
-
-  return (
-    <group position={[x, 0, z]} rotation={[0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}>
-      {/* Raised carved stone gallery plinth */}
-      <mesh castShadow receiveShadow position={[0, 0.32, 0]}>
-        <boxGeometry args={[23.2, 0.64, 4.8]} />
-        <meshStandardMaterial
-          map={textures.sandstone}
-          bumpMap={textures.sandstoneBump}
-          bumpScale={0.14}
-          color="#e8bc9f"
-          roughness={0.76}
-        />
-      </mesh>
-      {/* Rhythmic colonnade row of sculpted fluted temple pillars with corbelled stone capitals */}
-      {[-9.6, -4.8, 0, 4.8, 9.6].map((bx, i) => (
-        <group key={i} position={[bx, 0.64, 1.4]}>
-          <mesh geometry={pillarGeo} castShadow scale={[0.92, 1.15, 0.92]}>
-            <meshStandardMaterial color="#f5dec0" roughness={0.48} />
-          </mesh>
-          {/* Traditional corbelled potika stone bracket capital */}
-          <mesh castShadow position={[0, 4.95, 0]}>
-            <boxGeometry args={[1.65, 0.34, 0.95]} />
-            <meshStandardMaterial color="#cf8a4a" roughness={0.66} />
-          </mesh>
-        </group>
-      ))}
-      {/* Rear carved sandstone cloister wall with warm golden temple niches */}
-      <mesh castShadow receiveShadow position={[0, 3.2, -1.7]}>
-        <boxGeometry args={[22.4, 5.2, 0.72]} />
-        <meshStandardMaterial
-          map={textures.sandstone}
-          bumpMap={textures.sandstoneBump}
-          bumpScale={0.15}
-          color="#f0c8a4"
-          roughness={0.72}
-        />
-      </mesh>
-      {[-7.2, -2.4, 2.4, 7.2].map((nx, i) => (
-        <group key={i} position={[nx, 3.4, -1.2]}>
-          <mesh position={[0, 0, 0]}>
-            <boxGeometry args={[1.9, 2.5, 0.24]} />
-            <meshStandardMaterial color="#733e22" roughness={0.86} />
-          </mesh>
-          <mesh position={[0, 0.35, 1.35]}>
-            <octahedronGeometry args={[0.26, 1]} />
-            <meshStandardMaterial
-              ref={(m) => {
-                lampRefs.current[i] = m
-              }}
-              color="#fef08a"
-              emissive="#f59e0b"
-              emissiveIntensity={0.65}
-            />
-          </mesh>
-        </group>
-      ))}
-      {/* Continuous flat trabeate lintel & projecting sloped kapota stone eave */}
-      <mesh castShadow position={[0, 5.88, 0.1]}>
-        <boxGeometry args={[23.8, 0.56, 5.1]} />
-        <meshStandardMaterial
-          map={textures.sandstone}
-          bumpMap={textures.sandstoneBump}
-          bumpScale={0.12}
-          color="#e8b88e"
-          roughness={0.68}
-        />
-      </mesh>
-      <mesh castShadow position={[0, 6.26, 0.1]}>
-        <boxGeometry args={[24.6, 0.32, 5.75]} />
-        <meshStandardMaterial color="#d49354" roughness={0.64} />
-      </mesh>
-      {/* Twin crowning miniature Shikhara-Amalaka spirelets flanking the gallery */}
-      <ColonnadeSpirelet x={-7.6} y={6.42} z={0.1} />
-      <ColonnadeSpirelet x={7.6} y={6.42} z={0.1} />
-    </group>
-  )
-}
-
 /** Properly proportioned sculpted ceremonial marble temple guardian elephant (Gajathara) */
 function RoyalStoneElephant({ x, z, side }: { x: number; z: number; side: number }) {
   const textures = useMemo(() => getRoyalTextures(), [])
@@ -853,15 +741,9 @@ export function GrandIndiaHero() {
       {/* Monumental Great Sanchi Torana framing the sky, Sun-Chariot & Brihadeeswarar */}
       <GrandSanchiTorana />
 
-      {/* 4 Ancient Vedic / Nagara Mandapa Pavilions anchoring the sacred Pushkarani court */}
+      {/* Keep central open park unobstructed so Kailasa Temple, Konark & Kedarnath have clear sightlines */}
       <VedicMandapaPavilion x={-26} z={-30} idx={0} />
       <VedicMandapaPavilion x={26} z={-30} idx={1} />
-      <VedicMandapaPavilion x={-26} z={36} idx={2} />
-      <VedicMandapaPavilion x={26} z={36} idx={3} />
-
-      {/* Flanking Hampi-inspired trabeate post-and-lintel temple colonnades */}
-      <HampiMandapaColonnade x={-32.5} z={13} side={-1} />
-      <HampiMandapaColonnade x={32.5} z={13} side={1} />
 
       {/* Twin Ashokan / Sarnath monolithic Stambha victory pillars crowning the arrival plaza */}
       <AshokaStambha x={-15.6} z={56.5} />
@@ -888,11 +770,9 @@ export function GrandIndiaHero() {
         </group>
       ))}
 
-      {/* Lush Sacred Nandavanam flower gardens with Ashoka trees & brass kalasha urns */}
-      <NandavanamGarden x={-22.8} z={4} len={44} />
-      <NandavanamGarden x={22.8} z={4} len={44} />
-      <NandavanamGarden x={-19.5} z={58} len={16} />
-      <NandavanamGarden x={19.5} z={58} len={16} />
+      {/* Compact flanking arrival gardens keeping the heartland open and uncluttered */}
+      <NandavanamGarden x={-19.5} z={58} len={14} />
+      <NandavanamGarden x={19.5} z={58} len={14} />
 
       {/* Floating sunlit marigold & golden petals gently drifting across the ceremonial court */}
       <GoldenPetals />

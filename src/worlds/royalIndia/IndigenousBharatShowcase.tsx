@@ -1277,13 +1277,13 @@ export function IndigenousBharatShowcase() {
       <HimalayanYak x={-38} z={-148} rot={0.6} />
       <HimalayanYak x={8} z={-112} rot={-0.8} />
 
-      {/* 2. CENTRAL INDIA: Great Sanchi Stupa [32, -38] + East Heartland: Bishnupur Terracotta Temple [56, -10] */}
-      <GreatSanchiStupa x={32} z={-38} />
-      <BrassDeepstambh x={22.5} z={-28} scale={1.08} />
-      <BrassDeepstambh x={39.5} z={-27} scale={1.08} />
-      <DancingPeacock x={44.5} z={-32} rot={-0.65} />
-      <BishnupurTerracottaTemple x={56} z={-10} />
-      <BrassDeepstambh x={47} z={-3} scale={0.94} />
+      {/* 2. CENTRAL INDIA: Great Sanchi Stupa [-2, -32] (MP) + Bengal East: Bishnupur Terracotta Temple [74, -14] */}
+      <GreatSanchiStupa x={-2} z={-32} />
+      <BrassDeepstambh x={-11.5} z={-22} scale={1.08} />
+      <BrassDeepstambh x={6.5} z={-22} scale={1.08} />
+      <DancingPeacock x={11} z={-27} rot={-0.65} />
+      <BishnupurTerracottaTemple x={74} z={-14} />
+      <BrassDeepstambh x={65} z={-7} scale={0.94} />
       <SacredBanyanTree x={-26} z={12} scale={1.08} />
       <SacredBanyanTree x={28} z={58} scale={0.96} />
       <SalForestGrove x={-50} z={14} scale={0.92} />

@@ -5,11 +5,11 @@ import { useGameStore } from '../../../store/useGameStore'
 import { cameraModeState, cancelArrivalIntro } from '../cameraMode'
 import { districts } from '../districtLayout'
 import { clearWalkTarget, elephantState, moveElephantToLandmark, resetElephantSpawn } from '../elephantState'
-import { POOL_CENTER, POOL_HALF_L, POOL_HALF_W, PORTAL_GATE_POINT, SPAWN_POINT } from '../islandConfig'
+import { POOL_CENTER, PORTAL_GATE_POINT, SPAWN_POINT } from '../islandConfig'
 import { getPeninsulaSvgPoints, OFFSHORE_ISLANDS } from '../peninsulaShape'
 import { useRoyalStore } from '../royalStore'
 import { SCENIC_VISTAS, type ScenicVista } from '../scenicVistas'
-import { getAutoRideForPosition, getDolphinRideHeight, getFlightFloorHeight, getTerrainHeight } from '../terrainHeight'
+import { getAutoRideForPosition, getDolphinRideHeight, getFlightFloorHeight, getTerrainHeight, INDIA_RIVERS } from '../terrainHeight'
 import { stopRoyalTour } from '../tour'
 
 const SIZE = 256
@@ -74,7 +74,7 @@ export function RoyalMinimap() {
     return () => cancelAnimationFrame(raf)
   }, [collapsed, mapExpanded])
 
-  const poolTL = toMap(POOL_CENTER[0] - POOL_HALF_W, POOL_CENTER[1] - POOL_HALF_L)
+  const plazaPos = toMap(POOL_CENTER[0], POOL_CENTER[1])
   const portalPos = toMap(PORTAL_GATE_POINT[0], PORTAL_GATE_POINT[1])
   const spawnPos = toMap(SPAWN_POINT[0], SPAWN_POINT[1])
   const allVisited = visited.length >= sections.length
@@ -236,9 +236,26 @@ export function RoyalMinimap() {
               <stop offset="100%" stopColor="#2f6638" stopOpacity="0" />
             </radialGradient>
           </defs>
-          {/* Surrounding Arabian Sea, Indian Ocean & Bay of Bengal */}
+          {/* Surrounding Arabian Sea, Indian Ocean & Bay of Bengal (ONLY south of Sir Creek & Sundarbans!) */}
           <rect x={0} y={0} width={SIZE} height={SIZE} rx={10} fill="url(#bharat-ocean-grad)" />
-          {/* Subtle bathymetry coastal glow */}
+          {/* Eurasian / South Asian continental landmass north of Gujarat & Bengal so map NEVER shows ocean on all sides */}
+          <path
+            d={`M 0 0 L ${SIZE} 0 L ${SIZE} ${toMap(240, -14).y} L ${toMap(176, -14).x} ${toMap(176, -14).y} Q ${toMap(122, -12).x} ${toMap(122, -12).y} ${toMap(90, -18).x} ${toMap(90, -18).y} L ${toMap(40, -24).x} ${toMap(40, -24).y} L ${toMap(-40, -30).x} ${toMap(-40, -30).y} Q ${toMap(-112, -32).x} ${toMap(-112, -32).y} 0 ${toMap(-112, -32).y} Z`}
+            fill="#283834"
+            opacity={0.96}
+          />
+          {/* Subtle continuous western desert, northern Tibetan/Himalayan plateau & NE hills outside India */}
+          <ellipse cx={toMap(-145, -72).x} cy={toMap(-145, -72).y} rx={82 * SCALE} ry={40 * SCALE} fill="#b58d53" opacity={0.18} />
+          <ellipse cx={toMap(-20, -210).x} cy={toMap(-20, -210).y} rx={195 * SCALE} ry={52 * SCALE} fill="#6b7a85" opacity={0.22} />
+          <ellipse cx={toMap(205, -58).x} cy={toMap(205, -58).y} rx={76 * SCALE} ry={48 * SCALE} fill="#1f4732" opacity={0.28} />
+          {/* Subtle sea labels strictly in open ocean */}
+          <g fill="#bae6fd" fontSize="5.2" fontWeight="600" letterSpacing="0.8" opacity={0.45}>
+            <text x={28} y={182} textAnchor="middle">ARABIAN</text>
+            <text x={28} y={189} textAnchor="middle">SEA</text>
+            <text x={208} y={182} textAnchor="middle">BAY OF</text>
+            <text x={208} y={189} textAnchor="middle">BENGAL</text>
+          </g>
+          {/* Subtle bathymetry coastal glow along ocean peninsula */}
           <polygon
             points={getPeninsulaSvgPoints(CX, SCALE, CY)}
             fill="none"
@@ -287,23 +304,37 @@ export function RoyalMinimap() {
             {/* Feathered Thar Desert — strictly NORTH of Rann of Kutch (Rajasthan) */}
             <ellipse cx={toMap(-68, -72).x} cy={toMap(-68, -72).y} rx={34 * SCALE} ry={28 * SCALE} fill="url(#bharat-thar-grad)" />
             {/* Soft crystalline Rann of Kutch salt flat shimmer */}
-            <ellipse cx={toMap(-88, -32).x} cy={toMap(-88, -32).y} rx={16 * SCALE} ry={10 * SCALE} fill="url(#bharat-rann-grad)" />
+            <ellipse cx={toMap(-94, -34).x} cy={toMap(-94, -34).y} rx={15 * SCALE} ry={9.5 * SCALE} fill="url(#bharat-rann-grad)" />
             {/* Gujarat Kathiawar & Gir golden-olive savanna (strictly SOUTH of Rann of Kutch) */}
-            <ellipse cx={toMap(-78, -6).x} cy={toMap(-78, -6).y} rx={24 * SCALE} ry={17 * SCALE} fill="url(#bharat-gir-grad)" />
+            <ellipse cx={toMap(-80, 2).x} cy={toMap(-80, 2).y} rx={24 * SCALE} ry={17 * SCALE} fill="url(#bharat-gir-grad)" />
             {/* Deep emerald Central India Sal forest & Satpura belt */}
             <ellipse cx={toMap(24, -42).x} cy={toMap(24, -42).y} rx={48 * SCALE} ry={30 * SCALE} fill="url(#bharat-central-forest)" />
             {/* Western Ghats & Malabar lush coastal rainforest band */}
             <ellipse cx={toMap(-34, 62).x} cy={toMap(-34, 62).y} rx={24 * SCALE} ry={66 * SCALE} fill="url(#bharat-ghats-grad)" />
             {/* Eastern Ghats & Sundarbans forest wash */}
             <ellipse cx={toMap(46, 26).x} cy={toMap(46, 26).y} rx={22 * SCALE} ry={54 * SCALE} fill="url(#bharat-ghats-grad)" opacity={0.62} />
-            {/* Major Indian river ribbons: Ganga, Kaveri, Mahanadi & Punjab tributaries */}
-            <path
-              d={`M ${toMap(22, -92).x} ${toMap(22, -92).y} Q ${toMap(52, -62).x} ${toMap(52, -62).y} ${toMap(76, -24).x} ${toMap(76, -24).y} M ${toMap(-28, 62).x} ${toMap(-28, 62).y} Q ${toMap(-22, 86).x} ${toMap(-22, 86).y} ${toMap(-12, 112).x} ${toMap(-12, 112).y} M ${toMap(64, 16).x} ${toMap(64, 16).y} L ${toMap(84, 26).x} ${toMap(84, 26).y} M ${toMap(-26, -124).x} ${toMap(-26, -124).y} Q ${toMap(-44, -108).x} ${toMap(-44, -108).y} ${toMap(-62, -94).x} ${toMap(-62, -94).y} M ${toMap(-10, -4).x} ${toMap(-10, -4).y} L ${toMap(-54, -4).x} ${toMap(-54, -4).y}`}
-              stroke="#5eead4"
-              strokeWidth={1.35}
-              strokeLinecap="round"
-              opacity={0.72}
-              fill="none"
+            {/* Exact 1:1 synced Indian rivers rendered directly from INDIA_RIVERS (7 Sacred Sapta Nadi + Brahmaputra & Mahanadi) */}
+            {INDIA_RIVERS.map((r) => (
+              <polyline
+                key={r.id}
+                points={r.points.map(([rx, rz]) => `${toMap(rx, rz).x.toFixed(1)},${toMap(rx, rz).y.toFixed(1)}`).join(' ')}
+                stroke={r.sacred ? '#7dd3fc' : '#5eead4'}
+                strokeWidth={Math.max(1.8, r.width * 0.48)}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray={r.id === 'saraswati' ? '3.2 1.8' : undefined}
+                opacity={r.sacred ? 0.96 : 0.85}
+                fill="none"
+              />
+            ))}
+            {/* Glowing Triveni Sangam marker where Ganga & Yamuna unite */}
+            <circle
+              cx={toMap(41, -53).x}
+              cy={toMap(41, -53).y}
+              r={2.8}
+              fill="#fbbf24"
+              stroke="#fff8eb"
+              strokeWidth={0.8}
             />
             {/* Subtle ridge contour strokes across Himalayas for topographic relief */}
             <path
@@ -316,7 +347,7 @@ export function RoyalMinimap() {
             />
             {/* Subtle golden heritage trade spine connecting all directions */}
             <path
-              d={`M ${toMap(0, -68).x} ${toMap(0, -68).y} L ${toMap(0, 104).x} ${toMap(0, 104).y} M ${toMap(-34, -56).x} ${toMap(-34, -56).y} L ${toMap(-40, -28).x} ${toMap(-40, -28).y} L ${toMap(0, -10).x} ${toMap(0, -10).y} L ${toMap(56, -10).x} ${toMap(56, -10).y}`}
+              d={`M ${toMap(0, -68).x} ${toMap(0, -68).y} L ${toMap(0, 104).x} ${toMap(0, 104).y} M ${toMap(-30, -82).x} ${toMap(-30, -82).y} L ${toMap(-38, -68).x} ${toMap(-38, -68).y} L ${toMap(-2, -32).x} ${toMap(-2, -32).y} L ${toMap(74, -14).x} ${toMap(74, -14).y} M ${toMap(-68, -28).x} ${toMap(-68, -28).y} L ${toMap(-2, -32).x} ${toMap(-2, -32).y}`}
               stroke="#efe4d0"
               strokeWidth={2.0 * SCALE}
               strokeLinecap="round"
@@ -324,6 +355,27 @@ export function RoyalMinimap() {
               opacity={0.4}
               fill="none"
             />
+          </g>
+          {/* Unclipped river name labels so coastal/frontier contours never slice off letters */}
+          <g pointerEvents="none">
+            {INDIA_RIVERS.map((r) => (
+              <text
+                key={`lbl-${r.id}`}
+                x={toMap(r.labelAt[0], r.labelAt[1]).x}
+                y={toMap(r.labelAt[0], r.labelAt[1]).y - 2.6}
+                textAnchor="middle"
+                fill={r.sacred ? '#fef3c7' : '#ccfbf1'}
+                stroke="rgba(8, 22, 34, 0.92)"
+                strokeWidth={1.7}
+                paintOrder="stroke"
+                fontSize={r.sacred ? 4.2 : 3.5}
+                fontWeight="700"
+                fontStyle="italic"
+                letterSpacing="0.3"
+              >
+                {r.shortName}
+              </text>
+            ))}
           </g>
           {/* Minimal cartographic compass rose */}
           <g transform={`translate(${SIZE - 22} 24)`} opacity={0.85}>
@@ -390,16 +442,13 @@ export function RoyalMinimap() {
           })}
           {/* Kochi wooden pier */}
           <line x1={toMap(-21, 133).x} y1={toMap(-21, 133).y} x2={toMap(-36, 143).x} y2={toMap(-36, 143).y} stroke="#b07a49" strokeWidth={3.0} strokeLinecap="round" />
-          {/* Central Charbagh Lotus Pool */}
-          <rect
-            x={poolTL.x}
-            y={poolTL.y}
-            width={POOL_HALF_W * 2 * SCALE}
-            height={POOL_HALF_L * 2 * SCALE}
-            rx={3}
-            fill="#1c7c80"
-            stroke="#e0a534"
-            strokeWidth={1.6}
+          {/* Compact golden Sun-Chariot plaza star replacing old rectangular central pond */}
+          <polygon
+            points={`${plazaPos.x},${plazaPos.y - 4.2} ${plazaPos.x + 4.2},${plazaPos.y} ${plazaPos.x},${plazaPos.y + 4.2} ${plazaPos.x - 4.2},${plazaPos.y}`}
+            fill="#f59e0b"
+            stroke="#fff8eb"
+            strokeWidth={1.0}
+            opacity={0.92}
           />
           {/* Spawn Arrival Plaza */}
           <g
@@ -457,52 +506,86 @@ export function RoyalMinimap() {
           {/* 6 Resume Pavilion Pins */}
           {districts.map((d) => {
             const p = toMap(d.position[0], d.position[1])
+            const ox = d.id === 'skills' ? -7.5 : d.id === 'project' ? 6.5 : 0
+            const oy = d.id === 'skills' ? 4.5 : d.id === 'project' ? -5.5 : 0
+            const dx = p.x + ox
+            const dy = p.y + oy
             const isVisited = visited.includes(d.id)
             const isNear = nearId === d.id
             return (
-              <g
-                key={d.id}
-                transform={`translate(${p.x} ${p.y})`}
-                className="royal-map-pin"
-                onClick={() => jumpTo(d.position[0], d.position[1], d.facingYaw, d.approachDist)}
-              >
-                <title>{`${d.landmark} (${d.label})`}</title>
-                {isNear && <circle r={11} fill="none" stroke={d.accentColor} strokeWidth={1.8} />}
-                <circle r={6.8} fill={isVisited ? d.accentColor : '#1e2c52'} stroke="#f5efe4" strokeWidth={1.4} />
-                {(!mapExpanded || activeTab === 'pavilions') && (
-                  <text
-                    x={
-                      d.id === 'about'
-                        ? 10
-                        : d.id === 'project'
-                          ? 10
-                          : d.id === 'skills'
-                            ? -10
-                            : d.id === 'education'
-                              ? -10
-                              : d.id === 'experience'
-                                ? 10
-                                : 0
-                    }
-                    y={
-                      d.id === 'about' || d.id === 'project' || d.id === 'skills' || d.id === 'education' || d.id === 'experience'
-                        ? 3.5
-                        : d.position[1] < -20
-                          ? -10
-                          : 16
-                    }
-                    textAnchor={
-                      d.id === 'about' || d.id === 'project' || d.id === 'experience'
-                        ? 'start'
-                        : d.id === 'skills' || d.id === 'education'
-                          ? 'end'
-                          : 'middle'
-                    }
-                    className="royal-map-label"
-                  >
-                    {d.label}{isVisited ? ' ✓' : ''}
-                  </text>
+              <g key={d.id}>
+                {(ox !== 0 || oy !== 0) && (
+                  <>
+                    <line
+                      x1={p.x}
+                      y1={p.y}
+                      x2={dx}
+                      y2={dy}
+                      stroke="#f4c75c"
+                      strokeWidth={0.9}
+                      opacity={0.72}
+                      pointerEvents="none"
+                    />
+                    <circle cx={p.x} cy={p.y} r={1.8} fill="#f4c75c" pointerEvents="none" />
+                  </>
                 )}
+                <g
+                  transform={`translate(${dx} ${dy})`}
+                  className="royal-map-pin"
+                  onClick={() => jumpTo(d.position[0], d.position[1], d.facingYaw, d.approachDist)}
+                >
+                  <title>{`PORTFOLIO CHAPTER · ${d.label} (${d.landmark})`}</title>
+                  {isNear && <circle r={11.5} fill="none" stroke={d.accentColor} strokeWidth={1.8} />}
+                  <circle
+                    r={8.0}
+                    fill="none"
+                    stroke={isVisited ? '#34d399' : '#f4c75c'}
+                    strokeWidth={1.3}
+                    strokeDasharray={isVisited ? undefined : '2.6 1.6'}
+                    opacity={0.92}
+                  />
+                  <circle r={5.8} fill={isVisited ? d.accentColor : '#1e2c52'} stroke="#f5efe4" strokeWidth={1.25} />
+                  {(!mapExpanded || activeTab === 'pavilions') && (
+                    <text
+                      x={
+                        d.id === 'about'
+                          ? 9
+                          : d.id === 'project'
+                            ? 9
+                            : d.id === 'skills'
+                              ? -9
+                              : d.id === 'education'
+                                ? -9
+                                : d.id === 'experience'
+                                  ? 9
+                                  : 0
+                      }
+                      y={
+                        d.id === 'project'
+                          ? 2.2
+                          : d.id === 'skills'
+                            ? 2.4
+                            : d.id === 'about'
+                              ? 3.2
+                              : d.id === 'education' || d.id === 'experience'
+                                ? 2.8
+                                : d.position[1] < -20
+                                  ? -9.5
+                                  : 15
+                      }
+                      textAnchor={
+                        d.id === 'about' || d.id === 'project' || d.id === 'experience'
+                          ? 'start'
+                          : d.id === 'skills' || d.id === 'education'
+                            ? 'end'
+                            : 'middle'
+                      }
+                      className="royal-map-label"
+                    >
+                      {d.label}{isVisited ? ' ✓' : ''}
+                    </text>
+                  )}
+                </g>
               </g>
             )
           })}
@@ -514,6 +597,16 @@ export function RoyalMinimap() {
 
         {mapExpanded && (
           <>
+            <div className="royal-map-legend" aria-label="Map marker legend">
+              <span className="royal-map-legend-item">
+                <span className="royal-legend-dot is-portfolio" aria-hidden="true" />
+                Portfolio Chapters ({visited.length}/{districts.length})
+              </span>
+              <span className="royal-map-legend-item">
+                <span className="royal-legend-dot is-visit" aria-hidden="true" />
+                Visit Wonders ({SCENIC_VISTAS.length})
+              </span>
+            </div>
             <div className="royal-map-tabs" role="tablist" aria-label="Map jump layers">
               <button
                 type="button"
@@ -522,7 +615,7 @@ export function RoyalMinimap() {
                 className={`royal-map-tab${activeTab === 'pavilions' ? ' is-active' : ''}`}
                 onClick={() => setActiveTab('pavilions')}
               >
-                Pavilions ({districts.length})
+                Portfolio ({visited.length}/{districts.length})
               </button>
               <button
                 type="button"
@@ -531,7 +624,7 @@ export function RoyalMinimap() {
                 className={`royal-map-tab${activeTab === 'vistas' ? ' is-active' : ''}`}
                 onClick={() => setActiveTab('vistas')}
               >
-                Scenic Vistas ({SCENIC_VISTAS.length})
+                Visit Wonders ({SCENIC_VISTAS.length})
               </button>
             </div>
             <div className="royal-map-quickjump is-cards">

@@ -5,6 +5,7 @@ import { isTouchDevice } from '../../input/touchState'
 export interface PromptStop {
   id: string
   label: string
+  subtitle?: string
 }
 
 /**
@@ -37,6 +38,11 @@ export function ProximityPrompt({ stops, onEnter }: { stops: PromptStop[]; onEnt
   return (
     <button type="button" className="enter-prompt" onClick={handleEnter}>
       <span>{building.label}</span>
+      {building.subtitle && (
+        <span style={{ fontSize: 11, opacity: 0.84, fontWeight: 500, letterSpacing: '0.01em' }}>
+          {building.subtitle}
+        </span>
+      )}
       <strong>{touch ? 'Tap to enter' : 'Press E to enter ↵'}</strong>
     </button>
   )

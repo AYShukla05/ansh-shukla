@@ -345,8 +345,8 @@ export function isInsidePeninsula(x: number, z: number, margin = 0): boolean {
 /** Keep flight & ground exploration across ALL of India including POJK, Ladakh & Arunachal Pradesh! */
 export function clampToWorldBounds(x: number, z: number): { x: number; z: number } {
   return {
-    x: Math.max(-135, Math.min(230, x)),
-    z: Math.max(-208, Math.min(210, z)),
+    x: Math.max(-168, Math.min(258, x)),
+    z: Math.max(-268, Math.min(215, z)),
   }
 }
 

@@ -684,72 +684,347 @@ function AnimatedPeacock({
   )
 }
 
-function FestivalCrowdActor({ x, z, r, s, p, col }: { x: number; z: number; r: number; s: number; p: number; col: string }) {
+const SKIN_TONES = ['#6f4227', '#8d5524', '#a66b3f', '#be8455'] as const
+const TURBAN_TONES = ['#c2410c', '#b91c1c', '#d97706', '#0f766e', '#1d4ed8'] as const
+const VEST_TONES = ['#1e293b', '#7c2d12', '#14532d', '#4c1d95', '#881337'] as const
+
+function FestivalCrowdActor({
+  x,
+  z,
+  r,
+  s,
+  p,
+  col,
+  idx,
+}: {
+  x: number
+  z: number
+  r: number
+  s: number
+  p: number
+  col: string
+  idx: number
+}) {
   const ref = useRef<Group>(null)
+  const legLRef = useRef<Group>(null)
+  const legRRef = useRef<Group>(null)
   const armLRef = useRef<Group>(null)
   const armRRef = useRef<Group>(null)
-  const isTurban = Math.round(p * 10) % 2 === 0
+  const archetype = idx % 4 // 0: Male Kurta-Pyjama + Vest, 1: Female Saree, 2: Male Dhoti-Kurta, 3: Female Salwar-Kameez
+  const isMale = archetype === 0 || archetype === 2
+  const hasTurban = archetype === 0 && idx % 8 === 0
+  const skin = SKIN_TONES[idx % SKIN_TONES.length]
+  const vestCol = VEST_TONES[(idx + 1) % VEST_TONES.length]
+  const turbanCol = TURBAN_TONES[idx % TURBAN_TONES.length]
+  const heightScale = isMale ? 1.0 + (idx % 3) * 0.035 : 0.92 + (idx % 3) * 0.028
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
+    if (Math.hypot(camera.position.x - x, camera.position.z - z) > 105) return
     const t = clock.elapsedTime * s + p
+    const walkPhase = t * 5.2
     if (ref.current) {
-      // Soft meandering figure-8 stroll so visitors feel natural rather than robotic circles
+      // Soft meandering figure-8 stroll grounded accurately onto terrain height
       const px = x + Math.sin(t) * r * 1.15
       const pz = z + Math.sin(t * 2) * r * 0.62
       const vx = Math.cos(t) * r * 1.15
       const vz = Math.cos(t * 2) * r * 1.24
-      ref.current.position.set(px, Math.abs(Math.sin(t * 5.2)) * 0.12, pz)
+      const gy = Math.max(0, getTerrainHeight(px, pz))
+      ref.current.position.set(px, gy + Math.abs(Math.sin(walkPhase)) * 0.045, pz)
       ref.current.rotation.y = Math.atan2(vx, vz)
     }
-    const swing = Math.sin(t * 5.2) * 0.34
-    if (armLRef.current) armLRef.current.rotation.x = swing
-    if (armRRef.current) armRRef.current.rotation.x = -swing
+    const stride = Math.sin(walkPhase) * 0.36
+    if (legLRef.current) legLRef.current.rotation.x = stride
+    if (legRRef.current) legRRef.current.rotation.x = -stride
+    if (armLRef.current) armLRef.current.rotation.x = -stride * 0.85
+    if (armRRef.current) armRRef.current.rotation.x = stride * 0.85
   })
 
   return (
-    <group ref={ref}>
-      {/* Flowing sari / kurta drape */}
-      <mesh castShadow position={[0, 0.88, 0]}>
-        <coneGeometry args={[0.44, 1.72, 8]} />
-        <meshStandardMaterial color={col} roughness={0.76} />
-      </mesh>
-      {/* Draped dupatta / shawl across shoulders */}
-      <mesh position={[0, 1.46, 0.04]} rotation={[0.12, 0, 0.28]}>
-        <boxGeometry args={[0.56, 0.38, 0.34]} />
-        <meshStandardMaterial color={royal.goldBright} roughness={0.65} />
-      </mesh>
-      <mesh position={[-0.16, 1.18, -0.24]} rotation={[0.22, 0, -0.18]}>
-        <boxGeometry args={[0.22, 0.68, 0.08]} />
-        <meshStandardMaterial color={royal.goldBright} roughness={0.7} />
-      </mesh>
-      {/* Articulated swinging arms */}
-      <group ref={armLRef} position={[-0.32, 1.56, 0]}>
-        <mesh position={[0, -0.26, 0]}>
-          <cylinderGeometry args={[0.07, 0.06, 0.52, 5]} />
-          <meshStandardMaterial color="#8d5524" roughness={0.78} />
-        </mesh>
-      </group>
-      <group ref={armRRef} position={[0.32, 1.56, 0]}>
-        <mesh position={[0, -0.26, 0]}>
-          <cylinderGeometry args={[0.07, 0.06, 0.52, 5]} />
-          <meshStandardMaterial color="#8d5524" roughness={0.78} />
-        </mesh>
-      </group>
-      {/* Head + traditional turban or hair bun */}
-      <mesh position={[0, 1.94, 0]}>
-        <sphereGeometry args={[0.21, 8, 8]} />
-        <meshStandardMaterial color="#8d5524" roughness={0.76} />
-      </mesh>
-      {isTurban ? (
-        <mesh position={[0, 2.09, 0]} scale={[1.18, 0.68, 1.12]}>
-          <sphereGeometry args={[0.21, 8, 6]} />
-          <meshStandardMaterial color={royal.saffronSilk} roughness={0.68} />
-        </mesh>
+    <group ref={ref} scale={[heightScale, heightScale, heightScale]}>
+      {/* === LEGS & FOOTWEAR === */}
+      {archetype === 1 ? (
+        // Female Saree: gracefully pleated ankle-length drape with tiny visible sandals
+        <group>
+          <mesh castShadow receiveShadow position={[0, 0.56, 0]}>
+            <cylinderGeometry args={[0.175, 0.33, 1.06, 12]} />
+            <meshStandardMaterial color={col} roughness={0.78} />
+          </mesh>
+          {/* Decorative gold silk border at bottom hem */}
+          <mesh position={[0, 0.08, 0]}>
+            <cylinderGeometry args={[0.315, 0.338, 0.09, 12]} />
+            <meshStandardMaterial color={royal.goldBright} roughness={0.48} metalness={0.35} />
+          </mesh>
+          <group ref={legLRef} position={[-0.085, 0.14, 0]}>
+            <mesh position={[0, -0.09, 0.05]}>
+              <boxGeometry args={[0.09, 0.06, 0.17]} />
+              <meshStandardMaterial color="#5c341e" roughness={0.85} />
+            </mesh>
+          </group>
+          <group ref={legRRef} position={[0.085, 0.14, 0]}>
+            <mesh position={[0, -0.09, 0.05]}>
+              <boxGeometry args={[0.09, 0.06, 0.17]} />
+              <meshStandardMaterial color="#5c341e" roughness={0.85} />
+            </mesh>
+          </group>
+        </group>
       ) : (
-        <mesh position={[0, 2.04, -0.16]}>
-          <sphereGeometry args={[0.12, 6, 6]} />
-          <meshStandardMaterial color="#1f1713" roughness={0.86} />
+        // Male Pyjama / Dhoti or Female Salwar: two distinct articulated walking legs & shoes
+        <group>
+          {[
+            { side: -1, ref: legLRef },
+            { side: 1, ref: legRRef },
+          ].map(({ side, ref: lRef }) => {
+            const legCol =
+              archetype === 0
+                ? '#e7dfd0'
+                : archetype === 2
+                  ? '#f5efe2'
+                  : '#f3e8d8'
+            const legTop = archetype === 2 ? 0.125 : 0.1
+            const legBot = archetype === 2 ? 0.095 : 0.078
+            return (
+              <group key={side} ref={lRef} position={[side * 0.115, 0.86, 0]}>
+                <mesh castShadow position={[0, -0.38, 0]}>
+                  <cylinderGeometry args={[legTop, legBot, 0.78, 8]} />
+                  <meshStandardMaterial color={legCol} roughness={0.84} />
+                </mesh>
+                {/* Gold dhoti hem band */}
+                {archetype === 2 && (
+                  <mesh position={[0, -0.71, 0]}>
+                    <cylinderGeometry args={[0.098, 0.098, 0.07, 8]} />
+                    <meshStandardMaterial color={royal.gold} roughness={0.55} />
+                  </mesh>
+                )}
+                {/* Sculpted shoe / leather mojari */}
+                <mesh castShadow position={[0, -0.81, 0.045]}>
+                  <boxGeometry args={[0.105, 0.075, 0.21]} />
+                  <meshStandardMaterial color={archetype === 0 ? '#4a2511' : '#5c3820'} roughness={0.82} />
+                </mesh>
+              </group>
+            )
+          })}
+        </group>
+      )}
+
+      {/* === TORSO & REGIONAL INDIAN ATTIRE === */}
+      {archetype === 0 && (
+        // Male Kurta + tailored Nehru waistcoat (broad shoulders, tapered waist, shirt hem)
+        <group>
+          {/* Lower kurta skirt tail over pyjama */}
+          <mesh castShadow position={[0, 0.94, 0]}>
+            <cylinderGeometry args={[0.21, 0.255, 0.42, 10]} />
+            <meshStandardMaterial color={col} roughness={0.8} />
+          </mesh>
+          {/* Upper chest torso & Nehru vest (bundi) */}
+          <mesh castShadow position={[0, 1.32, 0]} scale={[1.16, 1.0, 0.78]}>
+            <cylinderGeometry args={[0.23, 0.19, 0.48, 10]} />
+            <meshStandardMaterial color={vestCol} roughness={0.74} />
+          </mesh>
+          {/* Rounded shoulder cap for natural human silhouette */}
+          <mesh position={[0, 1.54, 0]} scale={[1.22, 0.52, 0.78]}>
+            <sphereGeometry args={[0.22, 10, 7]} />
+            <meshStandardMaterial color={vestCol} roughness={0.76} />
+          </mesh>
+          {/* Crisp kurta mandarin collar */}
+          <mesh position={[0, 1.62, 0]}>
+            <cylinderGeometry args={[0.095, 0.115, 0.08, 10]} />
+            <meshStandardMaterial color={col} roughness={0.76} />
+          </mesh>
+          {/* Subtle brass buttons down front of Nehru vest */}
+          {[1.44, 1.31, 1.18].map((by) => (
+            <mesh key={by} position={[0, by, 0.165]}>
+              <sphereGeometry args={[0.022, 6, 6]} />
+              <meshStandardMaterial color={royal.goldBright} metalness={0.85} roughness={0.22} />
+            </mesh>
+          ))}
+        </group>
+      )}
+
+      {archetype === 1 && (
+        // Female Saree: fitted choli blouse, narrow waist, draped silk pallu sash across chest & shoulder
+        <group>
+          <mesh castShadow position={[0, 1.24, 0]} scale={[1.05, 1.0, 0.78]}>
+            <cylinderGeometry args={[0.17, 0.145, 0.34, 10]} />
+            <meshStandardMaterial color={col} roughness={0.72} />
+          </mesh>
+          <mesh castShadow position={[0, 1.44, 0]} scale={[1.1, 0.52, 0.74]}>
+            <sphereGeometry args={[0.175, 10, 7]} />
+            <meshStandardMaterial color={col} roughness={0.72} />
+          </mesh>
+          {/* Subtle bare midriff band */}
+          <mesh position={[0, 1.1, 0]} scale={[1.02, 1.0, 0.75]}>
+            <cylinderGeometry args={[0.145, 0.165, 0.09, 10]} />
+            <meshStandardMaterial color={skin} roughness={0.76} />
+          </mesh>
+          {/* Diagonal draped saree pallu ribbon wrapping gracefully over left shoulder */}
+          <mesh position={[0, 1.32, 0.02]} rotation={[0.08, 0.08, -0.58]} scale={[1.05, 1.0, 0.56]}>
+            <torusGeometry args={[0.215, 0.055, 6, 16]} />
+            <meshStandardMaterial color={royal.goldBright} roughness={0.58} metalness={0.25} />
+          </mesh>
+        </group>
+      )}
+
+      {archetype === 2 && (
+        // Male Dhoti-Kurta Pilgrim: cotton kurta + folded saffron angavastram stole
+        <group>
+          <mesh castShadow position={[0, 0.96, 0]}>
+            <cylinderGeometry args={[0.205, 0.245, 0.4, 10]} />
+            <meshStandardMaterial color={col} roughness={0.84} />
+          </mesh>
+          <mesh castShadow position={[0, 1.32, 0]} scale={[1.14, 1.0, 0.76]}>
+            <cylinderGeometry args={[0.225, 0.188, 0.46, 10]} />
+            <meshStandardMaterial color={col} roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 1.54, 0]} scale={[1.2, 0.5, 0.76]}>
+            <sphereGeometry args={[0.215, 10, 7]} />
+            <meshStandardMaterial color={col} roughness={0.82} />
+          </mesh>
+          {/* Angavastram draped softly across chest */}
+          <mesh position={[0, 1.36, 0.02]} rotation={[0.1, 0, 0.56]} scale={[1.0, 1.0, 0.58]}>
+            <torusGeometry args={[0.22, 0.048, 6, 14]} />
+            <meshStandardMaterial color={royal.saffronSilk} roughness={0.78} />
+          </mesh>
+        </group>
+      )}
+
+      {archetype === 3 && (
+        // Female Salwar-Kameez + curved dupatta scarf
+        <group>
+          <mesh castShadow position={[0, 0.88, 0]} scale={[1.06, 1.0, 0.8]}>
+            <cylinderGeometry args={[0.155, 0.235, 0.56, 10]} />
+            <meshStandardMaterial color={col} roughness={0.78} />
+          </mesh>
+          <mesh position={[0, 0.62, 0]} scale={[1.06, 1.0, 0.8]}>
+            <cylinderGeometry args={[0.228, 0.238, 0.06, 10]} />
+            <meshStandardMaterial color={royal.gold} roughness={0.5} />
+          </mesh>
+          <mesh castShadow position={[0, 1.32, 0]} scale={[1.06, 1.0, 0.76]}>
+            <cylinderGeometry args={[0.185, 0.15, 0.42, 10]} />
+            <meshStandardMaterial color={col} roughness={0.76} />
+          </mesh>
+          <mesh position={[0, 1.52, 0]} scale={[1.12, 0.48, 0.74]}>
+            <sphereGeometry args={[0.185, 10, 7]} />
+            <meshStandardMaterial color={col} roughness={0.76} />
+          </mesh>
+          {/* Graceful U-draped dupatta collar across shoulders */}
+          <mesh position={[0, 1.46, 0.06]} rotation={[0.68, 0, 0]}>
+            <torusGeometry args={[0.215, 0.044, 6, 16, Math.PI]} />
+            <meshStandardMaterial color={royal.goldBright} roughness={0.62} />
+          </mesh>
+        </group>
+      )}
+
+      {/* === ARTICULATED ARMS (SLEEVE + FOREARM + HAND) === */}
+      {[
+        { side: -1, ref: armLRef },
+        { side: 1, ref: armRRef },
+      ].map(({ side, ref: aRef }) => {
+        const shoulderX = side * (isMale ? 0.295 : 0.235)
+        const sleeveCol = archetype === 0 ? col : col
+        return (
+          <group key={side} ref={aRef} position={[shoulderX, 1.49, 0]}>
+            {/* Shoulder cap & upper sleeve */}
+            <mesh position={[0, -0.14, 0]}>
+              <cylinderGeometry args={[isMale ? 0.072 : 0.056, isMale ? 0.062 : 0.048, 0.3, 7]} />
+              <meshStandardMaterial color={sleeveCol} roughness={0.78} />
+            </mesh>
+            {/* Forearm */}
+            <mesh position={[0, -0.37, 0.03]} rotation={[-0.22, 0, 0]}>
+              <cylinderGeometry args={[isMale ? 0.054 : 0.042, isMale ? 0.044 : 0.035, 0.28, 7]} />
+              <meshStandardMaterial color={archetype === 0 ? sleeveCol : skin} roughness={0.76} />
+            </mesh>
+            {/* Gold bangle on female wrists */}
+            {!isMale && (
+              <mesh position={[0, -0.45, 0.05]} rotation={[Math.PI / 2 - 0.22, 0, 0]}>
+                <torusGeometry args={[0.04, 0.01, 5, 10]} />
+                <meshStandardMaterial color={royal.goldBright} metalness={0.88} roughness={0.22} />
+              </mesh>
+            )}
+            {/* Hand */}
+            <mesh position={[0, -0.52, 0.065]}>
+              <sphereGeometry args={[isMale ? 0.048 : 0.038, 7, 6]} />
+              <meshStandardMaterial color={skin} roughness={0.76} />
+            </mesh>
+          </group>
+        )
+      })}
+
+      {/* === NECK, HEAD, HAIR / TURBAN / BRAID === */}
+      <mesh position={[0, 1.66, 0]}>
+        <cylinderGeometry args={[0.068, 0.078, 0.14, 8]} />
+        <meshStandardMaterial color={skin} roughness={0.76} />
+      </mesh>
+      <mesh castShadow position={[0, 1.84, 0.01]} scale={[0.92, 1.06, 0.96]}>
+        <sphereGeometry args={[0.175, 12, 10]} />
+        <meshStandardMaterial color={skin} roughness={0.72} />
+      </mesh>
+      {/* Subtle expressive dark eyes */}
+      {[-0.055, 0.055].map((ex) => (
+        <mesh key={ex} position={[ex, 1.855, 0.162]}>
+          <sphereGeometry args={[0.018, 6, 5]} />
+          <meshStandardMaterial color="#181210" roughness={0.4} />
         </mesh>
+      ))}
+      {isMale ? (
+        hasTurban ? (
+          // Sculpted layered Rajasthani safa / turban
+          <group position={[0, 1.98, -0.01]}>
+            <mesh scale={[1.18, 0.62, 1.15]}>
+              <sphereGeometry args={[0.185, 12, 8]} />
+              <meshStandardMaterial color={turbanCol} roughness={0.72} />
+            </mesh>
+            <mesh rotation={[0.18, 0, 0.1]} position={[0, -0.03, 0]}>
+              <torusGeometry args={[0.172, 0.048, 6, 14]} />
+              <meshStandardMaterial color={turbanCol} roughness={0.7} />
+            </mesh>
+          </group>
+        ) : (
+          // Clean cropped short dark hair cap + neat mustache
+          <group>
+            <mesh position={[0, 1.91, -0.025]} scale={[0.98, 0.72, 1.0]}>
+              <sphereGeometry args={[0.175, 11, 8, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+              <meshStandardMaterial color="#1c1512" roughness={0.86} />
+            </mesh>
+            {archetype === 0 && (
+              <mesh position={[0, 1.79, 0.165]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.015, 0.015, 0.095, 5]} />
+                <meshStandardMaterial color="#1c1512" roughness={0.88} />
+              </mesh>
+            )}
+          </group>
+        )
+      ) : (
+        // Female dark hair crown + sleek bun with jasmine gajra (or braid)
+        <group>
+          <mesh position={[0, 1.905, -0.02]} scale={[0.98, 0.78, 1.02]}>
+            <sphereGeometry args={[0.178, 11, 8, 0, Math.PI * 2, 0, Math.PI * 0.68]} />
+            <meshStandardMaterial color="#181210" roughness={0.82} />
+          </mesh>
+          {/* Traditional tiny bindi */}
+          <mesh position={[0, 1.895, 0.17]}>
+            <sphereGeometry args={[0.014, 5, 5]} />
+            <meshStandardMaterial color="#be123c" roughness={0.5} />
+          </mesh>
+          {archetype === 1 ? (
+            // Bun + jasmine floral gajra wreath
+            <group position={[0, 1.86, -0.17]}>
+              <mesh>
+                <sphereGeometry args={[0.092, 8, 8]} />
+                <meshStandardMaterial color="#181210" roughness={0.84} />
+              </mesh>
+              <mesh rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.088, 0.022, 6, 12]} />
+                <meshStandardMaterial color="#fefce8" roughness={0.7} />
+              </mesh>
+            </group>
+          ) : (
+            // Long dark braided ponytail trailing naturally down the back
+            <mesh position={[0, 1.62, -0.165]} rotation={[0.18, 0, 0]}>
+              <cylinderGeometry args={[0.045, 0.024, 0.48, 7]} />
+              <meshStandardMaterial color="#181210" roughness={0.84} />
+            </mesh>
+          )}
+        </group>
       )}
     </group>
   )
@@ -759,13 +1034,21 @@ function RooftopKites() {
   const groupRef = useRef<Group>(null)
   const kiteSpecs = useMemo(
     () =>
-      Array.from({ length: 12 }, (_, i) => ({
-        x: ((i * 29) % 104) - 52,
-        y: 26 + (i % 4) * 6.5,
-        z: ((i * 37) % 92) - 46,
-        phase: i * 1.15,
-        col: KITE_COLORS[i % KITE_COLORS.length],
-      })),
+      Array.from({ length: 12 }, (_, i) => {
+        let x = ((i * 29) % 104) - 52
+        const z = ((i * 37) % 92) - 46
+        // Keep the central arrival Torana sightline clear of crossing kite strings
+        if (Math.abs(x) < 22 && z > -24) {
+          x += x >= 0 ? 24 : -24
+        }
+        return {
+          x,
+          y: 26 + (i % 4) * 6.5,
+          z,
+          phase: i * 1.15,
+          col: KITE_COLORS[i % KITE_COLORS.length],
+        }
+      }),
     [],
   )
 
@@ -1144,7 +1427,7 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
       <LeapingKoi />
 
       {(isEco ? CROWD_ACTORS.slice(0, 8) : CROWD_ACTORS).map((a, i) => (
-        <FestivalCrowdActor key={i} x={a.x} z={a.z} r={a.r} s={a.s} p={a.p} col={a.col} />
+        <FestivalCrowdActor key={i} idx={i} x={a.x} z={a.z} r={a.r} s={a.s} p={a.p} col={a.col} />
       ))}
       {PEACOCK_HOMES.map((p, i) => (
         <AnimatedPeacock key={i} homeX={p.x} homeZ={p.z} radius={p.r} speed={p.speed} phase={p.phase} />

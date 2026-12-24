@@ -1,6 +1,6 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { Group } from 'three'
+import { CanvasTexture, type Group } from 'three'
 import { royal } from './palette'
 import { getTerrainHeight } from './terrainHeight'
 
@@ -16,16 +16,40 @@ export function GujaratHeritage() {
   const kitesRef = useRef<Group>(null)
 
   const positions = useMemo(() => {
-    const stepwellY = Math.max(0, getTerrainHeight(-82, -13))
-    const girY = Math.max(0, getTerrainHeight(-82, -3))
-    const unityY = Math.max(0, getTerrainHeight(-52, 2))
+    const stepwellY = Math.max(0, getTerrainHeight(-68, -28))
+    const girY = Math.max(0, getTerrainHeight(-84, 4))
+    const unityY = Math.max(0, getTerrainHeight(-50, -8))
     const bhungas = [
-      { x: -94, z: -18, r: 2.0, color: '#fdf4e3', band: '#be123c' },
-      { x: -92, z: -25, r: 1.7, color: '#fff8ec', band: '#0d9488' },
-      { x: -90, z: -21, r: 1.85, color: '#fef3c7', band: '#d97706' },
+      { x: -96, z: -22, r: 2.0, color: '#fdf4e3', band: '#be123c' },
+      { x: -94, z: -29, r: 1.7, color: '#fff8ec', band: '#0d9488' },
+      { x: -91, z: -25, r: 1.85, color: '#fef3c7', band: '#d97706' },
     ].map((b) => ({ ...b, y: Math.max(0, getTerrainHeight(b.x, b.z)) }))
     return { stepwellY, girY, unityY, bhungas }
   }, [])
+
+  const modheraSignTex = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 512
+    canvas.height = 128
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      ctx.fillStyle = '#3b2110'
+      ctx.fillRect(0, 0, 512, 128)
+      ctx.strokeStyle = '#eab308'
+      ctx.lineWidth = 8
+      ctx.strokeRect(8, 8, 496, 112)
+      ctx.fillStyle = '#fef3c7'
+      ctx.font = 'bold 38px Georgia, serif'
+      ctx.textAlign = 'center'
+      ctx.fillText('MODHERA SUN TEMPLE', 256, 60)
+      ctx.fillStyle = '#fbbf24'
+      ctx.font = '600 22px system-ui, sans-serif'
+      ctx.fillText('1026 CE · SOLANKI DYNASTY · GUJARAT', 256, 98)
+    }
+    return new CanvasTexture(canvas)
+  }, [])
+
+  useEffect(() => () => modheraSignTex.dispose(), [modheraSignTex])
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
@@ -39,79 +63,190 @@ export function GujaratHeritage() {
 
   return (
     <group name="gujarat-heritage-cluster">
-      {/* 1. Modhera / Rani ki Vav Carved Sandstone Stepwell (Kund) & Solar Torana Arch */}
-      <group position={[-82, positions.stepwellY, -13]} rotation={[0, 0.35, 0]} name="gujarat-modhera-stepwell">
-        {/* Outer plinth platform */}
-        <mesh receiveShadow position={[0, 0.16, 0]}>
-          <boxGeometry args={[12.8, 0.36, 12.8]} />
-          <meshStandardMaterial color="#d9a566" roughness={0.86} />
-        </mesh>
-        {/* Stepped concentric geometric sandstone tiers descending toward sacred Kund pool */}
-        {[
-          { s: 10.6, y: 0.36, c: '#c88d50' },
-          { s: 8.8, y: 0.16, c: '#b87c42' },
-          { s: 7.0, y: -0.02, c: '#a46b36' },
-        ].map((tier, ti) => (
-          <mesh key={ti} receiveShadow position={[0, tier.y, 0]}>
-            <boxGeometry args={[tier.s, 0.32, tier.s]} />
-            <meshStandardMaterial color={tier.c} roughness={0.88} />
+      {/* 1. Sun Temple, Modhera (1026 CE Solanki Architecture) — Grand Shikhara, Sabha Mandapa, Surya Kund & Kirti Torana */}
+      <group position={[-68, positions.stepwellY, -28]} rotation={[0, 0.35, 0]} name="gujarat-modhera-sun-temple">
+        {/* Heroic Sun Temple Sanctum (Garbhagriha) + Pillared Sabha Mandapa rising behind the sacred Kund */}
+        <group position={[0, 0.25, -7.2]}>
+          {/* Carved Jagati raised sandstone platform */}
+          <mesh castShadow receiveShadow position={[0, 0.7, 0]}>
+            <boxGeometry args={[10.4, 1.4, 12.6]} />
+            <meshStandardMaterial color="#c98e4e" roughness={0.86} />
           </mesh>
-        ))}
-        {/* Shimmering emerald-turquoise sacred stepwell Kund water */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.18, 0]}>
-          <planeGeometry args={[5.4, 5.4]} />
-          <meshStandardMaterial
-            color="#0e8c9e"
-            emissive="#0e7490"
-            emissiveIntensity={0.14}
-            roughness={0.16}
-            metalness={0.42}
-          />
-        </mesh>
-        {/* Corner miniature Solanki sandstone shrines */}
-        {[
-          [-5.2, -5.2],
-          [5.2, -5.2],
-          [-5.2, 5.2],
-          [5.2, 5.2],
-        ].map(([sx, sz], si) => (
-          <group key={si} position={[sx, 0.34, sz]}>
-            <mesh castShadow position={[0, 1.0, 0]}>
-              <boxGeometry args={[1.6, 2.0, 1.6]} />
-              <meshStandardMaterial color="#d69c5d" roughness={0.82} />
+          <mesh receiveShadow position={[0, 1.48, 0]}>
+            <boxGeometry args={[9.8, 0.28, 12.0]} />
+            <meshStandardMaterial color="#e0aa6b" roughness={0.82} />
+          </mesh>
+          {/* Broad ceremonial stairway leading down toward the Surya Kund */}
+          <mesh receiveShadow position={[0, 0.6, 6.7]}>
+            <boxGeometry args={[3.4, 1.0, 1.8]} />
+            <meshStandardMaterial color="#b97d42" roughness={0.86} />
+          </mesh>
+
+          {/* Fluted-pillar Sabha Mandapa (Assembly Hall) with Samvarana stepped lotus dome */}
+          <group position={[0, 1.6, 3.0]}>
+            {[-2.8, -0.95, 0.95, 2.8].map((px) =>
+              [-1.8, 0.0, 1.8].map((pz) => (
+                <mesh key={`${px}-${pz}`} castShadow position={[px, 1.55, pz]}>
+                  <cylinderGeometry args={[0.24, 0.3, 3.1, 8]} />
+                  <meshStandardMaterial color="#dfb074" roughness={0.78} />
+                </mesh>
+              )),
+            )}
+            <mesh castShadow position={[0, 3.2, 0]}>
+              <boxGeometry args={[6.4, 0.55, 4.4]} />
+              <meshStandardMaterial color="#bd8042" roughness={0.82} />
             </mesh>
-            <mesh castShadow position={[0, 2.65, 0]} rotation={[0, Math.PI / 4, 0]}>
-              <coneGeometry args={[1.35, 1.4, 4]} />
-              <meshStandardMaterial color="#b9753c" roughness={0.78} flatShading />
+            <mesh castShadow position={[0, 4.35, 0]} rotation={[0, Math.PI / 4, 0]}>
+              <coneGeometry args={[4.1, 2.1, 4]} />
+              <meshStandardMaterial color="#d29656" roughness={0.78} flatShading />
             </mesh>
-            <mesh position={[0, 3.55, 0]}>
-              <sphereGeometry args={[0.2, 8, 8]} />
-              <meshStandardMaterial color={royal.goldBright} metalness={0.86} roughness={0.22} />
+            <mesh position={[0, 5.55, 0]}>
+              <cylinderGeometry args={[0.42, 0.62, 0.45, 10]} />
+              <meshStandardMaterial color={royal.gold} metalness={0.82} roughness={0.26} />
             </mesh>
           </group>
-        ))}
-        {/* Iconic Modhera carved Kirti Torana gateway arch framing the south edge */}
-        <group position={[0, 0.34, 6.2]}>
-          {[-2.4, 2.4].map((px) => (
-            <group key={px} position={[px, 0, 0]}>
-              <mesh castShadow position={[0, 2.4, 0]}>
-                <cylinderGeometry args={[0.38, 0.48, 4.8, 8]} />
-                <meshStandardMaterial color="#d49a5a" roughness={0.8} />
+
+          {/* Soaring Garbhagriha Nagara Shikhara tower with Urushringa miniature turret ribs */}
+          <group position={[0, 1.6, -2.5]}>
+            <mesh castShadow position={[0, 1.8, 0]}>
+              <boxGeometry args={[5.4, 3.6, 5.4]} />
+              <meshStandardMaterial color="#d69a5a" roughness={0.8} />
+            </mesh>
+            {/* Dark carved sanctum doorway */}
+            <mesh position={[0, 1.35, 2.74]}>
+              <boxGeometry args={[1.5, 2.6, 0.14]} />
+              <meshStandardMaterial color="#3b2314" roughness={0.92} />
+            </mesh>
+            {/* Stepped curvilinear Nagara Shikhara silhouette */}
+            {[
+              { y: 4.5, s: 4.9, h: 1.9, c: '#c98848' },
+              { y: 6.2, s: 4.0, h: 1.8, c: '#d49452' },
+              { y: 7.8, s: 3.1, h: 1.65, c: '#c27f3e' },
+              { y: 9.25, s: 2.2, h: 1.45, c: '#b87538' },
+            ].map((t, ti) => (
+              <mesh key={ti} castShadow position={[0, t.y, 0]} rotation={[0, Math.PI / 4, 0]}>
+                <cylinderGeometry args={[t.s * 0.56, t.s * 0.72, t.h, 8]} />
+                <meshStandardMaterial color={t.c} roughness={0.78} flatShading />
               </mesh>
-              <mesh position={[0, 4.9, 0]}>
-                <boxGeometry args={[1.15, 0.45, 1.15]} />
-                <meshStandardMaterial color="#b8763a" roughness={0.8} />
+            ))}
+            {/* Corner Urushringa miniature spire clusters */}
+            {[
+              [-2.0, -2.0],
+              [2.0, -2.0],
+              [-2.0, 2.0],
+              [2.0, 2.0],
+            ].map(([ux, uz], ui) => (
+              <mesh key={ui} castShadow position={[ux, 4.9, uz]} rotation={[0, Math.PI / 4, 0]}>
+                <coneGeometry args={[0.92, 3.2, 6]} />
+                <meshStandardMaterial color="#b9783b" roughness={0.8} flatShading />
+              </mesh>
+            ))}
+            {/* Ribbed stone Amalaka & golden Kalasha finial + saffron Dhwaja flag */}
+            <mesh position={[0, 10.25, 0]}>
+              <cylinderGeometry args={[1.15, 1.15, 0.55, 12]} />
+              <meshStandardMaterial color="#e0aa6b" roughness={0.74} />
+            </mesh>
+            <mesh position={[0, 10.95, 0]}>
+              <sphereGeometry args={[0.52, 10, 8]} />
+              <meshStandardMaterial color={royal.goldBright} metalness={0.9} roughness={0.18} />
+            </mesh>
+            <mesh position={[0, 12.15, 0]}>
+              <cylinderGeometry args={[0.05, 0.07, 2.2, 5]} />
+              <meshStandardMaterial color={royal.gold} metalness={0.85} roughness={0.22} />
+            </mesh>
+            <mesh position={[0.7, 12.85, 0]}>
+              <boxGeometry args={[1.45, 0.62, 0.06]} />
+              <meshStandardMaterial color="#ea580c" roughness={0.75} emissive="#c2410c" emissiveIntensity={0.2} />
+            </mesh>
+          </group>
+        </group>
+
+        {/* Sunken Stepped Surya Kund Pool positioned directly east/front of the Sun Temple */}
+        <group position={[0, 0, 5.2]}>
+          <mesh receiveShadow position={[0, 0.16, 0]}>
+            <boxGeometry args={[11.6, 0.36, 10.2]} />
+            <meshStandardMaterial color="#d9a566" roughness={0.86} />
+          </mesh>
+          {[
+            { s: 9.6, d: 8.4, y: 0.34, c: '#c88d50' },
+            { s: 7.8, d: 6.8, y: 0.16, c: '#b87c42' },
+            { s: 6.2, d: 5.2, y: -0.02, c: '#a46b36' },
+          ].map((tier, ti) => (
+            <mesh key={ti} receiveShadow position={[0, tier.y, 0]}>
+              <boxGeometry args={[tier.s, 0.3, tier.d]} />
+              <meshStandardMaterial color={tier.c} roughness={0.88} />
+            </mesh>
+          ))}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.19, 0]}>
+            <planeGeometry args={[4.8, 3.9]} />
+            <meshStandardMaterial
+              color="#0e8c9e"
+              emissive="#0e7490"
+              emissiveIntensity={0.14}
+              roughness={0.16}
+              metalness={0.42}
+            />
+          </mesh>
+          {/* Corner miniature Solanki sandstone shrines */}
+          {[
+            [-4.6, -4.0],
+            [4.6, -4.0],
+            [-4.6, 4.0],
+            [4.6, 4.0],
+          ].map(([sx, sz], si) => (
+            <group key={si} position={[sx, 0.32, sz]}>
+              <mesh castShadow position={[0, 0.9, 0]}>
+                <boxGeometry args={[1.4, 1.8, 1.4]} />
+                <meshStandardMaterial color="#d69c5d" roughness={0.82} />
+              </mesh>
+              <mesh castShadow position={[0, 2.4, 0]} rotation={[0, Math.PI / 4, 0]}>
+                <coneGeometry args={[1.2, 1.3, 4]} />
+                <meshStandardMaterial color="#b9753c" roughness={0.78} flatShading />
+              </mesh>
+              <mesh position={[0, 3.25, 0]}>
+                <sphereGeometry args={[0.18, 8, 8]} />
+                <meshStandardMaterial color={royal.goldBright} metalness={0.86} roughness={0.22} />
               </mesh>
             </group>
           ))}
-          <mesh castShadow position={[0, 5.2, 0]}>
-            <boxGeometry args={[6.2, 0.55, 0.92]} />
-            <meshStandardMaterial color="#c98948" roughness={0.78} />
-          </mesh>
-          <mesh position={[0, 5.95, 0]} rotation={[0, 0, 0]}>
-            <torusGeometry args={[2.1, 0.24, 6, 16, Math.PI]} />
-            <meshStandardMaterial color="#e0aa6b" roughness={0.76} />
-          </mesh>
+          {/* Iconic Modhera carved Kirti Torana gateway arch framing the south edge */}
+          <group position={[0, 0.32, 4.9]}>
+            {[-2.2, 2.2].map((px) => (
+              <group key={px} position={[px, 0, 0]}>
+                <mesh castShadow position={[0, 2.2, 0]}>
+                  <cylinderGeometry args={[0.35, 0.44, 4.4, 8]} />
+                  <meshStandardMaterial color="#d49a5a" roughness={0.8} />
+                </mesh>
+                <mesh position={[0, 4.5, 0]}>
+                  <boxGeometry args={[1.05, 0.42, 1.05]} />
+                  <meshStandardMaterial color="#b8763a" roughness={0.8} />
+                </mesh>
+              </group>
+            ))}
+            <mesh castShadow position={[0, 4.8, 0]}>
+              <boxGeometry args={[5.8, 0.5, 0.85]} />
+              <meshStandardMaterial color="#c98948" roughness={0.78} />
+            </mesh>
+            <mesh position={[0, 5.5, 0]}>
+              <torusGeometry args={[1.95, 0.22, 6, 16, Math.PI]} />
+              <meshStandardMaterial color="#e0aa6b" roughness={0.76} />
+            </mesh>
+          </group>
+          {/* Carved sandstone & gold heritage plaque clearly identifying Modhera Sun Temple */}
+          <group position={[4.2, 0.32, 8.6]} rotation={[0, 0.22, 0]}>
+            <mesh castShadow position={[0, 1.0, 0]}>
+              <boxGeometry args={[0.28, 2.0, 0.28]} />
+              <meshStandardMaterial color="#8f5a2c" roughness={0.86} />
+            </mesh>
+            <mesh castShadow position={[0, 2.15, 0]}>
+              <boxGeometry args={[4.4, 1.25, 0.24]} />
+              <meshStandardMaterial color="#4a2812" roughness={0.72} />
+            </mesh>
+            <mesh position={[0, 2.15, 0.135]}>
+              <planeGeometry args={[4.15, 1.05]} />
+              <meshBasicMaterial map={modheraSignTex} />
+            </mesh>
+          </group>
         </group>
       </group>
 
@@ -152,8 +287,8 @@ export function GujaratHeritage() {
         ))}
       </group>
 
-      {/* 3. Gir Forest Golden Savanna & Asiatic Lion Sanctuary */}
-      <group position={[-82, positions.girY, -3]} name="gujarat-gir-sanctuary">
+      {/* 3. Gir Forest Golden Savanna & Asiatic Lion Sanctuary (Kathiawar Peninsula) */}
+      <group position={[-84, positions.girY, 4]} name="gujarat-gir-sanctuary">
         {/* Golden dry-grass savanna patch */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]} receiveShadow>
           <circleGeometry args={[7.4, 20]} />

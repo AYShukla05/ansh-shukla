@@ -24,7 +24,9 @@ import { Lighting } from './Lighting'
 import { LotusPoolAndFountains } from './LotusPoolAndFountains'
 import { PalaceGround } from './PalaceGround'
 import { royal } from './palette'
+import { PortfolioBeacons } from './PortfolioBeacons'
 import { ReadySignal } from './ReadySignal'
+import { RegionalLifeAndSignposts } from './RegionalLifeAndSignposts'
 import { disposeRoyalAudio, updateRoyalAudio } from './royalAudio'
 import { RoyalLotuses } from './RoyalLotuses'
 import { RoyalSky } from './RoyalSky'
@@ -65,17 +67,30 @@ function RoyalAtmosphereRig({ fogRef }: { fogRef: React.RefObject<Fog | null> })
     const preset = FOG_PRESETS[mood]
     if (fogRef.current) {
       tempFogColor.copy(preset.color)
+      let targetNear = preset.near
+      let targetFar = preset.far
       if (mood === 'morning' || mood === 'holi') {
         const { x, z } = elephantState.position
-        // Subtle regional aerial haze so India feels vast and distinctly atmospheric by state
-        if (x < -30 && z < 16 && z > -95) tempFogColor.lerp(REGION_FOG_TINTS.thar, 0.34)
-        else if (z < -58) tempFogColor.lerp(REGION_FOG_TINTS.himalaya, 0.32)
-        else if (z > 88 || Math.abs(x) > 85) tempFogColor.lerp(REGION_FOG_TINTS.coast, 0.36)
-        else if (x > 42 && z > -24 && z < 56) tempFogColor.lerp(REGION_FOG_TINTS.east, 0.25)
+        // Subtle regional aerial haze so India feels vast and horizons melt organically by biome
+        if (x < -30 && z < 16 && z > -108) {
+          tempFogColor.lerp(REGION_FOG_TINTS.thar, 0.56)
+          targetNear = Math.min(targetNear, 86)
+          targetFar = Math.min(targetFar, 355)
+        } else if (z < -58) {
+          tempFogColor.lerp(REGION_FOG_TINTS.himalaya, 0.52)
+          targetNear = Math.min(targetNear, 92)
+          targetFar = Math.min(targetFar, 380)
+        } else if (z > 88 || Math.abs(x) > 85) {
+          tempFogColor.lerp(REGION_FOG_TINTS.coast, 0.48)
+          targetNear = Math.min(targetNear, 96)
+          targetFar = Math.min(targetFar, 390)
+        } else if (x > 42 && z > -24 && z < 56) {
+          tempFogColor.lerp(REGION_FOG_TINTS.east, 0.36)
+        }
       }
       fogRef.current.color.lerp(tempFogColor, k)
-      fogRef.current.near += (preset.near - fogRef.current.near) * k
-      fogRef.current.far += (preset.far - fogRef.current.far) * k
+      fogRef.current.near += (targetNear - fogRef.current.near) * k
+      fogRef.current.far += (targetFar - fogRef.current.far) * k
     }
   })
   return null
@@ -150,6 +165,8 @@ export function Experience({ isEco = false }: { isEco?: boolean }) {
         <ChronicleMinar />
         <ScholarsStepwell />
         <HawaSignalGate />
+        <PortfolioBeacons />
+        <RegionalLifeAndSignposts />
         <RoyalLotuses />
         <StructuresSentinel onMounted={handleStructuresMounted} />
       </group>

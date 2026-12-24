@@ -13,6 +13,8 @@ export interface RoyalTourStop {
   /** Optional intermediate courtyard waypoints so the elephant stays strictly on
    *  the ground promenades and gracefully skirts around the Lotus Reflecting Pool. */
   waypoints: [number, number][]
+  /** Optional subtle tourism-film time-of-day applied during the Guided Tour */
+  sunHour: number
 }
 
 export const ROYAL_TOUR_STOPS: readonly RoyalTourStop[] = [
@@ -24,35 +26,39 @@ export const ROYAL_TOUR_STOPS: readonly RoyalTourStop[] = [
       [18, 62],
       [8, 66],
     ],
+    sunHour: 9.5,
   },
   {
     id: 'skills',
     title: 'Jantar Mantar Observatory · Skills',
     caption: 'Jaipur Heritage Plaza, Rajasthan — Angular v8–21, TypeScript, Django, FastAPI, PostgreSQL + pgvector & agentic AI',
     waypoints: [
-      [-18, 36],
-      [-24, -14],
-      [-29, -22],
+      [-14, 24],
+      [-24, -44],
+      [-32, -56],
     ],
+    sunHour: 11.5,
   },
   {
     id: 'project',
     title: 'Hawa Mahal Palace · Projects',
     caption: 'Jaipur Pink City, Rajasthan — SmartKart, LoreTrace & Interactive Portfolio Worlds right beside Jantar Mantar',
     waypoints: [
-      [-52, -16],
-      [-51, -6],
+      [-42, -74],
+      [-38, -80],
     ],
+    sunHour: 16.0,
   },
   {
     id: 'experience',
     title: 'Konark Sun Temple · Experience',
     caption: 'Odisha East Coast — multi-tenant SaaS, Angular 8→20 migrations, defense Cesium.js globes & mentoring',
     waypoints: [
-      [-22, 36],
-      [22, 36],
+      [-10, -28],
+      [26, 22],
       [42, 30],
     ],
+    sunHour: 17.2,
   },
   {
     id: 'education',
@@ -63,6 +69,7 @@ export const ROYAL_TOUR_STOPS: readonly RoyalTourStop[] = [
       [-24, 42],
       [-40, 31],
     ],
+    sunHour: 15.0,
   },
   {
     id: 'contact',
@@ -72,6 +79,7 @@ export const ROYAL_TOUR_STOPS: readonly RoyalTourStop[] = [
       [-18, 64],
       [0, 88],
     ],
+    sunHour: 10.0,
   },
 ]
 
@@ -145,7 +153,9 @@ function launchStep(idx: number) {
   clearWalkTarget()
   cancelArrivalIntro()
 
-  useRoyalStore.getState().setTourState({
+  const tourStore = useRoyalStore.getState()
+  tourStore.setSunHour(stop.sunHour)
+  tourStore.setTourState({
     active: true,
     stepIndex: idx,
     totalSteps: ROYAL_TOUR_STOPS.length,
@@ -252,6 +262,7 @@ export function stopRoyalTour(snapToCurrentStop = false, completed = false): voi
     clearWalkTarget()
   }
 
+  useRoyalStore.getState().setSunHour(null)
   useRoyalStore.getState().clearTourState()
   if (completed) {
     triggerElephantSalute()

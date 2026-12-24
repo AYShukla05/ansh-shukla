@@ -171,12 +171,14 @@ export function CameraRig() {
     }
 
     const isGliding = store.rideMode === 'peacock'
+    const isCamel = store.rideMode === 'camel'
     const dist = cameraModeState.orbitDistance + (isGliding ? 3 : 0)
     const pitch = cameraModeState.orbitPitch
-    const effectiveYaw = cameraModeState.mode === 'follow' ? cameraModeState.orbitYaw : yaw
+    const speedRatio = Math.min(1, Math.abs(elephantState.speed) / 16)
+    const camelSideOffset = isCamel && cameraModeState.mode === 'follow' && !draggingRef.current ? 0.24 : 0
+    const effectiveYaw = (cameraModeState.mode === 'follow' ? cameraModeState.orbitYaw : yaw) + camelSideOffset
     const backX = -Math.sin(effectiveYaw) * Math.cos(pitch) * dist
     const backZ = -Math.cos(effectiveYaw) * Math.cos(pitch) * dist
-    const speedRatio = Math.min(1, Math.abs(elephantState.speed) / 16)
     const strideSway =
       store.rideMode === 'elephant' ? Math.sin(performance.now() * 0.0055) * 0.14 * speedRatio : 0
     const upY = 2.6 + Math.sin(pitch) * dist + strideSway

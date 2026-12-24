@@ -16,7 +16,6 @@ import {
 import { setWalkTarget } from './elephantState'
 import { GujaratHeritage } from './GujaratHeritage'
 import { IndianHorizon } from './IndianHorizon'
-import { POOL_CENTER, POOL_HALF_L, POOL_HALF_W } from './islandConfig'
 import { royal } from './palette'
 import {
   buildIslandThreeShape,
@@ -29,7 +28,7 @@ import { getRoyalTextures } from './proceduralTextures'
 import { playWaterSplash } from './royalAudio'
 import { useRoyalStore } from './royalStore'
 import { clamp01, fbm, smoothstep } from './terrainBiomes'
-import { getInteriorMountainHeight, getTerrainHeight, INDIA_LAKES, INDIA_RIVERS } from './terrainHeight'
+import { getInteriorMountainHeight, getRiverBankFactor, getTerrainHeight, INDIA_LAKES, INDIA_RIVERS } from './terrainHeight'
 
 /**
  * Single continuous FBM-blended vertex-colored mainland terrain & interior mountain mesh.
@@ -39,12 +38,12 @@ import { getInteriorMountainHeight, getTerrainHeight, INDIA_LAKES, INDIA_RIVERS 
  *  - Great Rann of Kutch fades seamlessly into crystalline hexagonal salt flats.
  */
 function buildMainlandBiomeGeometry(): BufferGeometry {
-  const segX = 136
-  const segZ = 136
-  const minX = -118
-  const maxX = 224
-  const minZ = -202
-  const maxZ = 152
+  const segX = 172
+  const segZ = 172
+  const minX = -124
+  const maxX = 228
+  const minZ = -212
+  const maxZ = 156
 
   const cols = segX + 1
   const rows = segZ + 1
@@ -167,20 +166,22 @@ function buildMainlandBiomeGeometry(): BufferGeometry {
     cTmp.lerp(tharCol, smoothstep(0.28, 0.92, tharEdge))
 
     // Great Rann of Kutch shimmering crystalline salt crust (strictly separating Gujarat south & Thar north)
-    const rannDist = Math.hypot((rx + 88) / 14, (rz + 32) / 10)
-    const rannMask = 1 - smoothstep(0.45, 1.12, rannDist)
+    const rannDist = Math.hypot((rx + 90) / 13.5, (rz + 35) / 9.5)
+    const rannMask = 1 - smoothstep(0.45, 1.08, rannDist)
     cTmp.lerp(cRannSalt, rannMask * 0.86)
 
     // Warm golden southern tip & coastal sand drift
     const southMask = smoothstep(92, 134, rz)
     cTmp.lerp(cBeach, southMask * 0.34)
 
-    // Himalayan elevation biome ramp (Kashmir, Himachal, Uttarakhand, Ladakh & Arunachal):
-    // Green valleys -> deodar pine slopes -> rocky slate granite -> SNOW STRICTLY ON HIGHEST PEAKS!
-    const isNorth = rz < -66
-    const isArunachal = rx > 92 && rz < -22
+    // Himalayan elevation biome ramp (STRICTLY Kashmir, Ladakh, Himachal, Uttarakhand & Arunachal — NEVER Rajasthan/Punjab!):
+    const isNorth = rz < -92 && rx >= -46
+    const isArunachal = rx > 92 && rz < -28
     if (isNorth || isArunachal) {
-      const mtnZone = Math.max(smoothstep(-64, -92, rz), smoothstep(92, 120, rx) * smoothstep(-22, -48, rz))
+      const mtnZone = Math.max(
+        smoothstep(-92, -120, rz) * smoothstep(-46, -24, rx),
+        smoothstep(92, 122, rx) * smoothstep(-28, -54, rz),
+      )
       // Keep lower valleys verdant green (like Kashmir, Kullu, Tawang valleys!)
       const pineMask = smoothstep(0.9, 5.2, h) * mtnZone
       cTmp.lerp(cDeodar, pineMask * 0.78)
@@ -213,6 +214,12 @@ function buildMainlandBiomeGeometry(): BufferGeometry {
         const rim = 1 - smoothstep(0.75, 1.28, norm)
         cTmp.lerp(cBeach, rim * 0.65)
       }
+    }
+
+    // Soft warm sandy alluvial banks highlighting India's 8 great flowing river channels
+    const riverBank = getRiverBankFactor(x, z)
+    if (riverBank.inChannel > 0.05) {
+      cTmp.lerp(cBeach, riverBank.inChannel * 0.58)
     }
 
     colors[k * 3] = cTmp.r
@@ -846,15 +853,17 @@ function OffshoreIslands({ onGroundClick }: { onGroundClick: (e: ThreeEvent<Mous
   )
 }
 
-/** Build a flat terrain-hugging river ribbon geometry along a smooth Catmull-Rom curve. */
+/** Build a flat UV-mapped terrain-hugging river ribbon geometry along a smooth Catmull-Rom curve. */
 function buildRiverRibbonGeometry(
   points: readonly (readonly [number, number])[],
   halfWidth: number,
   baseY: number,
+  yLift: number,
 ): BufferGeometry {
   const curve = new CatmullRomCurve3(points.map(([px, pz]) => new Vector3(px, 0, pz)))
-  const segs = 36
+  const segs = 80
   const positions: number[] = []
+  const uvs: number[] = []
   const indices: number[] = []
   const tmpPt = new Vector3()
   const tmpTan = new Vector3()
@@ -865,14 +874,22 @@ function buildRiverRibbonGeometry(
     const nx = -tmpTan.z
     const nz = tmpTan.x
     const len = Math.hypot(nx, nz) || 1
-    const ox = (nx / len) * halfWidth * (0.78 + Math.sin(t * Math.PI) * 0.45)
-    const oz = (nz / len) * halfWidth * (0.78 + Math.sin(t * Math.PI) * 0.45)
+    const ox = (nx / len) * halfWidth * (0.86 + t * 0.36)
+    const oz = (nz / len) * halfWidth * (0.86 + t * 0.36)
     const lx = tmpPt.x + ox
     const lz = tmpPt.z + oz
     const rx = tmpPt.x - ox
     const rz = tmpPt.z - oz
-    const cy = Math.max(baseY, getTerrainHeight(tmpPt.x, tmpPt.z) + 0.14)
+    // Seat water cleanly above its sandy bank and smooth riverbed samples without lifting onto adjacent dune crests
+    const bedSample =
+      (getTerrainHeight(tmpPt.x, tmpPt.z) +
+        getTerrainHeight((tmpPt.x + lx) * 0.5, (tmpPt.z + lz) * 0.5) +
+        getTerrainHeight((tmpPt.x + rx) * 0.5, (tmpPt.z + rz) * 0.5)) /
+      3
+    const cy = Math.max(baseY, bedSample) + yLift
     positions.push(lx, cy, lz, rx, cy, rz)
+    const vFlow = t * (curve.getLength() / 16)
+    uvs.push(0, vFlow, 1, vFlow)
     if (i < segs) {
       const a = i * 2
       indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
@@ -880,29 +897,107 @@ function buildRiverRibbonGeometry(
   }
   const geo = new BufferGeometry()
   geo.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
+  geo.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2))
   geo.setIndex(indices)
   geo.computeVertexNormals()
   return geo
 }
 
-/** Iconic carved lakes, winding rivers, Western Ghats rainforests & Thar desert rock outcrops. */
+/** Build a carved sandstone-and-gold riverbank sign plaque identifying each sacred river. */
+function makeRiverSignTexture(shortName: string, subtitle: string, sacred: boolean): CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.fillStyle = sacred ? '#332011' : '#1e2c3a'
+    ctx.fillRect(0, 0, 512, 128)
+    ctx.strokeStyle = sacred ? '#f4c75c' : '#5eead4'
+    ctx.lineWidth = 8
+    ctx.strokeRect(8, 8, 496, 112)
+    ctx.fillStyle = sacred ? '#fef3c7' : '#e0f2fe'
+    ctx.font = 'bold 42px Georgia, serif'
+    ctx.textAlign = 'center'
+    ctx.fillText(shortName, 256, 62)
+    ctx.fillStyle = sacred ? '#fbbf24' : '#7dd3fc'
+    ctx.font = '600 22px system-ui, sans-serif'
+    ctx.fillText(subtitle, 256, 98)
+  }
+  const tex = new CanvasTexture(canvas)
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Iconic carved lakes, India's 7 Sacred Flowing Rivers (Sapta Nadi) + Brahmaputra & Mahanadi,
+ *  animated downstream currents, riverbank heritage plaques, and Triveni Sangam confluence altar. */
 function IndiaLakesAndRivers() {
   const waterMats = useRef<(MeshStandardMaterial | null)[]>([])
+
+  // Animated downstream current streak texture shared across all river ribbons
+  const riverFlowTex = useMemo(() => {
+    const size = 256
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      const img = ctx.createImageData(size, size)
+      for (let py = 0; py < size; py++) {
+        const v = (py / size) * Math.PI * 2
+        for (let px = 0; px < size; px++) {
+          const u = px / size
+          const edgeDist = Math.min(u, 1 - u) * 2 // 0 at banks, 1 at center
+          const edgeFoam = Math.pow(Math.max(0, 1 - edgeDist * 4.5), 2.0) * 0.72
+          const streak =
+            Math.pow(Math.sin(u * Math.PI * 8 + Math.sin(v * 2) * 1.1) * 0.5 + 0.5, 2.4) *
+            (0.5 + 0.5 * Math.sin(v * 3 + u * 9))
+          const ripple = Math.sin(v * 6 + Math.cos(u * Math.PI * 6) * 1.5) * 0.14
+          const glow = Math.min(1, Math.max(0, 0.25 + streak * 0.45 + ripple + edgeFoam))
+          const idx = (py * size + px) * 4
+          img.data[idx] = Math.round(140 + glow * 110)
+          img.data[idx + 1] = Math.round(218 + glow * 37)
+          img.data[idx + 2] = Math.round(235 + glow * 20)
+          img.data[idx + 3] = 255
+        }
+      }
+      ctx.putImageData(img, 0, 0)
+    }
+    const tex = new CanvasTexture(canvas)
+    tex.wrapS = RepeatWrapping
+    tex.wrapT = RepeatWrapping
+    tex.needsUpdate = true
+    return tex
+  }, [])
 
   const riverGeos = useMemo(
     () =>
       INDIA_RIVERS.map((r) => ({
         spec: r,
-        geo: buildRiverRibbonGeometry(r.points, r.width * 0.5, r.waterY),
+        geo: buildRiverRibbonGeometry(r.points, r.width * 0.74, r.waterY, 0.16),
+        bankGeo: buildRiverRibbonGeometry(r.points, r.width * 0.74 + 1.15, r.waterY, 0.06),
+        signTex: makeRiverSignTexture(
+          r.shortName,
+          r.sacred ? 'SAPTA NADI · SACRED RIVER' : 'MAJOR INDIAN RIVER',
+          r.sacred,
+        ),
+        plaqueY: Math.max(
+          0.08,
+          getTerrainHeight(r.labelAt[0] + r.plaqueOffset[0], r.labelAt[1] + r.plaqueOffset[1]),
+        ),
       })),
     [],
   )
 
   useEffect(() => {
     return () => {
-      riverGeos.forEach((rg) => rg.geo.dispose())
+      riverFlowTex.dispose()
+      riverGeos.forEach((rg) => {
+        rg.geo.dispose()
+        rg.bankGeo.dispose()
+        rg.signTex.dispose()
+      })
     }
-  }, [riverGeos])
+  }, [riverFlowTex, riverGeos])
 
   const forestStands = useMemo(() => {
     const pts: { x: number; y: number; z: number; s: number }[] = [
@@ -932,12 +1027,21 @@ function IndiaLakesAndRivers() {
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
+    // Animate every river's water current smoothly downstream!
+    riverFlowTex.offset.y = -(t * 0.24) % 1
     waterMats.current.forEach((m, i) => {
       if (!m) return
-      m.roughness = 0.14 + Math.sin(t * 1.4 + i * 1.1) * 0.04
-      m.emissiveIntensity = 0.08 + Math.sin(t * 2.0 + i) * 0.03
+      m.roughness = 0.22 + Math.sin(t * 1.4 + i * 1.1) * 0.04
+      m.emissiveIntensity = 0.16 + Math.sin(t * 2.0 + i) * 0.04
     })
   })
+
+  const onRiverClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 6) return
+    e.stopPropagation()
+    useRoyalStore.getState().addFloatingDiya(e.point.x, e.point.z)
+    playWaterSplash()
+  }
 
   return (
     <group name="india-lakes-rivers-biomes">
@@ -950,7 +1054,7 @@ function IndiaLakesAndRivers() {
             <meshBasicMaterial color="#e0f2fe" transparent opacity={0.44} depthWrite={false} />
           </mesh>
           {/* Mirror-like turquoise lake surface */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[lake.rx, lake.rz, 1]} receiveShadow>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[lake.rx, lake.rz, 1]} receiveShadow onClick={onRiverClick}>
             <circleGeometry args={[1, 32]} />
             <meshStandardMaterial
               ref={(m) => {
@@ -958,9 +1062,10 @@ function IndiaLakesAndRivers() {
               }}
               color={lake.color}
               emissive={lake.color}
-              emissiveIntensity={0.09}
-              roughness={0.14}
-              metalness={0.42}
+              emissiveIntensity={0.14}
+              roughness={0.22}
+              metalness={0.22}
+              envMapIntensity={0.45}
               transparent
               opacity={0.92}
             />
@@ -992,22 +1097,83 @@ function IndiaLakesAndRivers() {
         </group>
       ))}
 
-      {/* Winding river ribbons across mountains, plains & estuaries */}
-      {riverGeos.map(({ spec, geo }, ri) => (
-        <mesh key={spec.id} geometry={geo} receiveShadow>
-          <meshStandardMaterial
-            ref={(m) => {
-              waterMats.current[INDIA_LAKES.length + ri] = m
-            }}
-            color={spec.color}
-            emissive={spec.color}
-            emissiveIntensity={0.08}
-            roughness={0.16}
-            metalness={0.38}
-            transparent
-            opacity={0.86}
-          />
+      {/* Winding flowing Sacred Rivers (Sapta Nadi + Brahmaputra + Mahanadi) with sandy banks & plaques */}
+      {riverGeos.map(({ spec, geo, bankGeo, signTex, plaqueY }, ri) => (
+        <group key={spec.id} name={`river-${spec.id}`}>
+          <mesh geometry={bankGeo} receiveShadow>
+            <meshStandardMaterial color="#d8bd8e" roughness={0.95} />
+          </mesh>
+          <mesh geometry={geo} receiveShadow onClick={onRiverClick}>
+            <meshStandardMaterial
+              ref={(m) => {
+                waterMats.current[INDIA_LAKES.length + ri] = m
+              }}
+              map={riverFlowTex}
+              color={spec.color}
+              emissive={spec.color}
+              emissiveIntensity={spec.sacred ? 0.22 : 0.15}
+              roughness={0.22}
+              metalness={0.18}
+              envMapIntensity={0.42}
+              transparent
+              opacity={spec.id === 'saraswati' ? 0.82 : 0.94}
+            />
+          </mesh>
+          {/* Tasteful carved sandstone-and-gold riverbank nameplate plaque */}
+          <group
+            position={[spec.labelAt[0] + spec.plaqueOffset[0], plaqueY, spec.labelAt[1] + spec.plaqueOffset[1]]}
+            rotation={[0, spec.plaqueYaw, 0]}
+          >
+            <mesh castShadow position={[0, 1.1, 0]}>
+              <boxGeometry args={[0.24, 2.2, 0.24]} />
+              <meshStandardMaterial color={spec.sacred ? '#8f5a2c' : '#334155'} roughness={0.86} />
+            </mesh>
+            <mesh castShadow position={[0, 2.25, 0]}>
+              <boxGeometry args={[4.4, 1.18, 0.22]} />
+              <meshStandardMaterial color={spec.sacred ? '#3b2110' : '#1e293b'} roughness={0.72} />
+            </mesh>
+            <mesh position={[0, 2.25, 0.12]}>
+              <planeGeometry args={[4.16, 1.0]} />
+              <meshBasicMaterial map={signTex} />
+            </mesh>
+            <mesh position={[0, 2.25, -0.12]} rotation={[0, Math.PI, 0]}>
+              <planeGeometry args={[4.16, 1.0]} />
+              <meshBasicMaterial map={signTex} />
+            </mesh>
+          </group>
+        </group>
+      ))}
+
+      {/* Glowing Triveni Sangam confluence altar where Ganga & Yamuna unite ([41, -53]) */}
+      <group position={[41, Math.max(0.28, getTerrainHeight(41, -53) + 0.14), -53]} name="triveni-sangam-altar">
+        <mesh>
+          <cylinderGeometry args={[1.35, 1.85, 0.45, 12]} />
+          <meshStandardMaterial color="#c9934c" roughness={0.78} />
         </mesh>
+        <mesh position={[0, 0.55, 0]}>
+          <octahedronGeometry args={[0.48, 1]} />
+          <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={2.2} />
+        </mesh>
+      </group>
+
+      {/* Sculpted sandstone road bridges crossing the Yamuna, Narmada & Kaveri */}
+      {[
+        { x: 0, z: -74, yaw: 0.45, w: 6.2, l: 7.4 }, // Yamuna bridge
+        { x: 0, z: -15, yaw: 0.14, w: 6.8, l: 7.8 }, // Narmada bridge
+        { x: 0, z: 118, yaw: 0.42, w: 6.2, l: 7.2 }, // Kaveri bridge
+      ].map((br, bi) => (
+        <group key={bi} position={[br.x, Math.max(0.28, getTerrainHeight(br.x, br.z) + 0.12), br.z]} rotation={[0, br.yaw, 0]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[br.w, 0.42, br.l]} />
+            <meshStandardMaterial color="#c8a87e" roughness={0.82} />
+          </mesh>
+          {[-br.w * 0.46, br.w * 0.46].map((px) => (
+            <mesh key={px} castShadow position={[px, 0.52, 0]}>
+              <boxGeometry args={[0.38, 0.72, br.l]} />
+              <meshStandardMaterial color="#a67c52" roughness={0.86} />
+            </mesh>
+          ))}
+        </group>
       ))}
 
       {/* Lush Western Ghats & Central India forest canopy clusters */}
@@ -1295,8 +1461,8 @@ export function PalaceGround() {
       </group>
 
       {/* Subtle crystalline hexagonal salt-crust shine nestled into the Great Rann of Kutch */}
-      <mesh rotation={[-Math.PI / 2, 0, 0.28]} position={[-88, 0.008, -32]} receiveShadow onClick={onGroundClick}>
-        <circleGeometry args={[10.5, 32]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0.28]} position={[-94, 0.008, -34]} receiveShadow onClick={onGroundClick}>
+        <circleGeometry args={[10.0, 32]} />
         <meshPhysicalMaterial
           map={textures.rannSalt}
           bumpMap={textures.rannSaltBump}
@@ -1332,91 +1498,105 @@ export function PalaceGround() {
         <CoastalPalm key={i} x={px} z={pz} scale={0.95 + (i % 3) * 0.14} lean={(i % 2 === 0 ? 1 : -1) * 0.15} />
       ))}
 
-      {/* 7. Slimmed warm sandstone regional pathways letting living plains, basins, dunes & Gujarat dominate */}
+      {/* 7. Slender regional pilgrimage paths leaving generous living plains, rivers & woods between every monument */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 14]} receiveShadow onClick={onGroundClick}>
-        <planeGeometry args={[18, 168]} />
+        <planeGeometry args={[10.5, 138]} />
         <meshStandardMaterial
           ref={(m) => {
             courtMatRefs.current[0] = m
           }}
           map={textures.courtyard}
           bumpMap={textures.courtyardBump}
-          bumpScale={0.06}
-          color="#e6d6b8"
-          roughness={0.58}
-          metalness={0.06}
-          envMapIntensity={0.85}
+          bumpScale={0.05}
+          color="#dfd0b2"
+          roughness={0.68}
+          metalness={0.04}
+          envMapIntensity={0.75}
         />
+        {/* Golden inlaid edging along the royal central Portfolio Spine */}
+        {[-5.12, 5.12].map((ex) => (
+          <mesh key={ex} position={[ex, 0, 0.015]}>
+            <planeGeometry args={[0.26, 138]} />
+            <meshStandardMaterial color="#e0a534" metalness={0.62} roughness={0.34} />
+          </mesh>
+        ))}
       </mesh>
       {[
-        { x: -24, z: -18, rot: 0.56, len: 52 }, // Central -> Jaipur Heritage Plaza (Jantar Mantar)
-        { x: 20, z: -24, rot: -0.68, len: 48 }, // Central -> Sanchi Stupa (Madhya Pradesh)
-        { x: -32, z: 36, rot: -0.35, len: 56 }, // Central -> Kailasa (Ellora)
-        { x: 32, z: 36, rot: 0.35, len: 56 }, // Central -> Konark (Odisha)
+        { x: -20, z: -50, rot: 0.8, len: 50 }, // Central/Sanchi -> Jaipur Heritage Plaza (Jantar Mantar)
+        { x: 36, z: -22, rot: -0.24, len: 56 }, // Sanchi (MP) -> Bishnupur (Bengal East)
+        { x: -32, z: 36, rot: -0.35, len: 48 }, // Central -> Kailasa (Ellora)
+        { x: 32, z: 36, rot: 0.35, len: 48 }, // Central -> Konark (Odisha)
       ].map((av, ai) => (
         <mesh key={ai} rotation={[-Math.PI / 2, 0, av.rot]} position={[av.x, 0.012, av.z]} receiveShadow onClick={onGroundClick}>
-          <planeGeometry args={[av.len, 7.5]} />
+          <planeGeometry args={[av.len, 5.2]} />
           <meshStandardMaterial
             map={textures.marble}
             bumpMap={textures.marbleBump}
-            bumpScale={0.05}
-            color="#e6d6b8"
-            roughness={0.6}
-            metalness={0.05}
+            bumpScale={0.04}
+            color="#dfd0b2"
+            roughness={0.7}
+            metalness={0.04}
           />
+          {/* Subtle antique-gold inlaid trim edging marking Portfolio Chapter avenues */}
+          {[-2.48, 2.48].map((ey) => (
+            <mesh key={ey} position={[0, ey, 0.015]}>
+              <planeGeometry args={[av.len, 0.22]} />
+              <meshStandardMaterial color="#e0a534" metalness={0.62} roughness={0.34} />
+            </mesh>
+          ))}
         </mesh>
       ))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-12, 0.015, -12]} receiveShadow onClick={onGroundClick}>
-        <planeGeometry args={[104, 9]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-4, 0.015, -12]} receiveShadow onClick={onGroundClick}>
+        <planeGeometry args={[72, 6.2]} />
         <meshStandardMaterial
           ref={(m) => {
             courtMatRefs.current[1] = m
           }}
           map={textures.courtyard}
           bumpMap={textures.courtyardBump}
-          bumpScale={0.06}
-          color="#e6d6b8"
-          roughness={0.58}
-          metalness={0.06}
-          envMapIntensity={0.85}
+          bumpScale={0.05}
+          color="#dfd0b2"
+          roughness={0.68}
+          metalness={0.04}
+          envMapIntensity={0.75}
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[6, 0.015, 72]} receiveShadow onClick={onGroundClick}>
-        <planeGeometry args={[54, 11]} />
+        <planeGeometry args={[36, 7.2]} />
         <meshStandardMaterial
           ref={(m) => {
             courtMatRefs.current[2] = m
           }}
           map={textures.courtyard}
           bumpMap={textures.courtyardBump}
-          bumpScale={0.06}
-          color="#e6d6b8"
-          roughness={0.58}
-          metalness={0.06}
-          envMapIntensity={0.85}
+          bumpScale={0.05}
+          color="#dfd0b2"
+          roughness={0.68}
+          metalness={0.04}
+          envMapIntensity={0.75}
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 40]} receiveShadow onClick={onGroundClick}>
-        <planeGeometry args={[84, 8.5]} />
+        <planeGeometry args={[62, 6.0]} />
         <meshStandardMaterial
           ref={(m) => {
             courtMatRefs.current[3] = m
           }}
           map={textures.courtyard}
           bumpMap={textures.courtyardBump}
-          bumpScale={0.06}
-          color="#e6d6b8"
-          roughness={0.58}
-          metalness={0.06}
-          envMapIntensity={0.85}
+          bumpScale={0.05}
+          color="#dfd0b2"
+          roughness={0.68}
+          metalness={0.04}
+          envMapIntensity={0.75}
         />
       </mesh>
-      {/* Monument circular courts: Kedarnath North, Jaipur Plaza, Sanchi, Bishnupur */}
+      {/* Intimate monument circular stone terraces giving clear open-country breathing room around every site */}
       {[
-        [0, -68, 16],
-        [-40, -28, 15.5],
-        [32, -38, 13],
-        [56, -10, 12],
+        [0, -68, 11.5],
+        [-38, -68, 11],
+        [-2, -32, 10],
+        [74, -14, 9.5],
       ].map(([cx, cz, cr], i) => (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0.02, cz]} receiveShadow onClick={onGroundClick}>
           <circleGeometry args={[cr, 40]} />
@@ -1426,11 +1606,11 @@ export function PalaceGround() {
             }}
             map={textures.marble}
             bumpMap={textures.marbleBump}
-            bumpScale={0.05}
-            color="#e6d6b8"
-            roughness={0.52}
-            metalness={0.06}
-            envMapIntensity={0.9}
+            bumpScale={0.04}
+            color="#dfd0b2"
+            roughness={0.62}
+            metalness={0.05}
+            envMapIntensity={0.8}
           />
         </mesh>
       ))}
@@ -1441,7 +1621,7 @@ export function PalaceGround() {
         [0, -34, 7.2],
         [0, 72, 6.4],
         [0, -58, 5.2],
-        [-40, -28, 5.8],
+        [-38, -68, 5.8],
       ].map(([rx, rz, rr], i) => (
         <group key={i} position={[rx, 0.032, rz]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
@@ -1489,17 +1669,7 @@ export function PalaceGround() {
       )}
 
 
-      {/* Red sandstone carved border band framing central Pushkarani tank */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[POOL_CENTER[0], 0.022, POOL_CENTER[1]]}>
-        <planeGeometry args={[POOL_HALF_W * 2 + 6.5, POOL_HALF_L * 2 + 6.5]} />
-        <meshStandardMaterial
-          map={textures.sandstone}
-          bumpMap={textures.sandstoneBump}
-          bumpScale={0.12}
-          color={royal.sandstone}
-          roughness={0.72}
-        />
-      </mesh>
+      {/* Open natural central court lawn — rectangular water pond removed in favor of India's 7 sacred rivers */}
     </group>
   )
 }

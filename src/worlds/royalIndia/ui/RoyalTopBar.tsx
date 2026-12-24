@@ -3,7 +3,6 @@ import { useGraphicsStore } from '../../../store/useGraphicsStore'
 import { cameraModeState, cancelArrivalIntro } from '../cameraMode'
 import { getDistrict } from '../districtLayout'
 import { moveElephantToLandmark } from '../elephantState'
-import { POOL_CENTER } from '../islandConfig'
 import { captureRoyalPostcard } from '../postcard'
 import {
   playBrassBellRing,
@@ -176,10 +175,7 @@ export function RoyalTopBar() {
               onClick={() => {
                 useRoyalStore
                   .getState()
-                  .addFloatingDiya(
-                    POOL_CENTER[0] + (Math.random() - 0.5) * 18,
-                    POOL_CENTER[1] + (Math.random() - 0.5) * 34,
-                  )
+                  .addFloatingDiya(41 + (Math.random() - 0.5) * 14, -53 + (Math.random() - 0.5) * 6)
                 playWaterSplash()
               }}
             >
@@ -305,6 +301,21 @@ export function RoyalTopBar() {
             aria-pressed={mapExpanded}
           >
             Map
+          </button>
+          <button
+            type="button"
+            className={`royal-topbar-btn royal-topbar-primary${tourActive ? ' is-active' : ''}`}
+            onClick={() => {
+              const st = useRoyalStore.getState()
+              st.setReelActive(false)
+              st.setFollowTrain(false)
+              if (tourActive) stopRoyalTour(true)
+              else startRoyalTour()
+            }}
+            title="Start guided 6-chapter Portfolio Tour with regional golden-hour lighting"
+            aria-pressed={tourActive}
+          >
+            {tourActive ? 'Stop Tour' : 'Tour'}
           </button>
           <button
             type="button"

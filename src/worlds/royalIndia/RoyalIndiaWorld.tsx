@@ -58,7 +58,22 @@ const REGION_TAGLINES: Record<string, string> = {
   'Lakshadweep Coral Atoll': 'Turquoise Lagoons · Living coral rings & coconut sands',
   'Andaman & Nicobar Islands': 'Volcanic Archipelago · Emerald karst bays & crystal reefs',
   'Indian Ocean · Kanyakumari': 'Three-Sea Confluence · Where sun rises & sets over water',
-  'Sacred Bharat Heartland': 'Marble Courtyards · Marigolds, lotus pools & festival lights',
+  'Modhera Sun Temple · North Gujarat': 'Solanki Heritage · Stepped Surya Kund east of the Rann',
+  'Jaipur Heritage Plaza · Rajasthan': 'Astronomical Heritage · Jantar Mantar & Hawa Mahal',
+  'Sanchi Stupa · Madhya Pradesh': 'Central India · Ashokan domes & Sal forest corridors',
+  'Sikkim & Eastern Himalayas': 'Misty Ridges · Rhododendrons, pagoda tiers & tea hills',
+  'Meghalaya · Khasi Hills': 'Living-Root Bridges · Monsoon ravines & bamboo forests',
+  'Indo-Gangetic Plains': 'Fertile River Valley · Ganga–Yamuna alluvium & sandstone ghats',
+  'Malwa & Vindhya Plateau': 'Central Uplands · Sandstone hills & historic trade routes',
+  'Deccan Plateau': 'Volcanic Highlands · Basalt mesas, Ellora & river basins',
+  'Chota Nagpur & East Plains': 'Eastern Highlands · Sal groves, laterite & delta rivers',
+  'Punjab · Five-River Plains': 'Golden Mustard Fields · Sutlej, Beas & Ravi riverbeds',
+  'Gujarat · Gir & Narmada': 'Kathiawar & Narmada · Acacia savannas & Asiatic lions',
+  'Trans-Himalayan Tibetan Plateau': 'High Cold Desert · Karakoram passes & alpine steppes',
+  'Kumbhalgarh Fort · Aravalli Hills': 'Great Wall of India · 36 km Mewar fortress, 2nd largest wall in the world',
+  'Thar Desert · Marwar Frontier': 'Golden Dunes · Camel caravans west of the Aravalli hills',
+  'Eastern Himalayan Hills': 'Cloud Forests · Bamboo ridges & misty border valleys',
+  'Triveni Sangam · Ganga & Yamuna': 'Sacred Confluence · Where Ganga & Yamuna meet in northern India',
 }
 
 function useRoyalDiscoveryChime(total: number) {
@@ -79,6 +94,7 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
   const openPanel = useGameStore((s) => s.openPanel)
   const openSectionId = useGameStore((s) => s.openSectionId)
   const nearBuildingId = useGameStore((s) => s.nearBuildingId)
+  const visitedSectionIds = useGameStore((s) => s.visitedSectionIds)
   const nearProjectTitle = useRoyalStore((s) => s.nearProjectTitle)
   const hudHidden = useRoyalStore((s) => s.hudHidden)
   const portalOpen = useRoyalStore((s) => s.portalOpen)
@@ -120,8 +136,8 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
     () =>
       districts.map((d) =>
         d.id === 'project' && nearProjectTitle
-          ? { id: d.id, label: `Project · ${nearProjectTitle}` }
-          : { id: d.id, label: `${d.landmark} · ${d.region}` },
+          ? { id: d.id, label: `PORTFOLIO · PROJECT · ${nearProjectTitle}`, subtitle: d.tagline }
+          : { id: d.id, label: `PORTFOLIO · ${d.label.toUpperCase()} — ${d.landmark}`, subtitle: d.tagline },
       ),
     [nearProjectTitle],
   )
@@ -316,6 +332,48 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
           {!anyModalOpen && <RoyalTourBanner />}
           {!anyModalOpen && <RoyalMinimap />}
           {!anyModalOpen && <RoyalCameraControls />}
+          {!anyModalOpen && (() => {
+            const nextDistrict = districts.find((d) => !visitedSectionIds.includes(d.id))
+            if (!nextDistrict) {
+              return (
+                <a
+                  href="/Ansh-Shukla-Resume.pdf"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="royal-next-chapter"
+                  title="All 6 Portfolio Chapters explored — open Resume PDF"
+                >
+                  <span className="royal-next-chapter-count">6/6 ✓</span>
+                  <span>Resume PDF ↗</span>
+                </a>
+              )
+            }
+            return (
+              <button
+                type="button"
+                className="royal-next-chapter"
+                onClick={() => {
+                  stopRoyalTour(false)
+                  cancelArrivalIntro()
+                  moveElephantToLandmark(
+                    nextDistrict.position[0],
+                    nextDistrict.position[1],
+                    nextDistrict.facingYaw,
+                    nextDistrict.approachDist,
+                  )
+                  cameraModeState.mode = 'follow'
+                  cameraModeState.orbitYaw = nextDistrict.facingYaw
+                  cameraModeState.snapPending = true
+                }}
+                title={`Jump to next Portfolio Chapter: ${nextDistrict.landmark}`}
+              >
+                <span className="royal-next-chapter-count">
+                  {visitedSectionIds.length}/{districts.length}
+                </span>
+                <span>Next: {nextDistrict.label} →</span>
+              </button>
+            )
+          })()}
           {!anyModalOpen && <ProximityPrompt stops={promptStops} onEnter={(id) => openPanel(id)} />}
           {!anyModalOpen && nearPortal && !nearBuildingId && (
             <button
@@ -364,7 +422,9 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
             <div className="royal-vista-toast" role="status" aria-live="polite">
               <div className="royal-vista-head">
                 <span className="royal-vista-region">
-                  {followTrain ? 'Train Chase Cam · Darjeeling Foothills' : activeVista?.region}
+                  {followTrain
+                    ? 'HERITAGE VISIT · Darjeeling Foothills'
+                    : `HERITAGE VISIT · ${activeVista?.region}`}
                 </span>
                 <button
                   type="button"

@@ -82,10 +82,12 @@ export function captureRoyalPostcard(): void {
     ctx.font = `700 ${Math.max(17, Math.round(bandH * 0.31))}px Georgia, serif`
     ctx.fillText(title, padX, baseY)
 
+    const siteLabel =
+      typeof window !== 'undefined' && window.location?.host ? window.location.host : 'ansh-shukla.dev'
     ctx.textAlign = 'right'
     ctx.fillStyle = '#eadbc6'
     ctx.font = `600 ${Math.max(11, Math.round(bandH * 0.2))}px system-ui, sans-serif`
-    ctx.fillText(`ANSH SHUKLA  ·  ${meta}`, out.width - padX, baseY)
+    ctx.fillText(`ANSH SHUKLA  ·  ${siteLabel}  ·  ${meta}`, out.width - padX, baseY)
 
     const link = document.createElement('a')
     link.download = `royal-india-postcard-${store.weatherMood}.png`

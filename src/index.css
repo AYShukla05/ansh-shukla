@@ -1804,24 +1804,131 @@ canvas {
   color: #fde68a;
   box-shadow: 0 8px 22px rgba(10, 6, 4, 0.45);
   backdrop-filter: none;
-  max-width: min(350px, calc(100vw - 380px));
+  max-width: min(420px, calc(100vw - 340px));
+}
+
+.world-shell--royal-india .audio-control-wrap {
+  gap: 0;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgba(24, 15, 11, 0.88);
+  border: 1px solid rgba(224, 165, 52, 0.48);
+  box-shadow: 0 8px 20px rgba(10, 6, 4, 0.4);
 }
 
 .world-shell--royal-india .audio-control {
-  background: rgba(28, 17, 13, 0.88);
-  border-color: rgba(224, 165, 52, 0.54);
-  color: #f9f2e4;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: #f5e6cc;
+}
+
+.world-shell--royal-india .audio-control + .audio-control {
+  border-left: 1px solid rgba(244, 199, 92, 0.22);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .world-shell--royal-india .audio-control:hover {
-    border-color: #f4c75c;
-    background: rgba(54, 28, 20, 0.95);
+    background: rgba(74, 38, 26, 0.9);
+    color: #fff8eb;
   }
 }
 
 .world-shell--royal-india .audio-control:focus-visible {
   outline-color: #f4c75c;
+}
+
+.world-shell--royal-india .enter-prompt {
+  background: rgba(28, 17, 13, 0.92);
+  border: 1px solid rgba(244, 199, 92, 0.72);
+  box-shadow: 0 12px 28px rgba(10, 6, 4, 0.52), 0 0 0 1px rgba(244, 199, 92, 0.14) inset;
+  color: #fff8eb;
+  border-radius: 10px;
+  padding: 8px 16px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .world-shell--royal-india .enter-prompt:hover {
+    border-color: #fde68a;
+    background: rgba(54, 28, 20, 0.96);
+  }
+}
+
+.world-shell--royal-india .enter-prompt:focus-visible,
+.world-shell--royal-india .enter-prompt:active {
+  border-color: #fde68a;
+}
+
+.world-shell--royal-india .enter-prompt span {
+  opacity: 0.92;
+  color: #f5e6cc;
+}
+
+.world-shell--royal-india .enter-prompt strong {
+  color: #f4c75c;
+  letter-spacing: 0.04em;
+}
+
+.royal-next-chapter {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 108px);
+  left: calc(env(safe-area-inset-left, 0px) + 16px);
+  z-index: 95;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  background: rgba(28, 17, 13, 0.88);
+  border: 1px solid rgba(244, 199, 92, 0.48);
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(10, 6, 4, 0.38);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.royal-next-chapter:hover,
+.royal-next-chapter:focus-visible {
+  border-color: #f4c75c;
+  background: rgba(74, 38, 26, 0.95);
+  outline: none;
+}
+
+.royal-next-chapter-count {
+  color: #f4c75c;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .royal-next-chapter {
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    left: calc(env(safe-area-inset-left, 0px) + 12px);
+    padding: 5px 9px;
+    font-size: 10.5px;
+  }
+  .world-shell--royal-india .audio-control-wrap {
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    right: calc(env(safe-area-inset-right, 0px) + 12px);
+    bottom: auto;
+  }
+  .world-shell--royal-india .audio-control {
+    padding: 4px 8px;
+    min-height: 30px;
+    font-size: 10px;
+  }
+  .royal-region-pill {
+    display: none;
+  }
 }
 
 @media (max-width: 720px) {
@@ -5567,19 +5674,32 @@ body.choco-telescope-mode .choco-postcard-frame {
   color: #fff8eb;
 }
 
+.royal-topbar-primary {
+  background: rgba(159, 18, 57, 0.9);
+  border-color: rgba(244, 199, 92, 0.82);
+  color: #fffbeb;
+}
+
+.royal-topbar-primary:hover,
+.royal-topbar-primary:focus-visible {
+  background: #be123c;
+  border-color: #fde68a;
+  color: #ffffff;
+}
+
 .royal-topbar-resume {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  background: rgba(159, 18, 57, 0.88);
-  border-color: rgba(244, 199, 92, 0.78);
+  background: rgba(46, 26, 18, 0.9);
+  border-color: rgba(224, 165, 52, 0.5);
   color: #fef3c7;
 }
 
 .royal-topbar-resume:hover,
 .royal-topbar-resume:focus-visible {
-  background: #be123c;
+  background: rgba(74, 38, 26, 0.96);
   border-color: #fde68a;
   color: #fffbeb;
 }
@@ -5948,23 +6068,62 @@ body.choco-telescope-mode .choco-postcard-frame {
 
 .royal-map-label {
   fill: #fff8eb;
-  font-size: 10px;
+  font-size: 7.4px;
   font-weight: 700;
+  letter-spacing: 0.02em;
   paint-order: stroke;
-  stroke: #1e130f;
-  stroke-width: 3px;
+  stroke: rgba(16, 11, 8, 0.92);
+  stroke-width: 2.1px;
 }
 
 .royal-map-label--vista {
   fill: #fef3c7;
-  font-size: 9px;
+  font-size: 6.8px;
+}
+
+.royal-map-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(244, 199, 92, 0.25);
+  font-size: 11px;
+  color: #f5e6cc;
+}
+
+.royal-map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+
+.royal-legend-dot.is-portfolio {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1e2c52;
+  border: 2px solid #f4c75c;
+  box-shadow: 0 0 0 1.5px rgba(244, 199, 92, 0.35);
+}
+
+.royal-legend-dot.is-visit {
+  width: 8px;
+  height: 8px;
+  background: #38bdf8;
+  border: 1.5px solid #fff8eb;
+  transform: rotate(45deg);
 }
 
 .royal-map-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: 6px;
 }
 
 .royal-map-tab {
@@ -6496,8 +6655,54 @@ body.choco-telescope-mode .choco-postcard-frame {
 .royal-camera-controls {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 0;
+  flex-wrap: nowrap;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgba(24, 15, 11, 0.88);
+  border: 1px solid rgba(224, 165, 52, 0.45);
+  box-shadow: 0 8px 20px rgba(10, 6, 4, 0.4);
+}
+
+.royal-camera-controls .royal-topbar-btn {
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.royal-camera-controls .royal-topbar-btn + .royal-topbar-btn {
+  border-left: 1px solid rgba(244, 199, 92, 0.22);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.royal-camera-controls .royal-topbar-btn:hover,
+.royal-camera-controls .royal-topbar-btn:focus-visible {
+  background: rgba(74, 38, 26, 0.9);
+}
+
+.royal-camera-controls .royal-topbar-btn.is-active {
+  background: #9f1239;
+  color: #fff8eb;
+}
+
+@media (max-width: 768px) {
+  .royal-camera-controls {
+    display: none;
+  }
+  .royal-region-pill {
+    display: none;
+  }
+  .royal-plaque-label {
+    font-size: 9px;
+    padding: 3px 8px;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .royal-region-toast.is-cinema {

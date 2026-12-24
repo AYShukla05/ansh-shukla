@@ -410,87 +410,247 @@ export function TigerRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
   )
 }
 
-/** Decorated Rajasthani Ship-of-the-Desert Camel mount for Thar Desert & Great Rann of Kutch */
+/** Decorated Rajasthani Ship-of-the-Desert Camel mount for Thar Desert, Kumbhalgarh & Great Rann of Kutch */
 export function CamelRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = false }: RideProps) {
   const bodyRef = useRef<Group>(null)
-  const legRefs = useRef<(Mesh | null)[]>([])
+  const legRefs = useRef<(Group | null)[]>([])
+  const tailRef = useRef<Group>(null)
+  const neckRef = useRef<Group>(null)
   const shadowTex = useMemo(() => getSoftShadowTexture(), [])
 
-  useFrame(() => {
+  const dustRefs = useRef<(Mesh | null)[]>([])
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
     const wp = walkPhaseRef.current ?? 0
     const spd = Math.min(1, (speedRef.current ?? 0) / 16)
     const nod = saluteRef.current > 0 ? Math.sin(Math.min(1, saluteRef.current / 1.4) * Math.PI) * 0.25 : 0
+    // Authentic camel "pacing" gait (same-side legs move slightly together)
     legRefs.current.forEach((leg, i) => {
       if (!leg) return
       const dir = i === 0 || i === 2 ? 1 : -1
       leg.rotation.x = Math.sin(wp) * 0.34 * spd * dir
     })
     if (bodyRef.current) {
-      bodyRef.current.position.y = Math.abs(Math.sin(wp)) * 0.12 * spd + nod
-      bodyRef.current.rotation.z = Math.sin(wp) * 0.04 * spd
+      bodyRef.current.position.y = Math.abs(Math.sin(wp)) * 0.12 * spd + nod * 0.35
+      bodyRef.current.rotation.z = Math.sin(wp) * 0.045 * spd
     }
+    if (neckRef.current) {
+      neckRef.current.rotation.x = Math.sin(wp) * 0.08 * spd - nod * 0.55 + Math.sin(t * 1.6) * 0.03
+    }
+    if (tailRef.current) {
+      tailRef.current.rotation.z = Math.sin(t * 2.8 + wp * 0.4) * 0.26
+    }
+    // Lightweight billowing sand dust puffs trailing behind hooves while moving
+    dustRefs.current.forEach((puff, i) => {
+      if (!puff) return
+      if (spd < 0.08) {
+        puff.visible = false
+        return
+      }
+      puff.visible = true
+      const cycle = ((t * 2.2 + i * 0.25) % 1)
+      const side = i % 2 === 0 ? -0.52 : 0.52
+      puff.position.set(side + Math.sin(t * 3 + i) * 0.18, 0.2 + cycle * 0.85, -1.0 - cycle * 1.65)
+      const s = (0.28 + cycle * 0.72) * (0.65 + spd * 0.5)
+      puff.scale.set(s, s * 0.65, s)
+      const mat = puff.material as MeshStandardMaterial
+      mat.opacity = (1 - cycle) * 0.42 * spd
+    })
   })
 
   return (
     <group name="rajasthani-camel-ride">
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
-        <planeGeometry args={[3.4, 5.2]} />
+        <planeGeometry args={[3.6, 5.6]} />
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
       </mesh>
+      {/* Trailing desert hoof dust puffs */}
+      {[0, 1, 2, 3].map((pi) => (
+        <mesh
+          key={`dust-${pi}`}
+          ref={(m) => {
+            dustRefs.current[pi] = m
+          }}
+          visible={false}
+        >
+          <sphereGeometry args={[0.45, 7, 6]} />
+          <meshStandardMaterial color="#e5c896" transparent opacity={0.35} depthWrite={false} roughness={1} />
+        </mesh>
+      ))}
       <group ref={bodyRef}>
+        {/* 4 Articulated two-segment camel legs with bony knees & wide padded desert hooves */}
         {[
-          [-0.48, 0.92],
-          [0.48, 0.92],
-          [-0.48, -0.92],
-          [0.48, -0.92],
-        ].map(([lx, lz], i) => (
-          <mesh
-            key={i}
-            ref={(m) => {
-              legRefs.current[i] = m
-            }}
-            castShadow
-            position={[lx, 1.05, lz]}
-          >
-            <cylinderGeometry args={[0.14, 0.12, 2.1, 8]} />
-            <meshStandardMaterial color="#c9935c" roughness={0.86} />
-          </mesh>
-        ))}
-        <mesh castShadow position={[0, 2.18, 0]} scale={[0.85, 0.85, 1.45]}>
-          <sphereGeometry args={[0.92, 12, 10]} />
+          [-0.48, 0.94],
+          [0.48, 0.94],
+          [-0.48, -0.94],
+          [0.48, -0.94],
+        ].map(([lx, lz], i) => {
+          const isBack = lz < 0
+          return (
+            <group
+              key={i}
+              ref={(g) => {
+                legRefs.current[i] = g
+              }}
+              position={[lx, 2.02, lz]}
+            >
+              {/* Muscular upper thigh / shoulder */}
+              <mesh castShadow position={[0, -0.46, isBack ? -0.06 : 0.04]} rotation={[isBack ? 0.18 : -0.08, 0, 0]}>
+                <cylinderGeometry args={[0.245, 0.165, 1.0, 9]} />
+                <meshStandardMaterial color="#c9935c" roughness={0.86} />
+              </mesh>
+              {/* Articulated knee joint knob */}
+              <mesh position={[0, -0.96, isBack ? -0.14 : 0.08]}>
+                <sphereGeometry args={[0.16, 8, 8]} />
+                <meshStandardMaterial color="#b37b45" roughness={0.88} />
+              </mesh>
+              {/* Sturdy lower shin */}
+              <mesh castShadow position={[0, -1.46, isBack ? -0.06 : 0.04]} rotation={[isBack ? -0.14 : 0.06, 0, 0]}>
+                <cylinderGeometry args={[0.13, 0.112, 1.0, 8]} />
+                <meshStandardMaterial color="#c48c55" roughness={0.86} />
+              </mesh>
+              {/* Broad flat desert hoof pad */}
+              <mesh castShadow position={[0, -1.96, 0.06]} scale={[1.24, 0.58, 1.42]}>
+                <sphereGeometry args={[0.15, 9, 6]} />
+                <meshStandardMaterial color="#593c24" roughness={0.92} />
+              </mesh>
+            </group>
+          )
+        })}
+
+        {/* Sculpted chest, ribcage & leaner rump */}
+        <mesh castShadow position={[0, 2.26, 0.12]} scale={[0.82, 0.88, 1.52]}>
+          <sphereGeometry args={[0.94, 14, 11]} />
           <meshStandardMaterial color="#d49e64" roughness={0.86} />
         </mesh>
-        {/* Prominent camel hump draped in colorful Kutchi/Rajasthani tapestry */}
-        <mesh castShadow position={[0, 3.02, -0.05]}>
-          <sphereGeometry args={[0.68, 12, 10]} />
-          <meshStandardMaterial color="#be123c" roughness={0.62} />
+        <mesh castShadow position={[0, 2.18, 0.86]} scale={[0.74, 0.78, 0.72]}>
+          <sphereGeometry args={[0.8, 12, 9]} />
+          <meshStandardMaterial color="#cb945a" roughness={0.86} />
         </mesh>
-        {/* Sculpted sweeping neck & head */}
-        <mesh castShadow position={[0, 2.86, 1.38]} rotation={[0.52, 0, 0]}>
-          <cylinderGeometry args={[0.24, 0.34, 1.75, 9]} />
-          <meshStandardMaterial color="#c9935c" roughness={0.85} />
+
+        {/* Draped embroidered Rajasthani / Kutchi saddle blanket hanging down both flanks */}
+        <mesh castShadow position={[0, 2.52, -0.04]} scale={[0.94, 0.72, 1.05]}>
+          <cylinderGeometry args={[0.92, 1.02, 1.0, 14]} />
+          <meshStandardMaterial color="#9f1239" roughness={0.62} />
         </mesh>
-        <mesh castShadow position={[0, 3.68, 1.98]} scale={[0.85, 0.72, 1.35]}>
-          <sphereGeometry args={[0.38, 10, 8]} />
-          <meshStandardMaterial color="#d49e64" roughness={0.84} />
+        {/* Gold embroidered border stripe & swaying tassels along saddle blanket edge */}
+        <mesh position={[0, 2.16, -0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.95, 1.06, 1]}>
+          <torusGeometry args={[0.94, 0.065, 6, 22]} />
+          <meshStandardMaterial color={royal.goldBright} metalness={0.62} roughness={0.34} />
         </mesh>
-        {/* Rider seated atop the hump saddle */}
-        <group position={[0, 3.62, -0.05]}>
-          <mesh position={[0, 0.28, 0]}>
-            <cylinderGeometry args={[0.2, 0.26, 0.56, 10]} />
-            <meshStandardMaterial color="#0d9488" roughness={0.6} />
+        {[-0.86, 0.86].map((tx) =>
+          [-0.55, 0, 0.55].map((tz) => (
+            <mesh key={`${tx}-${tz}`} position={[tx, 1.98, tz]}>
+              <sphereGeometry args={[0.09, 6, 6]} />
+              <meshStandardMaterial color="#f59e0b" roughness={0.62} />
+            </mesh>
+          )),
+        )}
+        {/* Woven Kutchi leather saddlebags strapped on both flanks */}
+        {[-0.92, 0.92].map((sx) => (
+          <group key={sx} position={[sx, 2.38, -0.34]} rotation={[0, 0, sx > 0 ? -0.18 : 0.18]}>
+            <mesh castShadow>
+              <boxGeometry args={[0.3, 0.62, 0.72]} />
+              <meshStandardMaterial color="#78350f" roughness={0.86} />
+            </mesh>
+            <mesh position={[sx > 0 ? 0.15 : -0.15, 0.08, 0]}>
+              <boxGeometry args={[0.04, 0.22, 0.56]} />
+              <meshStandardMaterial color={royal.gold} metalness={0.5} roughness={0.4} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Prominent camel hump crowned by woven cushion & leather strap */}
+        <mesh castShadow position={[0, 3.1, -0.04]} scale={[0.86, 0.96, 1.08]}>
+          <sphereGeometry args={[0.66, 13, 10]} />
+          <meshStandardMaterial color="#be123c" roughness={0.6} />
+        </mesh>
+
+        {/* Swaying tufted tail */}
+        <group ref={tailRef} position={[0, 2.24, -1.32]}>
+          <mesh position={[0, -0.36, -0.14]} rotation={[0.32, 0, 0]}>
+            <cylinderGeometry args={[0.055, 0.038, 0.82, 6]} />
+            <meshStandardMaterial color="#a9723c" roughness={0.88} />
           </mesh>
-          <mesh position={[0, 0.7, 0]}>
-            <sphereGeometry args={[0.18, 10, 10]} />
+          <mesh position={[0, -0.78, -0.28]}>
+            <sphereGeometry args={[0.09, 7, 6]} />
+            <meshStandardMaterial color="#4e331e" roughness={0.92} />
+          </mesh>
+        </group>
+
+        {/* Graceful S-curved two-segment neck, sculpted muzzle, ears, eyes & red bridle */}
+        <group ref={neckRef} position={[0, 2.22, 1.15]}>
+          <mesh castShadow position={[0, 0.34, 0.36]} rotation={[0.92, 0, 0]}>
+            <cylinderGeometry args={[0.25, 0.38, 1.02, 10]} />
+            <meshStandardMaterial color="#c9935c" roughness={0.85} />
+          </mesh>
+          <mesh castShadow position={[0, 1.08, 0.68]} rotation={[0.16, 0, 0]}>
+            <cylinderGeometry args={[0.2, 0.27, 1.08, 10]} />
+            <meshStandardMaterial color="#d49e64" roughness={0.84} />
+          </mesh>
+          {/* Decorative red-and-gold neck collar + tiny brass camel bell */}
+          <mesh position={[0, 0.92, 0.66]} rotation={[Math.PI / 2 + 0.16, 0, 0]}>
+            <torusGeometry args={[0.24, 0.05, 6, 14]} />
+            <meshStandardMaterial color="#dc2626" roughness={0.62} />
+          </mesh>
+          <mesh position={[0, 0.68, 0.88]}>
+            <sphereGeometry args={[0.095, 7, 7]} />
+            <meshStandardMaterial color={royal.goldBright} metalness={0.88} roughness={0.22} />
+          </mesh>
+          {/* Head cranium & elongated soft muzzle */}
+          <group position={[0, 1.66, 0.86]}>
+            <mesh castShadow scale={[0.8, 0.72, 1.15]}>
+              <sphereGeometry args={[0.31, 11, 9]} />
+              <meshStandardMaterial color="#d49e64" roughness={0.84} />
+            </mesh>
+            <mesh castShadow position={[0, -0.06, 0.44]} rotation={[Math.PI / 2 + 0.15, 0, 0]}>
+              <cylinderGeometry args={[0.145, 0.21, 0.56, 9]} />
+              <meshStandardMaterial color="#c48a52" roughness={0.86} />
+            </mesh>
+            {/* Tiny rounded ears */}
+            {[-0.22, 0.22].map((ex) => (
+              <mesh key={ex} position={[ex, 0.22, -0.14]} rotation={[0.2, 0, ex > 0 ? -0.35 : 0.35]}>
+                <coneGeometry args={[0.075, 0.22, 6]} />
+                <meshStandardMaterial color="#b98149" roughness={0.86} />
+              </mesh>
+            ))}
+            {/* Dark glossy eyes */}
+            {[-0.23, 0.23].map((ex) => (
+              <mesh key={ex} position={[ex, 0.06, 0.14]}>
+                <sphereGeometry args={[0.04, 6, 6]} />
+                <meshStandardMaterial color="#181210" roughness={0.25} />
+              </mesh>
+            ))}
+            {/* Red bridle halter */}
+            <mesh position={[0, -0.03, 0.34]} rotation={[0.16, 0, 0]}>
+              <torusGeometry args={[0.19, 0.028, 5, 12]} />
+              <meshStandardMaterial color="#be123c" roughness={0.6} />
+            </mesh>
+          </group>
+        </group>
+
+        {/* Rider seated comfortably atop the hump saddle with flowing turquoise kurta & saffron safa */}
+        <group position={[0, 3.62, -0.04]}>
+          <mesh position={[0, 0.28, 0]} scale={[1.08, 1, 0.85]}>
+            <cylinderGeometry args={[0.21, 0.25, 0.58, 10]} />
+            <meshStandardMaterial color="#0d9488" roughness={0.64} />
+          </mesh>
+          <mesh position={[0, 0.58, 0]}>
+            <sphereGeometry args={[0.2, 10, 7]} />
+            <meshStandardMaterial color="#0d9488" roughness={0.64} />
+          </mesh>
+          <mesh position={[0, 0.78, 0.01]}>
+            <sphereGeometry args={[0.17, 10, 9]} />
             <meshStandardMaterial color="#8d5524" roughness={0.75} />
           </mesh>
-          <mesh position={[0, 0.82, -0.02]}>
-            <sphereGeometry args={[0.22, 10, 8]} />
-            <meshStandardMaterial color="#f59e0b" roughness={0.5} />
+          <mesh position={[0, 0.9, -0.01]} scale={[1.18, 0.62, 1.15]}>
+            <sphereGeometry args={[0.185, 10, 8]} />
+            <meshStandardMaterial color="#f59e0b" roughness={0.55} />
           </mesh>
         </group>
         {blessed && (
-          <mesh position={[0, 4.68, -0.05]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh position={[0, 4.78, -0.04]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[1.05, 0.032, 8, 30]} />
             <meshStandardMaterial color={royal.goldBright} emissive={royal.gold} emissiveIntensity={1.2} />
           </mesh>
@@ -503,10 +663,12 @@ export function CamelRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
 /** Sturdy shaggy Himalayan Yak mount for Kashmir/POJK, Ladakh, Uttarakhand, Sikkim & Arunachal */
 export function YakRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = false }: RideProps) {
   const bodyRef = useRef<Group>(null)
-  const legRefs = useRef<(Mesh | null)[]>([])
+  const legRefs = useRef<(Group | null)[]>([])
+  const tailRef = useRef<Group>(null)
   const shadowTex = useMemo(() => getSoftShadowTexture(), [])
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
     const wp = walkPhaseRef.current ?? 0
     const spd = Math.min(1, (speedRef.current ?? 0) / 14)
     const hop = saluteRef.current > 0 ? Math.sin(Math.min(1, saluteRef.current / 1.4) * Math.PI) * 0.4 : 0
@@ -517,6 +679,9 @@ export function YakRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fals
     })
     if (bodyRef.current) {
       bodyRef.current.position.y = hop + Math.abs(Math.sin(wp)) * 0.09 * spd
+    }
+    if (tailRef.current) {
+      tailRef.current.rotation.z = Math.sin(t * 2.4 + wp * 0.4) * 0.2
     }
   })
 
@@ -533,66 +698,107 @@ export function YakRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fals
           [-0.56, -0.85],
           [0.56, -0.85],
         ].map(([lx, lz], i) => (
-          <mesh
+          <group
             key={i}
-            ref={(m) => {
-              legRefs.current[i] = m
+            ref={(g) => {
+              legRefs.current[i] = g
             }}
-            castShadow
-            position={[lx, 0.56, lz]}
+            position={[lx, 1.12, lz]}
           >
-            <cylinderGeometry args={[0.19, 0.16, 1.12, 8]} />
-            <meshStandardMaterial color="#18181b" roughness={0.95} />
-          </mesh>
+            <mesh castShadow position={[0, -0.5, 0]}>
+              <cylinderGeometry args={[0.22, 0.165, 1.0, 8]} />
+              <meshStandardMaterial color="#2b221e" roughness={0.94} />
+            </mesh>
+            <mesh castShadow position={[0, -1.04, 0.04]} scale={[1.12, 0.56, 1.28]}>
+              <sphereGeometry args={[0.165, 8, 6]} />
+              <meshStandardMaterial color="#52463f" roughness={0.9} />
+            </mesh>
+          </group>
         ))}
-        <mesh castShadow position={[0, 1.48, 0]} scale={[1.0, 0.96, 1.56]}>
-          <sphereGeometry args={[1.02, 12, 10]} />
-          <meshStandardMaterial color="#27272a" roughness={0.95} />
+        {/* Layered charcoal-brown highland torso & pronounced shoulder hump */}
+        <mesh castShadow position={[0, 1.48, 0]} scale={[1.02, 0.96, 1.58]}>
+          <sphereGeometry args={[1.02, 14, 11]} />
+          <meshStandardMaterial color="#362b25" roughness={0.92} />
         </mesh>
-        <mesh castShadow position={[0, 2.08, 0.46]} scale={[0.8, 0.65, 0.85]}>
-          <sphereGeometry args={[0.76, 10, 8]} />
-          <meshStandardMaterial color="#18181b" roughness={0.96} />
+        <mesh castShadow position={[0, 2.08, 0.46]} scale={[0.82, 0.66, 0.86]}>
+          <sphereGeometry args={[0.76, 11, 8]} />
+          <meshStandardMaterial color="#463730" roughness={0.94} />
         </mesh>
-        <mesh position={[0, 0.96, 0.06]}>
+        {/* Shaggy lower coat skirt + thick rim-visible trailing tail tassel */}
+        <mesh position={[0, 0.98, 0.04]} scale={[1.02, 1.0, 1.02]}>
           <boxGeometry args={[1.76, 0.72, 2.38]} />
-          <meshStandardMaterial color="#18181b" roughness={0.96} />
+          <meshStandardMaterial color="#241d19" roughness={0.95} />
         </mesh>
-        {/* Tibetan/Ladakhi crimson prayer saddle blanket & rider */}
+        <group ref={tailRef} position={[0, 1.46, -1.36]}>
+          <mesh position={[0, -0.32, -0.22]} rotation={[0.45, 0, 0]}>
+            <coneGeometry args={[0.28, 0.96, 8]} />
+            <meshStandardMaterial color="#5c4b40" roughness={0.92} />
+          </mesh>
+          <mesh position={[0, -0.78, -0.44]}>
+            <sphereGeometry args={[0.18, 8, 7]} />
+            <meshStandardMaterial color="#786355" roughness={0.94} />
+          </mesh>
+        </group>
+        {/* Tibetan/Ladakhi crimson prayer saddle blanket with gold trim & corner tassels */}
         <mesh position={[0, 2.28, -0.1]}>
-          <boxGeometry args={[1.48, 0.18, 1.32]} />
+          <boxGeometry args={[1.54, 0.22, 1.38]} />
           <meshStandardMaterial color="#991b1b" roughness={0.68} />
         </mesh>
+        <mesh position={[0, 2.16, -0.1]}>
+          <boxGeometry args={[1.62, 0.08, 1.48]} />
+          <meshStandardMaterial color={royal.goldBright} metalness={0.58} roughness={0.34} />
+        </mesh>
+        {[-0.78, 0.78].map((tx) =>
+          [-0.68, 0.68].map((tz) => (
+            <mesh key={`yt-${tx}-${tz}`} position={[tx, 2.02, tz - 0.1]}>
+              <sphereGeometry args={[0.09, 6, 6]} />
+              <meshStandardMaterial color="#f59e0b" roughness={0.55} />
+            </mesh>
+          )),
+        )}
         <group position={[0, 2.38, -0.1]}>
-          <mesh position={[0, 0.28, 0]}>
-            <cylinderGeometry args={[0.2, 0.28, 0.58, 10]} />
+          <mesh position={[0, 0.28, 0]} scale={[1.08, 1, 0.85]}>
+            <cylinderGeometry args={[0.21, 0.27, 0.58, 10]} />
             <meshStandardMaterial color="#1d4ed8" roughness={0.65} />
           </mesh>
-          <mesh position={[0, 0.72, 0]}>
-            <sphereGeometry args={[0.18, 10, 10]} />
+          <mesh position={[0, 0.6, 0]}>
+            <sphereGeometry args={[0.2, 9, 7]} />
+            <meshStandardMaterial color="#1d4ed8" roughness={0.65} />
+          </mesh>
+          <mesh position={[0, 0.8, 0]}>
+            <sphereGeometry args={[0.175, 10, 9]} />
             <meshStandardMaterial color="#8d5524" roughness={0.75} />
           </mesh>
-          <mesh position={[0, 0.84, -0.02]}>
-            <sphereGeometry args={[0.21, 10, 8]} />
+          <mesh position={[0, 0.92, -0.02]} scale={[1.15, 0.64, 1.15]}>
+            <sphereGeometry args={[0.195, 10, 8]} />
             <meshStandardMaterial color="#f59e0b" roughness={0.55} />
           </mesh>
         </group>
-        {/* Head, brass neck bell & curved white horns */}
-        <mesh castShadow position={[0, 1.82, 1.38]}>
+        {/* Head, red collar, brass neck bell & curved white horns */}
+        <mesh castShadow position={[0, 1.82, 1.38]} scale={[0.92, 0.96, 1.08]}>
           <sphereGeometry args={[0.58, 12, 10]} />
           <meshStandardMaterial color="#27272a" roughness={0.94} />
         </mesh>
-        <mesh position={[0, 1.24, 1.48]}>
+        <mesh position={[0, 1.62, 1.88]} scale={[0.7, 0.6, 0.7]}>
+          <sphereGeometry args={[0.38, 9, 7]} />
+          <meshStandardMaterial color="#3f3f46" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, 1.5, 1.24]} rotation={[Math.PI / 2 - 0.35, 0, 0]}>
+          <torusGeometry args={[0.48, 0.08, 6, 14]} />
+          <meshStandardMaterial color="#dc2626" roughness={0.65} />
+        </mesh>
+        <mesh position={[0, 1.16, 1.52]}>
           <sphereGeometry args={[0.18, 8, 8]} />
           <meshStandardMaterial color={royal.goldBright} metalness={0.88} roughness={0.2} />
         </mesh>
-        {[-0.52, 0.52].map((hx) => (
-          <mesh key={hx} position={[hx, 2.22, 1.34]} rotation={[0.18, 0, hx > 0 ? -0.92 : 0.92]}>
-            <coneGeometry args={[0.1, 0.92, 7]} />
+        {[-0.56, 0.56].map((hx) => (
+          <mesh key={hx} position={[hx, 2.24, 1.32]} rotation={[0.24, 0, hx > 0 ? -0.96 : 0.96]}>
+            <coneGeometry args={[0.11, 1.08, 8]} />
             <meshStandardMaterial color="#f1f5f9" roughness={0.62} />
           </mesh>
         ))}
         {blessed && (
-          <mesh position={[0, 3.45, -0.1]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh position={[0, 3.55, -0.1]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[1.05, 0.032, 8, 30]} />
             <meshStandardMaterial color={royal.goldBright} emissive={royal.gold} emissiveIntensity={1.2} />
           </mesh>

@@ -536,24 +536,91 @@ export function getOuterBiomeHeight(x: number, z: number): number {
 }
 
 /**
+ * Shared analytical height for the Eurasian / South Asian continent north of Sir Creek & Sundarbans.
+ * Used identically by both `buildContinentalLandGeometry` AND `getTerrainHeight` so riding across
+ * Kashmir, Ladakh, Aksai Chin, Tibet foothills, and Arunachal NEVER drops through the mesh!
+ */
+export function getContinentalHeight(x: number, z: number): number {
+  // Curved southern shoreline limit marking the REAL ocean boundary:
+  // west of India (Sir Creek z ~ -32) -> north of mainland -> east of India (Sundarbans z ~ -10)
+  const westT = smoothstep(-24, 140, x)
+  const coastZLimit = -32 + westT * 22
+  if (z >= coastZLimit) {
+    return -1.35
+  }
+
+  const landFade = smoothstep(coastZLimit, coastZLimit - 14, z)
+  // Solid continental base always safely above sea level (-0.88) to eliminate water peeking under mountains
+  let h = 0.08 + fbm(x * 0.014 + 1.2, z * 0.014 + 3.4, 3) * 1.15
+
+  // 1. NW Rajasthan / Sindh continuous golden Thar Desert dunes (strictly north of Rann of Kutch!)
+  if (x < -82 && z < -42) {
+    const desertW = smoothstep(-82, -118, x) * smoothstep(-42, -62, z)
+    const warp = fbm(x * 0.025, z * 0.025, 2) * 3.0
+    const dune = Math.pow(Math.sin(x * 0.075 + warp) * 0.5 + 0.5, 1.4) * 8.5
+    const farLift = smoothstep(-150, -340, x) * 14.0
+    h = Math.max(h, (dune + farLift) * desertW)
+  }
+
+  // 2. Northern Himalayan continuous foothills & SOLID elevated Tibetan Plateau (zero water beneath!)
+  if (z < -92 && x > -185 && x < 310) {
+    const northT = smoothstep(-92, -148, z)
+    const ridge = ridgedFbm(x * 0.016 + 2.3, z * 0.018 + 1.7, 4)
+    const foot = fbm(x * 0.013 + 5.1, z * 0.013 + 4.3, 3)
+    const tibetRamp = smoothstep(-165, -245, z) * 9.5
+    const mtn = (tibetRamp + Math.pow(ridge, 1.22) * 28.0 + foot * 7.5) * northT
+    h = Math.max(h, mtn)
+  }
+
+  // 3. Solid Tibetan high steppe & Trans-Himalayan floor across the ENTIRE far north/NE border
+  if (z < -150) {
+    const plateauT = smoothstep(-150, -210, z)
+    const steppe = fbm(x * 0.01 + 4.4, z * 0.01 + 2.1, 3) * 6.5
+    h = Math.max(h, 4.2 + plateauT * 10.5 + steppe)
+  }
+
+  // 4. Far-west / NW mountains (Balochistan / Hindu Kush behind Punjab)
+  if (x < -120 && z < -130) {
+    const nwT = smoothstep(-120, -210, x) * smoothstep(-130, -190, z)
+    const nwRidge = ridgedFbm(x * 0.018 + 9.2, z * 0.018 + 4.1, 4)
+    h = Math.max(h, nwRidge * 38.0 * nwT)
+  }
+
+  // 5. NE forested hills (Myanmar / Bhutan / eastern Tibet borderlands — zero ocean gap east of Arunachal!)
+  if (x > 110 && z < -10) {
+    const neFloor = smoothstep(110, 148, x) * smoothstep(-10, -28, z) * 1.6
+    const neT = smoothstep(154, 206, x) * smoothstep(-10, -38, z)
+    const hill = fbm(x * 0.018 + 3.7, z * 0.018 + 8.1, 3)
+    const ridge = ridgedFbm(x * 0.02 + 1.4, z * 0.02 + 2.9, 3)
+    h = Math.max(h, neFloor + (hill * 16.0 + ridge * 14.0) * neT)
+  }
+
+  // 6. Lush flat Punjab five-river plains (keep low & fertile for mustard fields & rivers!)
+  const punjabMask =
+    Math.exp(-Math.pow((x + 84) / 46, 2) - Math.pow((z + 110) / 34, 2))
+  if (punjabMask > 0.35 && z > -152) {
+    h = h * (1 - punjabMask * 0.65) + 0.14 * (punjabMask * 0.65)
+  }
+
+  // Smooth drop to sea level ONLY along the southern Gujarat/Bengal ocean border
+  return -1.35 * (1 - landFade) + h * landFade
+}
+
+/**
  * Continuous Eurasian / South Asian continental landmass spanning north of
  * Sir Creek (Gujarat coast z ~ -32) and Sundarbans (Bengal coast z ~ -10).
- * Eliminates the unnatural "ocean on all sides" moat:
- *  - NW Rajasthan border continues as wind-rippled golden Thar Desert dunes
- *  - Punjab border showcases fertile mustard & emerald wheat river basins
- *  - North border rises seamlessly into pine-clad Himalayan foothills & snow peaks
- *  - NE border rolls continuously into misty emerald forested hills
- *  - South of Sir Creek / Sundarbans stays 100% open sparkling ocean!
+ * Solid across Tibet, Kashmir, Ladakh, Nepal, Bhutan, Arunachal & Myanmar —
+ * zero water bodies peeking underneath the Himalayas!
  */
 export function buildContinentalLandGeometry(
   isInsideIndia: (x: number, z: number) => boolean,
 ): BufferGeometry {
-  const segX = 112
-  const segZ = 84
-  const minX = -520
-  const maxX = 520
-  const minZ = -480
-  const maxZ = 8
+  const segX = 128
+  const segZ = 96
+  const minX = -540
+  const maxX = 540
+  const minZ = -520
+  const maxZ = 10
 
   const cols = segX + 1
   const rows = segZ + 1
@@ -570,69 +637,16 @@ export function buildContinentalLandGeometry(
       const vx = i / segX
       const x = minX + (maxX - minX) * vx
 
-      // Curved southern shoreline limit marking real ocean boundary:
-      // west of India (Sir Creek z ~ -32) -> north of mainland -> east of India (Sundarbans z ~ -10)
       const westT = smoothstep(-24, 140, x)
       const coastZLimit = -32 + westT * 22
 
       let y = -1.35
-      if (z < coastZLimit && !isInsideIndia(x, z)) {
-        const landFade = smoothstep(coastZLimit, coastZLimit - 14, z)
-        // Base rolling continent slightly below playable India border so coastlines never z-fight
-        let h = -0.08 + fbm(x * 0.015 + 1.2, z * 0.015 + 3.4, 3) * 0.9
-
-        // 1. NW Rajasthan / Sindh continuous golden Thar Desert dunes (strictly north of Rann of Kutch!)
-        if (x < -82 && z < -42) {
-          const desertW = smoothstep(-82, -118, x) * smoothstep(-42, -62, z)
-          const warp = fbm(x * 0.025, z * 0.025, 2) * 3.0
-          const dune = Math.pow(Math.sin(x * 0.075 + warp) * 0.5 + 0.5, 1.4) * 8.5
-          const farLift = smoothstep(-150, -340, x) * 14.0
-          h = Math.max(h, (dune + farLift) * desertW)
-        }
-
-        // 2. Northern Himalayan continuous foothills & valleys (eliminates ocean gap behind viaduct!)
-        if (z < -94 && x > -170 && x < 290) {
-          const northT = smoothstep(-94, -142, z)
-          const ridge = ridgedFbm(x * 0.018 + 2.3, z * 0.02 + 1.7, 4)
-          const foot = fbm(x * 0.014 + 5.1, z * 0.014 + 4.3, 3)
-          let mtn = (Math.pow(ridge, 1.25) * 30.0 + foot * 8.0) * northT
-          // Carve a graceful valley pocket directly around Kallanai Dam (42, -118) so its reservoir shows!
-          const dDam = Math.hypot(x - 42, z + 118)
-          if (dDam < 36) {
-            mtn *= smoothstep(18, 36, dDam)
-            if (dDam < 26) h = -0.35
-          }
-          // Keep the Himalayan Toy Train viaduct central corridor open beneath its arches (pine valley floor)
-          if (Math.abs(x) < 62 && z > -172 && z < -144) {
-            mtn *= 0.28 + 0.72 * smoothstep(32, 62, Math.abs(x))
-          }
-          h = Math.max(h, mtn)
-        }
-
-        // 3. Far-west / NW mountains (Balochistan / Hindu Kush frame behind Punjab)
-        if (x < -120 && z < -130) {
-          const nwT = smoothstep(-120, -210, x) * smoothstep(-130, -190, z)
-          const nwRidge = ridgedFbm(x * 0.018 + 9.2, z * 0.018 + 4.1, 4)
-          h = Math.max(h, nwRidge * 38.0 * nwT)
-        }
-
-        // 4. NE forested hills (Myanmar / Bhutan / Tibet borderlands extending east of NE India)
-        if (x > 110 && z < -10) {
-          const neT = smoothstep(110, 152, x) * smoothstep(-10, -34, z)
-          const hill = fbm(x * 0.02 + 3.7, z * 0.02 + 8.1, 4)
-          const ridge = ridgedFbm(x * 0.022 + 1.4, z * 0.022 + 2.9, 3)
-          h = Math.max(h, (hill * 18.0 + ridge * 16.0) * neT)
-        }
-
-        // 5. Lush flat Punjab five-river plains (keep low & fertile for mustard fields & rivers!)
-        const punjabMask =
-          Math.exp(-Math.pow((x + 88) / 48, 2) - Math.pow((z + 96) / 36, 2))
-        if (punjabMask > 0.35) {
-          h = h * (1 - punjabMask * 0.65) + 0.12 * (punjabMask * 0.65)
-        }
-
-        // Smooth drop to sea level right along southern Gujarat/Bengal border
-        y = -1.35 * (1 - landFade) + h * landFade
+      if (z < coastZLimit) {
+        const contH = getContinentalHeight(x, z)
+        // Inside India's playable heartland, keep continental mesh safely recessed under flatland
+        // AND avoid tall border ramp walls adjacent to Bengal/Assam/NE terrain
+        const inNE = x > 100 && z > -76
+        y = isInsideIndia(x, z) ? Math.min(contH, -0.22) : inNE ? Math.min(contH, 1.8) : contH
       }
 
       positions[ptr * 3] = x
@@ -649,8 +663,8 @@ export function buildContinentalLandGeometry(
       const b = a + 1
       const c = a + cols
       const d = c + 1
-      // Keep only quads that actually rise above ocean floor so ocean stays super clean!
-      if (heights[a] > -0.95 || heights[b] > -0.95 || heights[c] > -0.95 || heights[d] > -0.95) {
+      // Keep every continental quad above seafloor so NO water gap can ever open under Tibet/Himalayas/NE
+      if (heights[a] > -0.92 || heights[b] > -0.92 || heights[c] > -0.92 || heights[d] > -0.92) {
         indices.push(a, c, b, b, c, d)
       }
     }
@@ -669,6 +683,7 @@ export function buildContinentalLandGeometry(
   const cMustard = new Color('#d9b44a')
   const cThar = new Color('#dfb06c')
   const cTharCrest = new Color('#edd08e')
+  const cTibetSteppe = new Color('#8d8473')
   const cDeodar = new Color('#26543a')
   const cForestNE = new Color('#235c36')
   const cRock = new Color('#5f6b7a')
@@ -685,7 +700,7 @@ export function buildContinentalLandGeometry(
     cTmp.copy(cGrass).lerp(cDeodar, n * 0.35)
 
     // Punjab fertile agricultural patchwork: emerald wheat + golden mustard stripes!
-    const punjab = Math.exp(-Math.pow((x + 88) / 52, 2) - Math.pow((z + 96) / 38, 2))
+    const punjab = Math.exp(-Math.pow((x + 84) / 50, 2) - Math.pow((z + 110) / 36, 2))
     if (punjab > 0.12) {
       const fieldStripe = Math.sin(x * 0.16 + Math.cos(z * 0.12) * 1.4) * 0.5 + 0.5
       const cropCol = cPunjabCrop.clone().lerp(cMustard, fieldStripe * 0.58)
@@ -699,7 +714,13 @@ export function buildContinentalLandGeometry(
       cTmp.lerp(sandCol, clamp01(desert))
     }
 
-    // NE misty emerald forest hills
+    // Arid high-altitude Tibetan Plateau ochre-slate steppe north of the Himalayas
+    const tibetMask = smoothstep(-168, -225, z) * smoothstep(-120, -40, x) * (1 - smoothstep(180, 280, x))
+    if (tibetMask > 0.02) {
+      cTmp.lerp(cTibetSteppe, tibetMask * 0.72)
+    }
+
+    // NE misty emerald forest hills (Myanmar, Bhutan & eastern borders)
     const eastHills = smoothstep(104, 148, x) * smoothstep(-8, -32, z)
     if (eastHills > 0.02) {
       cTmp.lerp(cForestNE, eastHills * 0.82)
@@ -707,7 +728,7 @@ export function buildContinentalLandGeometry(
 
     // Himalayan elevation ramp: pine foothills -> slate granite -> snow crests
     if (y > 3.5) {
-      cTmp.lerp(cDeodar, smoothstep(3.5, 11.0, y) * 0.72)
+      cTmp.lerp(cDeodar, smoothstep(3.5, 11.0, y) * 0.72 * (1 - tibetMask * 0.6))
       cTmp.lerp(cRock, smoothstep(11.0, 21.0, y) * (0.45 + 0.55 * (1 - smoothstep(0.58, 0.86, ny))))
       cTmp.lerp(cSnow, smoothstep(22.0, 31.0, y) * smoothstep(0.52, 0.82, ny) * 0.92)
     }

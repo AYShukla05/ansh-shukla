@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 export type CompanionMood = 'idle' | 'curious' | 'thinking' | 'happy' | 'acting' | 'listening'
-export type CompanionSurface = 'landing' | 'choco-island' | 'ice-island'
+export type CompanionSurface = 'landing' | 'choco-island' | 'ice-island' | 'aether-sky-forge'
 
 export interface CompanionToolTrace {
   id: string
@@ -82,7 +82,7 @@ export interface CompanionMessage {
 
 export interface WorldCommand {
   id: number
-  targetWorld: 'choco-island' | 'ice-island'
+  targetWorld: 'choco-island' | 'ice-island' | 'aether-sky-forge'
   kind: 'start_tour' | 'stop_tour' | 'visit_district' | 'visit_summit' | 'set_lighting' | 'celebrate' | 'inspect_project'
   districtId?: string
   openPanel?: boolean

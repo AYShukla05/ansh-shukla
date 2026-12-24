@@ -76,12 +76,19 @@ const STARTERS_BY_SURFACE: Record<CompanionSurface, readonly string[]> = {
     'Switch the sky to alpenglow',
     'Take me to the Southern Alps Summit',
   ],
+  'aether-sky-forge': [
+    'Why should we hire Ansh?',
+    'How can Ansh help our business with AI?',
+    PASTE_JD_STARTER,
+    'Show me Ansh’s standout projects',
+  ],
 }
 
 const SURFACE_LABELS: Record<CompanionSurface, string> = {
   landing: 'Ansh’s AI Representative',
   'choco-island': 'Ansh’s AI Representative · Bonbon Isle',
   'ice-island': 'Ansh’s AI Representative · Aurora Isle',
+  'aether-sky-forge': 'Ansh’s AI Representative · Aether Sky-Forge',
 }
 
 const WELCOME_COPY: Record<CompanionSurface, string> = {
@@ -91,12 +98,15 @@ const WELCOME_COPY: Record<CompanionSurface, string> = {
     'Welcome to Bonbon Isle. Ask why teams hire Ansh, launch a guided tour, or shift the island sky.',
   'ice-island':
     'Welcome to Aurora Isle. Ask how Ansh delivers results, start the expedition tour, or change the polar sky.',
+  'aether-sky-forge':
+    'Welcome to Aether Sky-Forge. Pilot the enchanted broom or brass dirigible across floating landmarks, toggle Day to Lantern Night, or ask about Ansh.',
 }
 
 const GREETING_COPY: Record<CompanionSurface, string> = {
   landing: 'see why teams hire Ansh, paste a JD, or explore a 3D world.',
   'choco-island': 'start a guided tour, shift the sky, or ask about Ansh.',
   'ice-island': 'start the expedition, shift the sky, or ask about Ansh.',
+  'aether-sky-forge': 'fly between floating landmarks, switch to lantern night, or ask about Ansh.',
 }
 
 const SECTION_LABELS: Record<string, string> = {

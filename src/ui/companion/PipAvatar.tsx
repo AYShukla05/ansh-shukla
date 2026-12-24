@@ -38,6 +38,13 @@ const SURFACE_BACKDROPS: Record<
     rimEnd: '#34f5c5',
     glow: 'rgba(56, 189, 248, 0.26)',
   },
+  'aether-sky-forge': {
+    bgTop: '#24364a',
+    bgBottom: '#131b29',
+    rimStart: '#ecc165',
+    rimEnd: '#2e8b82',
+    glow: 'rgba(76, 181, 171, 0.24)',
+  },
 }
 
 /**

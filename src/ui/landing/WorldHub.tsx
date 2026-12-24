@@ -122,7 +122,7 @@ function WorldCard({
   const [sphereLost, setSphereLost] = useState(false)
   const [sphereFailed, setSphereFailed] = useState(false)
 
-  const useCollector = world.id === 'choco-island' || world.id === 'ice-island'
+  const useCollector = world.id === 'choco-island' || world.id === 'ice-island' || world.id === 'aether-sky-forge'
   const plinthTheme = world.id === 'choco-island' ? 'cocoa' : 'obsidian'
   const chunksReady = Boolean(GlassSphere && PreviewScene)
   const canUseWebGL = webglSupported && !loadFailed && !sphereFailed
@@ -331,7 +331,7 @@ function WorldCard({
                 <GlassSphere
                   rimColor={world.accentColor}
                   skyColor={world.backdropColor ?? '#0c1020'}
-                  daylight={world.id === 'choco-island'}
+                  daylight={world.id === 'choco-island' || world.id === 'aether-sky-forge'}
                   eyeLevel={world.id === 'ice-island'}
                   clearcoatGlass={world.id === 'ice-island'}
                   collectorPlinth={useCollector}

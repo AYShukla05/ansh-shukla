@@ -1557,3 +1557,56 @@ body.choco-telescope-mode .pip-root {
     transition: none !important;
   }
 }
+
+
+/* Aether Sky-Forge Companion Theme */
+.pip-root--aether-sky-forge {
+  --pip-bg: rgba(19, 25, 36, 0.96);
+  --pip-surface: rgba(30, 41, 59, 0.94);
+  --pip-surface-hover: rgba(42, 56, 78, 0.98);
+  --pip-card-bg: rgba(15, 20, 30, 0.96);
+  --pip-concierge-bg: rgba(76, 181, 171, 0.1);
+  --pip-concierge-border: rgba(76, 181, 171, 0.4);
+  --pip-user-bg: rgba(46, 139, 130, 0.24);
+  --pip-user-border: rgba(236, 193, 101, 0.42);
+  --pip-border: rgba(201, 146, 56, 0.34);
+  --pip-border-strong: rgba(236, 193, 101, 0.62);
+  --pip-accent: #ecc165;
+  --pip-accent-ink: #141a24;
+  --pip-accent-soft: rgba(236, 193, 101, 0.14);
+  --pip-ramp: #4cb5ab;
+  --pip-text: #f7f1e3;
+  --pip-muted: #b8b0a0;
+  --pip-shadow: 0 22px 54px rgba(8, 12, 20, 0.62), 0 0 0 1px rgba(236, 193, 101, 0.1) inset;
+  --pip-trigger-bg: #182235;
+  --pip-trigger-shadow: 0 12px 28px rgba(8, 12, 20, 0.58), 0 0 18px rgba(76, 181, 171, 0.22);
+  --pip-code-bg: rgba(11, 15, 23, 0.8);
+
+  left: calc(env(safe-area-inset-left, 0px) + 18px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  align-items: flex-start;
+}
+
+.pip-root--aether-sky-forge .pip-drawer,
+.pip-root--choco-island .pip-greeting,
+.pip-root--ice-island .pip-greeting,
+.pip-root--origami-grove .pip-greeting,
+.pip-root--royal-india .pip-greeting,
+.pip-root--aether-sky-forge .pip-greeting,
+.pip-root--choco-island .pip-dock-label,
+.pip-root--ice-island .pip-dock-label,
+.pip-root--origami-grove .pip-dock-label,
+.pip-root--royal-india .pip-dock-label,
+.pip-root--aether-sky-forge .pip-dock-label {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.pip-root--aether-sky-forge .pip-drawer {
+    max-height: calc(100dvh - 178px);
+  }
+
+.pip-root--aether-sky-forge {
+    left: calc(env(safe-area-inset-left, 0px) + 16px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 206px);
+  }

@@ -9,6 +9,8 @@ const worldLoaders: Record<string, () => WorldModule> = {
     import('../worlds/chocoIsland/ChocoIslandWorld').then((m) => ({ default: m.ChocoIslandWorld })),
   'ice-island': () =>
     import('../worlds/iceIsland/IceIslandWorld').then((m) => ({ default: m.IceIslandWorld })),
+  'aether-sky-forge': () =>
+    import('../worlds/aetherSkyForge/AetherSkyForgeWorld').then((m) => ({ default: m.AetherSkyForgeWorld })),
 }
 
 const previewLoaders: Record<string, () => PreviewModule> = {
@@ -19,6 +21,10 @@ const previewLoaders: Record<string, () => PreviewModule> = {
   'ice-island': () =>
     import('../worlds/iceIsland/preview/IceIslandPreview').then((m) => ({
       default: m.IceIslandPreview,
+    })),
+  'aether-sky-forge': () =>
+    import('../worlds/aetherSkyForge/preview/AetherSkyForgePreview').then((m) => ({
+      default: m.AetherSkyForgePreview,
     })),
 }
 
@@ -92,6 +98,7 @@ export function preloadWorld(id: string): void {
 
 const ChocoIslandWorld = lazy(() => loadWorld('choco-island'))
 const IceIslandWorld = lazy(() => loadWorld('ice-island'))
+const AetherSkyForgeWorld = lazy(() => loadWorld('aether-sky-forge'))
 
 export interface WorldComponentProps {
   onExitWorld: () => void
@@ -144,6 +151,19 @@ export const worldRegistry: WorldEntry[] = [
     loadingHint: 'Sculpting the glaciers & igniting the aurora sky...',
     featured: true,
     component: IceIslandWorld,
+  },
+  {
+    id: 'aether-sky-forge',
+    name: 'Aether Sky-Forge',
+    tagline: 'Pilot a brass dirigible across a floating clockwork academy from noon to candlelit night',
+    accentColor: '#4cb5ab',
+    backdropColor: '#1f2c48',
+    previewImage: '/previews/aether-sky-forge.png',
+    highlighted: false,
+    reelHighlights: ['Dirigible Flight', 'Day ↔ Lantern Night', '6 Sky Landmarks'],
+    loadingHint: 'Winding the brass gears & lighting the sky lanterns...',
+    featured: true,
+    component: AetherSkyForgeWorld,
   },
 ]
 

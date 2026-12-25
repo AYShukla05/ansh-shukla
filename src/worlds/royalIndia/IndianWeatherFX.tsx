@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, CanvasTexture, Color, type Group, type InstancedMesh, Object3D, Quaternion, Vector3 } from 'three'
+import { AdditiveBlending, CanvasTexture, Color, DoubleSide, type Group, type InstancedMesh, Object3D, Quaternion, Vector3 } from 'three'
 import { elephantState } from './elephantState'
 import { POOL_CENTER, POOL_WATER_Y } from './islandConfig'
 import { playFireworkSound } from './royalAudio'
@@ -825,13 +825,13 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
         {holiCarpets.map((hc, i) => (
           <group key={i} position={[hc.x, 0.055, hc.z]}>
             <mesh rotation={[-Math.PI / 2, 0, i * 0.8]}>
-              <circleGeometry args={[hc.r, 18]} />
-              <meshBasicMaterial color={hc.c} transparent opacity={0.62} depthWrite={false} />
+              <planeGeometry args={[hc.r * 2.15, hc.r * 2.15]} />
+              <meshBasicMaterial map={glowTex} color={hc.c} transparent opacity={0.56} depthWrite={false} />
             </mesh>
             {/* Smaller denser central colored sand smear */}
             <mesh rotation={[-Math.PI / 2, 0, i * 1.3]} position={[0.4, 0.008, -0.3]}>
-              <circleGeometry args={[hc.r * 0.52, 14]} />
-              <meshBasicMaterial color={HOLI_HEX[(i + 2) % HOLI_HEX.length]} transparent opacity={0.78} depthWrite={false} />
+              <planeGeometry args={[hc.r * 1.15, hc.r * 1.15]} />
+              <meshBasicMaterial map={glowTex} color={HOLI_HEX[(i + 2) % HOLI_HEX.length]} transparent opacity={0.68} depthWrite={false} />
             </mesh>
             {/* Tiny heaped pile of gulal powder at edges of major carpets */}
             {i % 2 === 0 && (
@@ -989,8 +989,8 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
 
       {/* Interactive Holi burst gulal clouds */}
       <instancedMesh ref={holiRef} args={[undefined, undefined, holiCount]} frustumCulled={false}>
-        <sphereGeometry args={[0.42, 12, 10]} />
-        <meshBasicMaterial transparent opacity={0.44} depthWrite={false} />
+        <planeGeometry args={[1.1, 1.1]} />
+        <meshBasicMaterial map={glowTex} transparent opacity={0.38} side={DoubleSide} depthWrite={false} />
       </instancedMesh>
 
       {/* Ambient swirling Holi gulal powder clouds across courtyard */}
@@ -1000,8 +1000,8 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
         visible={false}
         frustumCulled={false}
       >
-        <sphereGeometry args={[0.58, 12, 10]} />
-        <meshBasicMaterial transparent opacity={0.38} depthWrite={false} />
+        <planeGeometry args={[1.55, 1.55]} />
+        <meshBasicMaterial map={glowTex} transparent opacity={0.32} side={DoubleSide} depthWrite={false} />
       </instancedMesh>
 
       {/* Colorful flying kites (patang) drifting high across the Holi spring sky */}

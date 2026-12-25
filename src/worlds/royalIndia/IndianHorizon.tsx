@@ -241,6 +241,10 @@ function HimalayanMistBands({ mistTex }: { mistTex: CanvasTexture }) {
       { x: 145, y: 36, z: -224, w: 225, h: 38, ry: -0.38, speed: 0.07 },
       { x: -62, y: 58, z: -312, w: 280, h: 52, ry: 0.14, speed: -0.04 },
       { x: 96, y: 54, z: -306, w: 265, h: 48, ry: -0.2, speed: 0.05 },
+      // Subtle low midground mist bands hugging river valley & fort skirts during Monsoon
+      { x: -68, y: 12, z: -18, w: 92, h: 18, ry: 0.25, speed: 0.12 },
+      { x: 8, y: 9.5, z: -64, w: 118, h: 16, ry: -0.06, speed: -0.09 },
+      { x: 74, y: 14, z: -58, w: 105, h: 18, ry: -0.28, speed: 0.1 },
     ],
     [],
   )
@@ -251,7 +255,7 @@ function HimalayanMistBands({ mistTex }: { mistTex: CanvasTexture }) {
     const t = state.clock.elapsedTime
     const mood = useRoyalStore.getState().weatherMood
     const targetOp =
-      mood === 'monsoon' ? 0.56 : mood === 'morning' ? 0.34 : mood === 'sunset' ? 0.28 : 0.12
+      mood === 'monsoon' ? 0.54 : mood === 'morning' ? 0.28 : mood === 'sunset' ? 0.22 : 0.08
     const targetColor = MIST_COLORS[mood]
 
     if (mistGroupRef.current) {

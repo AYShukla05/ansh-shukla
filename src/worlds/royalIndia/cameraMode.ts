@@ -2,25 +2,25 @@ export type CameraMode = 'follow' | 'orbit'
 
 export const cameraModeState = {
   mode: 'follow' as CameraMode,
-  orbitYaw: Math.PI, // Match spawn looking North
-  orbitPitch: 0.29,
-  orbitDistance: 15.8,
+  orbitYaw: Math.PI + 0.14, // Soft 8 deg heroic 3/4 arrival angle keeping left pillar & blue city clear
+  orbitPitch: 0.305,
+  orbitDistance: 16.2,
   snapPending: false,
   introActive: false,
   introStartedAt: 0,
   manualMoveActive: false,
-  moveRefYaw: Math.PI,
+  moveRefYaw: Math.PI + 0.14,
   userDragging: false,
   recenterPending: false,
 }
 
 export function startArrivalIntro(): void {
   cameraModeState.mode = 'follow'
-  cameraModeState.orbitYaw = Math.PI
-  cameraModeState.orbitPitch = 0.29
-  cameraModeState.orbitDistance = 15.8
+  cameraModeState.orbitYaw = Math.PI + 0.14
+  cameraModeState.orbitPitch = 0.305
+  cameraModeState.orbitDistance = 16.2
   cameraModeState.manualMoveActive = false
-  cameraModeState.moveRefYaw = Math.PI
+  cameraModeState.moveRefYaw = Math.PI + 0.14
   cameraModeState.userDragging = false
   cameraModeState.recenterPending = false
   const prefersReduced =

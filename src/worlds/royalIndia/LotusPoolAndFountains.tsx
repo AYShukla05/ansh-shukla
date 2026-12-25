@@ -75,6 +75,7 @@ export function LotusPoolAndFountains() {
   const kalashaGeo = useMemo(() => getKalashaFinialGeometry(), [])
   const wheelLRef = useRef<Mesh>(null)
   const wheelRRef = useRef<Mesh>(null)
+  const rippleRef = useRef<Group>(null)
   const floatingDiyas = useRoyalStore((s) => s.floatingDiyas)
   const userDiyaGroupRef = useRef<Group>(null)
 
@@ -83,6 +84,19 @@ export function LotusPoolAndFountains() {
     const t = clock.elapsedTime
     if (wheelLRef.current) wheelLRef.current.rotation.y += dt * 0.25
     if (wheelRRef.current) wheelRRef.current.rotation.y += dt * 0.25
+    if (rippleRef.current) {
+      const mood = useRoyalStore.getState().weatherMood
+      const moodGain = mood === 'diwali' ? 0.55 : mood === 'sunset' ? 0.42 : mood === 'monsoon' ? 0.36 : 0.24
+      rippleRef.current.children.forEach((child, i) => {
+        const phase = (t * 0.22 + i * 0.5) % 1
+        const s = 0.92 + phase * 0.26
+        child.scale.set(s, s, 1)
+        const mat = (child as Mesh).material as { opacity?: number } | undefined
+        if (mat && typeof mat.opacity === 'number') {
+          mat.opacity = moodGain * Math.sin(phase * Math.PI)
+        }
+      })
+    }
     if (userDiyaGroupRef.current) {
       userDiyaGroupRef.current.children.forEach((child, i) => {
         child.position.y = 0.32 + Math.sin(t * 2.1 + i) * 0.03
@@ -115,6 +129,15 @@ export function LotusPoolAndFountains() {
         <torusGeometry args={[10.55, 0.22, 8, 48]} />
         <meshStandardMaterial color="#b9834e" roughness={0.8} />
       </mesh>
+      {/* Animated golden shimmer ripple halos expanding around the Sun-Chariot plaza */}
+      <group ref={rippleRef} position={[0, 0.055, 3]}>
+        {[0, 1].map((ri) => (
+          <mesh key={ri} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[10.65, 11.15, 48]} />
+            <meshBasicMaterial color="#fde68a" transparent opacity={0.22} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
 
       {/* Central Golden Sun-Chariot Dais with twin rotating carved Konark wheels */}
       <group position={[0, 0.12, 3]}>

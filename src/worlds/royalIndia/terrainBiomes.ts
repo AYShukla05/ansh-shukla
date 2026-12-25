@@ -188,14 +188,14 @@ export interface HimalayaLayerSpec {
 
 export function buildHimalayaLayerGeometry({ layer }: HimalayaLayerSpec): BufferGeometry {
   const cSnowBright = new Color('#f4f8ff')
-  const cSnowShadow = new Color('#c9dbf2')
-  const cGraniteLight = new Color('#697791')
-  const cGraniteDark = new Color('#3b465c')
-  const cAlpineScree = new Color('#5b6475')
-  const cDeodar = new Color('#264f3a')
-  const cDeodarLight = new Color('#356a4b')
-  const cMistySlate = new Color('#596c87')
-  const cBaseEarth = new Color('#47574c')
+  const cSnowShadow = new Color('#cedef3')
+  const cGraniteLight = new Color('#7f8da6')
+  const cGraniteDark = new Color('#586882')
+  const cAlpineScree = new Color('#758498')
+  const cDeodar = new Color('#3f6858')
+  const cDeodarLight = new Color('#528068')
+  const cMistySlate = new Color('#7589a3')
+  const cBaseEarth = new Color('#64786e')
 
   if (layer === 'greater') {
     return buildCurvedArcTerrain({
@@ -374,10 +374,10 @@ export function buildTharDunesGeometry(): BufferGeometry {
  * eastern horizon with subtle terraced contour ridges & misty forest crowns.
  */
 export function buildGhatsHillsGeometry(): BufferGeometry {
-  const cLush = new Color('#2e6c3b')
-  const cBrightTea = new Color('#4d8e46')
-  const cDarkForest = new Color('#1f4c30')
-  const cMistCrown = new Color('#36685b')
+  const cLush = new Color('#477d56')
+  const cBrightTea = new Color('#649c61')
+  const cDarkForest = new Color('#36644c')
+  const cMistCrown = new Color('#5a8784')
 
   return buildCurvedArcTerrain({
     centerAngle: GHATS_HILLS_ARC.centerAngle,

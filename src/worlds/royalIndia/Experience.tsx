@@ -34,11 +34,11 @@ import { useRoyalStore, type WeatherMood } from './royalStore'
 import { WalkTargetRing } from './WalkTargetRing'
 
 const FOG_PRESETS: Record<WeatherMood, { color: Color; near: number; far: number }> = {
-  morning: { color: new Color('#c9e0f2'), near: 112, far: 455 },
-  sunset: { color: new Color('#e8a378'), near: 98, far: 415 },
-  monsoon: { color: new Color(royal.fogMonsoon), near: 82, far: 335 },
-  holi: { color: new Color('#f6dce7'), near: 120, far: 475 },
-  diwali: { color: new Color('#090c1f'), near: 68, far: 335 },
+  morning: { color: new Color('#d4e3f0'), near: 88, far: 375 },
+  sunset: { color: new Color('#e6a076'), near: 78, far: 345 },
+  monsoon: { color: new Color(royal.fogMonsoon), near: 68, far: 295 },
+  holi: { color: new Color('#f5dce8'), near: 94, far: 390 },
+  diwali: { color: new Color('#090c1f'), near: 64, far: 315 },
 }
 
 const ENV_INTENSITY: Record<WeatherMood, number> = {

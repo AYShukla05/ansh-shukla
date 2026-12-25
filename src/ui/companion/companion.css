@@ -484,6 +484,10 @@ body.choco-telescope-mode .pip-root {
   -webkit-backdrop-filter: none;
 }
 
+.pip-root--royal-india .pip-greeting {
+  display: none;
+}
+
 @media (min-width: 641px) {
   .pip-root--choco-island .pip-drawer {
     max-height: calc(100dvh - 138px);

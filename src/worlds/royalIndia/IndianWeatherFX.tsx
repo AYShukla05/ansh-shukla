@@ -856,11 +856,11 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
               <group key={pi} position={[p.pos[0], 0, p.pos[1]]} rotation={[0, p.facing, 0]} scale={p.isMale ? 1 : 0.94}>
                 {/* Child 0: Torso & shoulders group */}
                 <group>
-                  <mesh castShadow position={[0, 1.24, 0]} scale={[p.isMale ? 1.15 : 1.04, 1, 0.78]}>
+                  <mesh position={[0, 1.24, 0]} scale={[p.isMale ? 1.15 : 1.04, 1, 0.78]}>
                     <cylinderGeometry args={[p.isMale ? 0.22 : 0.185, p.isMale ? 0.19 : 0.15, 0.5, 10]} />
                     <meshStandardMaterial color={p.kurta} roughness={0.86} />
                   </mesh>
-                  <mesh castShadow position={[0, 0.92, 0]}>
+                  <mesh position={[0, 0.92, 0]}>
                     <cylinderGeometry args={[p.isMale ? 0.195 : 0.16, p.isMale ? 0.24 : 0.245, 0.42, 10]} />
                     <meshStandardMaterial color={p.kurta} roughness={0.86} />
                   </mesh>
@@ -889,7 +889,7 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
                 <group>
                   {[-0.105, 0.105].map((lx) => (
                     <group key={lx} position={[lx, 0, 0]}>
-                      <mesh castShadow position={[0, 0.42, 0]}>
+                      <mesh position={[0, 0.42, 0]}>
                         <cylinderGeometry args={[0.095, 0.078, 0.74, 8]} />
                         <meshStandardMaterial color={p.isMale ? '#e7dfd0' : p.stain} roughness={0.86} />
                       </mesh>
@@ -906,7 +906,7 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
                     <cylinderGeometry args={[0.068, 0.078, 0.14, 8]} />
                     <meshStandardMaterial color={p.isMale ? '#8d5524' : '#a66b3f'} roughness={0.78} />
                   </mesh>
-                  <mesh castShadow position={[0, 1.79, 0.01]} scale={[0.92, 1.06, 0.96]}>
+                  <mesh position={[0, 1.79, 0.01]} scale={[0.92, 1.06, 0.96]}>
                     <sphereGeometry args={[0.175, 11, 9]} />
                     <meshStandardMaterial color={p.isMale ? '#8d5524' : '#a66b3f'} roughness={0.74} />
                   </mesh>
@@ -961,7 +961,7 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
             </mesh>
             {/* Copper water tub (balti/matka) brimming with colored Holi water */}
             <group position={[0, 0, 1.15]}>
-              <mesh castShadow position={[0, 0.32, 0]}>
+              <mesh position={[0, 0.32, 0]}>
                 <cylinderGeometry args={[0.56, 0.44, 0.64, 12]} />
                 <meshStandardMaterial color="#b45309" metalness={0.58} roughness={0.36} />
               </mesh>

@@ -44,21 +44,23 @@ const SKY_FRAG = `
   void main() {
     vec3 dir = normalize(vDir);
     float h = clamp(dir.y, 0.0, 1.0);
-    vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.28, h));
-    col = mix(col, uTop, smoothstep(0.24, 0.85, h));
+    vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.34, h));
+    col = mix(col, uTop, smoothstep(0.28, 0.92, h));
 
     // Sun glow + crisp disc (morning & sunset)
     float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
     col += uSunColor * pow(sunDot, 10.0) * 0.36 * uSunStrength;
     col += vec3(1.0, 0.96, 0.88) * smoothstep(0.9962, 0.9992, sunDot) * 1.15 * uSunStrength;
 
-    // Soft overcast monsoon cloud bands
+    // Silky feathered multi-octave cloud wisps eliminating sharp band edges
     if (uClouds > 0.01 && h > 0.02) {
-      vec2 uv = dir.xz / (h + 0.22) * 1.8 + vec2(uTime * 0.018, uTime * 0.008);
-      float c = noise(uv) * 0.65 + noise(uv * 2.4 + 3.1) * 0.35;
-      float band = smoothstep(0.32, 0.78, c) * smoothstep(0.02, 0.18, h);
-      vec3 cloudCol = mix(vec3(0.32, 0.40, 0.48), vec3(0.18, 0.23, 0.31), c);
-      col = mix(col, cloudCol, band * uClouds * 0.72);
+      vec2 uv = dir.xz / (h + 0.34) * 1.45 + vec2(uTime * 0.014, uTime * 0.006);
+      float c = noise(uv) * 0.52 + noise(uv * 2.1 + 3.1) * 0.32 + noise(uv * 4.2 + 7.4) * 0.16;
+      float band = pow(smoothstep(0.36, 0.82, c), 1.35) * smoothstep(0.02, 0.24, h) * (1.0 - smoothstep(0.76, 0.98, h) * 0.45);
+      vec3 brightCloud = mix(uHorizon, vec3(0.96, 0.95, 0.94), 0.48);
+      vec3 darkCloud = mix(vec3(0.34, 0.42, 0.5), vec3(0.22, 0.28, 0.36), c);
+      vec3 cloudCol = mix(brightCloud, darkCloud, smoothstep(0.22, 0.82, uClouds));
+      col = mix(col, cloudCol, band * mix(0.22, 0.68, uClouds));
     }
 
     // Twinkling Diwali night stars, subtle Milky Way band & silver crescent moon

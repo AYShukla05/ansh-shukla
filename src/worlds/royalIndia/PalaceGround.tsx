@@ -97,21 +97,21 @@ function buildMainlandBiomeGeometry(): BufferGeometry {
   const normals = geo.getAttribute('normal') as BufferAttribute
   const colors = new Float32Array(count * 3)
 
-  // Palette swatches for smooth noise-blended biogeography
-  const cEmerald = new Color('#3c7a40')
-  const cTropical = new Color('#2e6f3a')
-  const cSalForest = new Color('#255831')
-  const cSavanna = new Color('#7f944d')
-  const cAlluvial = new Color('#b59a5e')
-  const cDeccan = new Color('#6d6153')
-  const cThar = new Color('#ddb06c')
-  const cTharDeep = new Color('#c48f48')
+  // Palette swatches for smooth noise-blended biogeography (warm sage & sunlit meadow harmonizing with sandstone)
+  const cEmerald = new Color('#5e7d50')
+  const cTropical = new Color('#426b41')
+  const cSalForest = new Color('#335836')
+  const cSavanna = new Color('#959b5c')
+  const cAlluvial = new Color('#c2a569')
+  const cDeccan = new Color('#7c6b58')
+  const cThar = new Color('#e0b472')
+  const cTharDeep = new Color('#c9944f')
   const cRannSalt = new Color('#eef4f9')
-  const cDeodar = new Color('#27543a')
-  const cAlpineRock = new Color('#5e6875')
-  const cAlpineLight = new Color('#7c8796')
+  const cDeodar = new Color('#2e5642')
+  const cAlpineRock = new Color('#626d7c')
+  const cAlpineLight = new Color('#818c9b')
   const cSnow = new Color('#f1f6fc')
-  const cBeach = new Color('#e4cc98')
+  const cBeach = new Color('#e7cfa0')
   const cTmp = new Color()
   const cRegion = new Color()
 
@@ -127,9 +127,11 @@ function buildMainlandBiomeGeometry(): BufferGeometry {
     const rx = x + wx
     const rz = z + wz
     const texNoise = fbm(x * 0.09 + 4.1, z * 0.09 + 2.9, 2)
+    const meadowVar = fbm(x * 0.16 + 11.3, z * 0.16 + 6.7, 2)
 
-    // Base lush heartland green with organic variation
-    cTmp.copy(cEmerald).lerp(cTropical, texNoise * 0.55)
+    // Base warm sage-meadow heartland blending sunlit grass patches and deeper olive shade
+    cTmp.copy(cEmerald).lerp(cTropical, texNoise * 0.46)
+    cTmp.lerp(cSavanna, smoothstep(0.46, 0.85, meadowVar) * 0.34)
 
     // Central India Sal forests (Madhya Pradesh / Chhattisgarh)
     const salMask = Math.exp(-Math.pow((rx - 36) / 28, 2) - Math.pow((rz + 42) / 24, 2))
@@ -252,7 +254,7 @@ function KeralaHouseboat() {
 
   return (
     <group ref={boatRef} position={[-34, -0.58, 148]}>
-      <mesh position={[0, 0.45, 0]} castShadow>
+      <mesh position={[0, 0.45, 0]}>
         <boxGeometry args={[10.5, 1.1, 2.8]} />
         <meshStandardMaterial color={royal.woodTeak} roughness={0.78} />
       </mesh>
@@ -291,7 +293,7 @@ function KeralaSnakeBoat() {
 
   return (
     <group ref={ref} position={[68, -0.66, 132]}>
-      <mesh castShadow position={[0, 0.34, 0]}>
+      <mesh position={[0, 0.34, 0]}>
         <boxGeometry args={[12.4, 0.56, 1.15]} />
         <meshStandardMaterial color="#3b2316" roughness={0.76} />
       </mesh>
@@ -352,7 +354,7 @@ function KochiFishingNets() {
       {[0, 12, 24].map((ox, i) => (
         <group key={i} position={[ox, 0, i === 1 ? 3.2 : 0]} rotation={[0, i * 0.1 - 0.08, 0]}>
           {[-2.2, 2.2].map((px) => (
-            <mesh key={px} castShadow position={[px, 1.6, -2.0]}>
+            <mesh key={px} position={[px, 1.6, -2.0]}>
               <cylinderGeometry args={[0.24, 0.32, 4.8, 6]} />
               <meshStandardMaterial color="#4f3320" roughness={0.92} />
             </mesh>
@@ -363,7 +365,7 @@ function KochiFishingNets() {
             }}
             position={[0, 2.6, 0]}
           >
-            <mesh castShadow position={[0, 2.6, 3.6]} rotation={[0.62, 0, 0]}>
+            <mesh position={[0, 2.6, 3.6]} rotation={[0.62, 0, 0]}>
               <cylinderGeometry args={[0.12, 0.22, 13.5, 6]} />
               <meshStandardMaterial color="#6e4a2b" roughness={0.9} />
             </mesh>
@@ -406,15 +408,15 @@ function CoastalPalm({
 }) {
   return (
     <group position={[x, y, z]} scale={[scale, scale, scale]} rotation={[0, x * 0.3 + z * 0.2, lean]}>
-      <mesh castShadow position={[0, 1.9, 0]}>
+      <mesh position={[0, 1.9, 0]}>
         <cylinderGeometry args={[0.2, 0.35, 3.8, 8]} />
         <meshStandardMaterial color="#7c4a26" roughness={0.92} />
       </mesh>
-      <mesh castShadow position={[0.28, 4.4, 0]} rotation={[0, 0, -0.15]}>
+      <mesh position={[0.28, 4.4, 0]} rotation={[0, 0, -0.15]}>
         <cylinderGeometry args={[0.15, 0.22, 3.0, 8]} />
         <meshStandardMaterial color="#87542d" roughness={0.92} />
       </mesh>
-      <mesh castShadow position={[0.62, 6.4, 0]} rotation={[0, 0, -0.24]}>
+      <mesh position={[0.62, 6.4, 0]} rotation={[0, 0, -0.24]}>
         <cylinderGeometry args={[0.11, 0.15, 1.7, 7]} />
         <meshStandardMaterial color="#8b5a33" roughness={0.92} />
       </mesh>
@@ -674,7 +676,7 @@ function OffshoreIslands({ onGroundClick }: { onGroundClick: (e: ThreeEvent<Mous
           )
         })}
         <group position={[sriLanka.cx - 4, 0.12, sriLanka.cz - 4]}>
-          <mesh castShadow position={[0, 3.2, 0]}>
+          <mesh position={[0, 3.2, 0]}>
             <cylinderGeometry args={[0.85, 1.35, 6.4, 10]} />
             <meshStandardMaterial color="#f8fafc" roughness={0.55} />
           </mesh>
@@ -736,7 +738,7 @@ function OffshoreIslands({ onGroundClick }: { onGroundClick: (e: ThreeEvent<Mous
               <>
                 {/* Wooden lagoon jetty reaching into the turquoise waters */}
                 <group position={[islet.rx + 1.4, 0.18, 0.5]}>
-                  <mesh receiveShadow castShadow position={[0, 0, 0]}>
+                  <mesh receiveShadow position={[0, 0, 0]}>
                     <boxGeometry args={[6.2, 0.22, 1.8]} />
                     <meshStandardMaterial color="#78492a" roughness={0.88} />
                   </mesh>
@@ -749,7 +751,7 @@ function OffshoreIslands({ onGroundClick }: { onGroundClick: (e: ThreeEvent<Mous
                 </group>
                 {/* Minicoy-inspired coastal lighthouse */}
                 <group position={[-0.8, 0.48, -3.0]}>
-                  <mesh castShadow position={[0, 3.0, 0]}>
+                  <mesh position={[0, 3.0, 0]}>
                     <cylinderGeometry args={[0.68, 1.05, 6.0, 10]} />
                     <meshStandardMaterial color="#f8fafc" roughness={0.5} />
                   </mesh>
@@ -794,7 +796,7 @@ function OffshoreIslands({ onGroundClick }: { onGroundClick: (e: ThreeEvent<Mous
               <meshBasicMaterial map={reefTex} transparent opacity={0.85} depthWrite={false} />
             </mesh>
             {/* Craggy vertex-colored limestone & rainforest karst ridge */}
-            <mesh geometry={karstGeos[idx]} castShadow receiveShadow onClick={onGroundClick}>
+            <mesh geometry={karstGeos[idx]} receiveShadow onClick={onGroundClick}>
               <meshStandardMaterial vertexColors roughness={0.88} flatShading />
             </mesh>
             {Array.from({ length: isle.palms }).map((_, pi) => {
@@ -819,7 +821,7 @@ function OffshoreIslands({ onGroundClick }: { onGroundClick: (e: ThreeEvent<Mous
             <planeGeometry args={[28, 28]} />
             <meshBasicMaterial map={reefTex} transparent opacity={0.45} depthWrite={false} />
           </mesh>
-          <mesh geometry={barrenGeo} castShadow receiveShadow>
+          <mesh geometry={barrenGeo} receiveShadow>
             <meshStandardMaterial vertexColors roughness={0.94} flatShading />
           </mesh>
           {/* Recessed glowing lava crater & fissure sparks */}
@@ -1083,7 +1085,7 @@ function IndiaLakesAndRivers() {
               return (
                 <mesh
                   key={bi}
-                  castShadow
+
                   receiveShadow
                   position={[lx, groundY - lake.waterY - 0.15, lz]}
                   rotation={[0.2 * bi, 1.1 * bi, 0.15]}
@@ -1124,11 +1126,11 @@ function IndiaLakesAndRivers() {
             position={[spec.labelAt[0] + spec.plaqueOffset[0], plaqueY, spec.labelAt[1] + spec.plaqueOffset[1]]}
             rotation={[0, spec.plaqueYaw, 0]}
           >
-            <mesh castShadow position={[0, 1.1, 0]}>
+            <mesh position={[0, 1.1, 0]}>
               <boxGeometry args={[0.24, 2.2, 0.24]} />
               <meshStandardMaterial color={spec.sacred ? '#8f5a2c' : '#334155'} roughness={0.86} />
             </mesh>
-            <mesh castShadow position={[0, 2.25, 0]}>
+            <mesh position={[0, 2.25, 0]}>
               <boxGeometry args={[4.4, 1.18, 0.22]} />
               <meshStandardMaterial color={spec.sacred ? '#3b2110' : '#1e293b'} roughness={0.72} />
             </mesh>
@@ -1163,12 +1165,12 @@ function IndiaLakesAndRivers() {
         { x: 0, z: 118, yaw: 0.42, w: 6.2, l: 7.2 }, // Kaveri bridge
       ].map((br, bi) => (
         <group key={bi} position={[br.x, Math.max(0.28, getTerrainHeight(br.x, br.z) + 0.12), br.z]} rotation={[0, br.yaw, 0]}>
-          <mesh castShadow receiveShadow>
+          <mesh receiveShadow>
             <boxGeometry args={[br.w, 0.42, br.l]} />
             <meshStandardMaterial color="#c8a87e" roughness={0.82} />
           </mesh>
           {[-br.w * 0.46, br.w * 0.46].map((px) => (
-            <mesh key={px} castShadow position={[px, 0.52, 0]}>
+            <mesh key={px} position={[px, 0.52, 0]}>
               <boxGeometry args={[0.38, 0.72, br.l]} />
               <meshStandardMaterial color="#a67c52" roughness={0.86} />
             </mesh>
@@ -1180,19 +1182,19 @@ function IndiaLakesAndRivers() {
       <group name="india-forest-groves">
         {forestStands.map((f, fi) => (
           <group key={fi} position={[f.x, f.y - 0.12, f.z]} scale={[f.s, f.s, f.s]}>
-            <mesh castShadow position={[0, 1.6, 0]}>
+            <mesh position={[0, 1.6, 0]}>
               <cylinderGeometry args={[0.24, 0.36, 3.2, 6]} />
               <meshStandardMaterial color="#59402e" roughness={0.94} />
             </mesh>
-            <mesh castShadow position={[0, 3.7, 0]} scale={[1.15, 0.72, 1.05]}>
+            <mesh position={[0, 3.7, 0]} scale={[1.15, 0.72, 1.05]}>
               <sphereGeometry args={[2.1, 10, 8]} />
               <meshStandardMaterial color={fi % 2 === 0 ? '#245831' : '#2e6b37'} roughness={0.88} />
             </mesh>
-            <mesh castShadow position={[1.4, 3.2, 0.7]} scale={[0.92, 0.65, 0.9]}>
+            <mesh position={[1.4, 3.2, 0.7]} scale={[0.92, 0.65, 0.9]}>
               <sphereGeometry args={[1.55, 9, 7]} />
               <meshStandardMaterial color="#3c7d3f" roughness={0.86} />
             </mesh>
-            <mesh castShadow position={[-1.3, 3.1, -0.6]} scale={[0.9, 0.6, 0.92]}>
+            <mesh position={[-1.3, 3.1, -0.6]} scale={[0.9, 0.6, 0.92]}>
               <sphereGeometry args={[1.45, 9, 7]} />
               <meshStandardMaterial color="#1f4c2a" roughness={0.9} />
             </mesh>
@@ -1204,11 +1206,11 @@ function IndiaLakesAndRivers() {
       <group name="thar-desert-outcrops">
         {desertRocks.map((d, di) => (
           <group key={di} position={[d.x, d.y - 0.52, d.z]} rotation={[0, d.rot, 0]}>
-            <mesh castShadow receiveShadow position={[0, d.s * 0.28, 0]} scale={[1.45, 0.55, 1.0]}>
+            <mesh receiveShadow position={[0, d.s * 0.28, 0]} scale={[1.45, 0.55, 1.0]}>
               <dodecahedronGeometry args={[d.s * 0.88, 0]} />
               <meshStandardMaterial color="#b57a4a" roughness={0.93} flatShading />
             </mesh>
-            <mesh castShadow receiveShadow position={[d.s * 0.92, d.s * 0.14, 0.35]} scale={[0.95, 0.45, 0.85]}>
+            <mesh receiveShadow position={[d.s * 0.92, d.s * 0.14, 0.35]} scale={[0.95, 0.45, 0.85]}>
               <dodecahedronGeometry args={[d.s * 0.56, 0]} />
               <meshStandardMaterial color="#c9935b" roughness={0.92} flatShading />
             </mesh>
@@ -1384,7 +1386,7 @@ export function PalaceGround() {
 
       {/* Walkable wooden Kochi fishing-net boardwalk */}
       <group name="kochi-boardwalk" position={[-28.5, 0.06, 138]} rotation={[0, 0.588, 0]} onClick={onGroundClick}>
-        <mesh receiveShadow castShadow position={[0, -0.04, 0]}>
+        <mesh receiveShadow position={[0, -0.04, 0]}>
           <boxGeometry args={[19, 0.24, 5.4]} />
           <meshStandardMaterial color="#78492a" roughness={0.88} />
         </mesh>
@@ -1448,11 +1450,11 @@ export function PalaceGround() {
           [184, -92, 2.5],
         ].map(([rx, rz, rs], ri) => (
           <group key={ri} position={[rx, -0.18, rz]} rotation={[0, ri * 1.3, 0]}>
-            <mesh castShadow receiveShadow position={[0, rs * 0.25, 0]} scale={[1.35, 0.58, 1.0]}>
+            <mesh receiveShadow position={[0, rs * 0.25, 0]} scale={[1.35, 0.58, 1.0]}>
               <sphereGeometry args={[rs, 8, 6]} />
               <meshStandardMaterial color={ri % 2 === 0 ? '#6e7075' : '#7a756c'} roughness={0.92} />
             </mesh>
-            <mesh castShadow position={[rs * 0.95, rs * 0.14, rs * 0.3]} scale={[0.9, 0.48, 0.85]}>
+            <mesh position={[rs * 0.95, rs * 0.14, rs * 0.3]} scale={[0.9, 0.48, 0.85]}>
               <sphereGeometry args={[rs * 0.65, 7, 5]} />
               <meshStandardMaterial color="#87847d" roughness={0.94} />
             </mesh>

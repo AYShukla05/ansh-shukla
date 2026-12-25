@@ -69,12 +69,12 @@ export function TukTukModel({ speedRef, saluteRef, blessed = false }: RideProps)
       </mesh>
       <group ref={bodyRef}>
         {/* Lower emerald-green steel chassis */}
-        <mesh castShadow receiveShadow position={[0, 0.92, -0.22]}>
+        <mesh receiveShadow position={[0, 0.92, -0.22]}>
           <boxGeometry args={[2.2, 0.95, 2.75]} />
           <meshStandardMaterial color="#0f766e" roughness={0.44} metalness={0.22} />
         </mesh>
         {/* Rounded golden-yellow nose cowl */}
-        <mesh castShadow position={[0, 0.95, 1.38]}>
+        <mesh position={[0, 0.95, 1.38]}>
           <cylinderGeometry args={[0.78, 0.88, 1.05, 12]} />
           <meshStandardMaterial color="#eab308" roughness={0.38} metalness={0.18} />
         </mesh>
@@ -118,7 +118,7 @@ export function TukTukModel({ speedRef, saluteRef, blessed = false }: RideProps)
           </mesh>
         ))}
         {/* Classic curved saffron-yellow canvas hood */}
-        <mesh castShadow position={[0, 2.52, -0.18]} scale={[1.08, 0.42, 1.0]}>
+        <mesh position={[0, 2.52, -0.18]} scale={[1.08, 0.42, 1.0]}>
           <boxGeometry args={[2.12, 0.72, 2.95]} />
           <meshStandardMaterial color="#facc15" roughness={0.64} />
         </mesh>
@@ -203,12 +203,12 @@ export function PeacockGliderModel({ speedRef, saluteRef, blessed = false }: Rid
     <group name="royal-peacock-glider">
       <group ref={bodyRef}>
         {/* Iridescent sapphire torso */}
-        <mesh castShadow scale={[0.92, 0.85, 1.55]}>
+        <mesh scale={[0.92, 0.85, 1.55]}>
           <sphereGeometry args={[0.88, 16, 14]} />
           <meshStandardMaterial color="#0e7490" metalness={0.42} roughness={0.32} />
         </mesh>
         {/* Neck & regal head */}
-        <mesh castShadow position={[0, 0.72, 1.15]} rotation={[0.45, 0, 0]}>
+        <mesh position={[0, 0.72, 1.15]} rotation={[0.45, 0, 0]}>
           <cylinderGeometry args={[0.24, 0.36, 1.25, 10]} />
           <meshStandardMaterial color="#1d4ed8" metalness={0.48} roughness={0.28} />
         </mesh>
@@ -338,14 +338,14 @@ export function TigerRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
             ref={(m) => {
               legRefs.current[i] = m
             }}
-            castShadow
+
             position={[lx, 0.68, lz]}
           >
             <cylinderGeometry args={[0.16, 0.18, 1.36, 8]} />
             <meshStandardMaterial color="#d97706" roughness={0.78} />
           </mesh>
         ))}
-        <mesh castShadow position={[0, 1.38, 0]} scale={[0.85, 0.78, 1.72]}>
+        <mesh position={[0, 1.38, 0]} scale={[0.85, 0.78, 1.72]}>
           <sphereGeometry args={[0.82, 14, 10]} />
           <meshStandardMaterial color="#ea580c" roughness={0.76} />
         </mesh>
@@ -379,7 +379,7 @@ export function TigerRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
           </mesh>
         </group>
         {/* Head & ears */}
-        <mesh castShadow position={[0, 1.56, 1.45]}>
+        <mesh position={[0, 1.56, 1.45]}>
           <sphereGeometry args={[0.52, 12, 10]} />
           <meshStandardMaterial color="#ea580c" roughness={0.76} />
         </mesh>
@@ -496,7 +496,7 @@ export function CamelRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
               position={[lx, 2.02, lz]}
             >
               {/* Muscular upper thigh / shoulder */}
-              <mesh castShadow position={[0, -0.46, isBack ? -0.06 : 0.04]} rotation={[isBack ? 0.18 : -0.08, 0, 0]}>
+              <mesh position={[0, -0.46, isBack ? -0.06 : 0.04]} rotation={[isBack ? 0.18 : -0.08, 0, 0]}>
                 <cylinderGeometry args={[0.245, 0.165, 1.0, 9]} />
                 <meshStandardMaterial color="#c9935c" roughness={0.86} />
               </mesh>
@@ -506,12 +506,12 @@ export function CamelRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
                 <meshStandardMaterial color="#b37b45" roughness={0.88} />
               </mesh>
               {/* Sturdy lower shin */}
-              <mesh castShadow position={[0, -1.46, isBack ? -0.06 : 0.04]} rotation={[isBack ? -0.14 : 0.06, 0, 0]}>
+              <mesh position={[0, -1.46, isBack ? -0.06 : 0.04]} rotation={[isBack ? -0.14 : 0.06, 0, 0]}>
                 <cylinderGeometry args={[0.13, 0.112, 1.0, 8]} />
                 <meshStandardMaterial color="#c48c55" roughness={0.86} />
               </mesh>
               {/* Broad flat desert hoof pad */}
-              <mesh castShadow position={[0, -1.96, 0.06]} scale={[1.24, 0.58, 1.42]}>
+              <mesh position={[0, -1.96, 0.06]} scale={[1.24, 0.58, 1.42]}>
                 <sphereGeometry args={[0.15, 9, 6]} />
                 <meshStandardMaterial color="#593c24" roughness={0.92} />
               </mesh>
@@ -520,17 +520,17 @@ export function CamelRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
         })}
 
         {/* Sculpted chest, ribcage & leaner rump */}
-        <mesh castShadow position={[0, 2.26, 0.12]} scale={[0.82, 0.88, 1.52]}>
+        <mesh position={[0, 2.26, 0.12]} scale={[0.82, 0.88, 1.52]}>
           <sphereGeometry args={[0.94, 14, 11]} />
           <meshStandardMaterial color="#d49e64" roughness={0.86} />
         </mesh>
-        <mesh castShadow position={[0, 2.18, 0.86]} scale={[0.74, 0.78, 0.72]}>
+        <mesh position={[0, 2.18, 0.86]} scale={[0.74, 0.78, 0.72]}>
           <sphereGeometry args={[0.8, 12, 9]} />
           <meshStandardMaterial color="#cb945a" roughness={0.86} />
         </mesh>
 
         {/* Draped embroidered Rajasthani / Kutchi saddle blanket hanging down both flanks */}
-        <mesh castShadow position={[0, 2.52, -0.04]} scale={[0.94, 0.72, 1.05]}>
+        <mesh position={[0, 2.52, -0.04]} scale={[0.94, 0.72, 1.05]}>
           <cylinderGeometry args={[0.92, 1.02, 1.0, 14]} />
           <meshStandardMaterial color="#9f1239" roughness={0.62} />
         </mesh>
@@ -550,7 +550,7 @@ export function CamelRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
         {/* Woven Kutchi leather saddlebags strapped on both flanks */}
         {[-0.92, 0.92].map((sx) => (
           <group key={sx} position={[sx, 2.38, -0.34]} rotation={[0, 0, sx > 0 ? -0.18 : 0.18]}>
-            <mesh castShadow>
+            <mesh>
               <boxGeometry args={[0.3, 0.62, 0.72]} />
               <meshStandardMaterial color="#78350f" roughness={0.86} />
             </mesh>
@@ -562,7 +562,7 @@ export function CamelRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
         ))}
 
         {/* Prominent camel hump crowned by woven cushion & leather strap */}
-        <mesh castShadow position={[0, 3.1, -0.04]} scale={[0.86, 0.96, 1.08]}>
+        <mesh position={[0, 3.1, -0.04]} scale={[0.86, 0.96, 1.08]}>
           <sphereGeometry args={[0.66, 13, 10]} />
           <meshStandardMaterial color="#be123c" roughness={0.6} />
         </mesh>
@@ -581,11 +581,11 @@ export function CamelRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
 
         {/* Graceful S-curved two-segment neck, sculpted muzzle, ears, eyes & red bridle */}
         <group ref={neckRef} position={[0, 2.22, 1.15]}>
-          <mesh castShadow position={[0, 0.34, 0.36]} rotation={[0.92, 0, 0]}>
+          <mesh position={[0, 0.34, 0.36]} rotation={[0.92, 0, 0]}>
             <cylinderGeometry args={[0.25, 0.38, 1.02, 10]} />
             <meshStandardMaterial color="#c9935c" roughness={0.85} />
           </mesh>
-          <mesh castShadow position={[0, 1.08, 0.68]} rotation={[0.16, 0, 0]}>
+          <mesh position={[0, 1.08, 0.68]} rotation={[0.16, 0, 0]}>
             <cylinderGeometry args={[0.2, 0.27, 1.08, 10]} />
             <meshStandardMaterial color="#d49e64" roughness={0.84} />
           </mesh>
@@ -600,11 +600,11 @@ export function CamelRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fa
           </mesh>
           {/* Head cranium & elongated soft muzzle */}
           <group position={[0, 1.66, 0.86]}>
-            <mesh castShadow scale={[0.8, 0.72, 1.15]}>
+            <mesh scale={[0.8, 0.72, 1.15]}>
               <sphereGeometry args={[0.31, 11, 9]} />
               <meshStandardMaterial color="#d49e64" roughness={0.84} />
             </mesh>
-            <mesh castShadow position={[0, -0.06, 0.44]} rotation={[Math.PI / 2 + 0.15, 0, 0]}>
+            <mesh position={[0, -0.06, 0.44]} rotation={[Math.PI / 2 + 0.15, 0, 0]}>
               <cylinderGeometry args={[0.145, 0.21, 0.56, 9]} />
               <meshStandardMaterial color="#c48a52" roughness={0.86} />
             </mesh>
@@ -705,22 +705,22 @@ export function YakRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fals
             }}
             position={[lx, 1.12, lz]}
           >
-            <mesh castShadow position={[0, -0.5, 0]}>
+            <mesh position={[0, -0.5, 0]}>
               <cylinderGeometry args={[0.22, 0.165, 1.0, 8]} />
               <meshStandardMaterial color="#2b221e" roughness={0.94} />
             </mesh>
-            <mesh castShadow position={[0, -1.04, 0.04]} scale={[1.12, 0.56, 1.28]}>
+            <mesh position={[0, -1.04, 0.04]} scale={[1.12, 0.56, 1.28]}>
               <sphereGeometry args={[0.165, 8, 6]} />
               <meshStandardMaterial color="#52463f" roughness={0.9} />
             </mesh>
           </group>
         ))}
         {/* Layered charcoal-brown highland torso & pronounced shoulder hump */}
-        <mesh castShadow position={[0, 1.48, 0]} scale={[1.02, 0.96, 1.58]}>
+        <mesh position={[0, 1.48, 0]} scale={[1.02, 0.96, 1.58]}>
           <sphereGeometry args={[1.02, 14, 11]} />
           <meshStandardMaterial color="#362b25" roughness={0.92} />
         </mesh>
-        <mesh castShadow position={[0, 2.08, 0.46]} scale={[0.82, 0.66, 0.86]}>
+        <mesh position={[0, 2.08, 0.46]} scale={[0.82, 0.66, 0.86]}>
           <sphereGeometry args={[0.76, 11, 8]} />
           <meshStandardMaterial color="#463730" roughness={0.94} />
         </mesh>
@@ -775,7 +775,7 @@ export function YakRideModel({ walkPhaseRef, speedRef, saluteRef, blessed = fals
           </mesh>
         </group>
         {/* Head, red collar, brass neck bell & curved white horns */}
-        <mesh castShadow position={[0, 1.82, 1.38]} scale={[0.92, 0.96, 1.08]}>
+        <mesh position={[0, 1.82, 1.38]} scale={[0.92, 0.96, 1.08]}>
           <sphereGeometry args={[0.58, 12, 10]} />
           <meshStandardMaterial color="#27272a" roughness={0.94} />
         </mesh>
@@ -840,7 +840,7 @@ export function DolphinRideModel({ speedRef, saluteRef, blessed = false }: RideP
       </mesh>
       <group ref={bodyRef}>
         {/* Sleek hydro-dynamic sapphire-slate body */}
-        <mesh castShadow scale={[0.68, 0.62, 2.25]}>
+        <mesh scale={[0.68, 0.62, 2.25]}>
           <sphereGeometry args={[0.92, 16, 12]} />
           <meshStandardMaterial color="#475569" roughness={0.22} metalness={0.32} />
         </mesh>

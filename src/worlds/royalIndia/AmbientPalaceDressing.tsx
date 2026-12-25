@@ -46,7 +46,7 @@ function SwingingBellArch() {
     <group position={[0, 0, -46]} onClick={onRing} name="temple-bell-arch">
       {[-6.2, 6.2].map((px, idx) => (
         <group key={`bellp-${px}`} position={[px, 0, 0]}>
-          <mesh castShadow position={[0, 2.5, 0]}>
+          <mesh position={[0, 2.5, 0]}>
             <cylinderGeometry args={[0.26, 0.36, 5.0, 8]} />
             <meshStandardMaterial color={royal.kalingaOchre} roughness={0.72} />
           </mesh>
@@ -183,7 +183,7 @@ function BanyanTree({ x, z, i, shadowTex }: { x: number; z: number; i: number; s
         <meshBasicMaterial map={shadowTex} transparent opacity={0.28} depthWrite={false} />
       </mesh>
       {/* Massive gnarled primary trunk */}
-      <mesh castShadow position={[0, 3.2, 0]}>
+      <mesh position={[0, 3.2, 0]}>
         <cylinderGeometry args={[0.95, 1.55, 6.4, 8]} />
         <meshStandardMaterial color="#59402e" roughness={0.94} />
       </mesh>
@@ -192,34 +192,34 @@ function BanyanTree({ x, z, i, shadowTex }: { x: number; z: number; i: number; s
         const a = (r / 7) * Math.PI * 2 + 0.3
         const rad = 2.6 + (r % 2) * 1.4
         return (
-          <mesh key={r} castShadow position={[Math.cos(a) * rad, 3.0, Math.sin(a) * rad]}>
+          <mesh key={r} position={[Math.cos(a) * rad, 3.0, Math.sin(a) * rad]}>
             <cylinderGeometry args={[0.14, 0.22, 6.0, 5]} />
             <meshStandardMaterial color="#684a36" roughness={0.95} />
           </mesh>
         )
       })}
       {/* Sculpted 7-cluster organic banyan foliage crown (deep shade base → sunlit upper tufts) */}
-      <mesh castShadow position={[-3.2, 6.0, -1.6]} scale={[1.18, 0.62, 1.12]}>
+      <mesh position={[-3.2, 6.0, -1.6]} scale={[1.18, 0.62, 1.12]}>
         <sphereGeometry args={[2.9, 13, 10]} />
         <meshStandardMaterial color="#1d4928" roughness={0.9} />
       </mesh>
-      <mesh castShadow position={[3.0, 5.9, -2.0]} scale={[1.12, 0.58, 1.08]}>
+      <mesh position={[3.0, 5.9, -2.0]} scale={[1.12, 0.58, 1.08]}>
         <sphereGeometry args={[2.75, 13, 10]} />
         <meshStandardMaterial color="#21522e" roughness={0.9} />
       </mesh>
-      <mesh castShadow position={[0.4, 6.3, 3.1]} scale={[1.22, 0.58, 1.05]}>
+      <mesh position={[0.4, 6.3, 3.1]} scale={[1.22, 0.58, 1.05]}>
         <sphereGeometry args={[2.8, 13, 10]} />
         <meshStandardMaterial color="#255c31" roughness={0.88} />
       </mesh>
-      <mesh castShadow position={[0, 7.1, 0]} scale={[1.25, 0.64, 1.18]}>
+      <mesh position={[0, 7.1, 0]} scale={[1.25, 0.64, 1.18]}>
         <sphereGeometry args={[3.4, 14, 10]} />
         <meshStandardMaterial color={i % 2 === 0 ? '#2b6635' : '#316f39'} roughness={0.87} />
       </mesh>
-      <mesh castShadow position={[3.2, 6.9, 1.5]} scale={[1.05, 0.6, 0.98]}>
+      <mesh position={[3.2, 6.9, 1.5]} scale={[1.05, 0.6, 0.98]}>
         <sphereGeometry args={[2.6, 12, 9]} />
         <meshStandardMaterial color="#3c7d3f" roughness={0.85} />
       </mesh>
-      <mesh castShadow position={[-2.6, 7.3, 1.2]} scale={[1.02, 0.58, 1.04]}>
+      <mesh position={[-2.6, 7.3, 1.2]} scale={[1.02, 0.58, 1.04]}>
         <sphereGeometry args={[2.55, 12, 9]} />
         <meshStandardMaterial color="#36753b" roughness={0.86} />
       </mesh>
@@ -242,27 +242,27 @@ function GulmoharTree({ x, z, i, shadowTex }: { x: number; z: number; i: number;
         <planeGeometry args={[8.5, 8.5]} />
         <meshBasicMaterial map={shadowTex} transparent opacity={0.24} depthWrite={false} />
       </mesh>
-      <mesh castShadow position={[0, 2.2, 0]} rotation={[0.04, 0, 0.05]}>
+      <mesh position={[0, 2.2, 0]} rotation={[0.04, 0, 0.05]}>
         <cylinderGeometry args={[0.3, 0.56, 4.4, 8]} />
         <meshStandardMaterial color="#593f2e" roughness={0.93} />
       </mesh>
-      <mesh castShadow position={[-0.95, 4.35, 0.35]} rotation={[0.12, 0, 0.58]}>
+      <mesh position={[-0.95, 4.35, 0.35]} rotation={[0.12, 0, 0.58]}>
         <cylinderGeometry args={[0.14, 0.24, 2.8, 7]} />
         <meshStandardMaterial color="#593f2e" roughness={0.93} />
       </mesh>
-      <mesh castShadow position={[1.0, 4.5, -0.3]} rotation={[-0.1, 0, -0.52]}>
+      <mesh position={[1.0, 4.5, -0.3]} rotation={[-0.1, 0, -0.52]}>
         <cylinderGeometry args={[0.14, 0.24, 2.9, 7]} />
         <meshStandardMaterial color="#593f2e" roughness={0.93} />
       </mesh>
-      <mesh castShadow position={[0, 6.0, 0]} scale={[1.15, 0.72, 1.05]}>
+      <mesh position={[0, 6.0, 0]} scale={[1.15, 0.72, 1.05]}>
         <sphereGeometry args={[2.05, 14, 10]} />
         <meshStandardMaterial color={c1} roughness={0.82} />
       </mesh>
-      <mesh castShadow position={[-1.95, 5.45, 0.85]} scale={[1.08, 0.62, 0.96]}>
+      <mesh position={[-1.95, 5.45, 0.85]} scale={[1.08, 0.62, 0.96]}>
         <sphereGeometry args={[1.6, 12, 10]} />
         <meshStandardMaterial color={c2} roughness={0.8} />
       </mesh>
-      <mesh castShadow position={[1.85, 5.65, -0.65]} scale={[1.0, 0.58, 1.06]}>
+      <mesh position={[1.85, 5.65, -0.65]} scale={[1.0, 0.58, 1.06]}>
         <sphereGeometry args={[1.65, 12, 10]} />
         <meshStandardMaterial color="#c92d22" roughness={0.82} />
       </mesh>
@@ -287,32 +287,32 @@ function AmaltasTree({ x, z, i, shadowTex }: { x: number; z: number; i: number; 
         <planeGeometry args={[7.0, 7.0]} />
         <meshBasicMaterial map={shadowTex} transparent opacity={0.22} depthWrite={false} />
       </mesh>
-      <mesh castShadow position={[0, 2.0, 0]} rotation={[-0.03, 0, -0.04]}>
+      <mesh position={[0, 2.0, 0]} rotation={[-0.03, 0, -0.04]}>
         <cylinderGeometry args={[0.25, 0.46, 4.0, 8]} />
         <meshStandardMaterial color="#614632" roughness={0.93} />
       </mesh>
-      <mesh castShadow position={[0.7, 3.85, 0.25]} rotation={[0.15, 0, -0.45]}>
+      <mesh position={[0.7, 3.85, 0.25]} rotation={[0.15, 0, -0.45]}>
         <cylinderGeometry args={[0.12, 0.2, 2.3, 6]} />
         <meshStandardMaterial color="#614632" roughness={0.93} />
       </mesh>
-      <mesh castShadow position={[-0.65, 3.7, -0.25]} rotation={[-0.12, 0, 0.42]}>
+      <mesh position={[-0.65, 3.7, -0.25]} rotation={[-0.12, 0, 0.42]}>
         <cylinderGeometry args={[0.12, 0.2, 2.1, 6]} />
         <meshStandardMaterial color="#614632" roughness={0.93} />
       </mesh>
       {/* Soft layered emerald & cascading golden blossom tufts */}
-      <mesh castShadow position={[0, 5.15, 0]} scale={[1.1, 0.68, 1.05]}>
+      <mesh position={[0, 5.15, 0]} scale={[1.1, 0.68, 1.05]}>
         <sphereGeometry args={[1.72, 14, 10]} />
         <meshStandardMaterial color="#eab308" roughness={0.78} />
       </mesh>
-      <mesh castShadow position={[1.38, 4.7, 0.62]} scale={[0.96, 0.6, 0.9]}>
+      <mesh position={[1.38, 4.7, 0.62]} scale={[0.96, 0.6, 0.9]}>
         <sphereGeometry args={[1.36, 12, 10]} />
         <meshStandardMaterial color="#facc15" roughness={0.76} />
       </mesh>
-      <mesh castShadow position={[-1.32, 4.55, -0.52]} scale={[0.94, 0.56, 0.94]}>
+      <mesh position={[-1.32, 4.55, -0.52]} scale={[0.94, 0.56, 0.94]}>
         <sphereGeometry args={[1.32, 12, 10]} />
         <meshStandardMaterial color="#3c733d" roughness={0.86} />
       </mesh>
-      <mesh castShadow position={[-0.45, 5.8, 0.48]} scale={[0.82, 0.5, 0.8]}>
+      <mesh position={[-0.45, 5.8, 0.48]} scale={[0.82, 0.5, 0.8]}>
         <sphereGeometry args={[1.05, 10, 8]} />
         <meshStandardMaterial color="#fde047" roughness={0.74} />
       </mesh>
@@ -356,15 +356,15 @@ function CurvedIndianPalm({ x, z, i, shadowTex }: { x: number; z: number; i: num
         <meshBasicMaterial map={shadowTex} transparent opacity={0.22} depthWrite={false} />
       </mesh>
       {/* Curved segmented trunk */}
-      <mesh castShadow position={[0.15, 2.2, 0]} rotation={[0, 0, -0.09]}>
+      <mesh position={[0.15, 2.2, 0]} rotation={[0, 0, -0.09]}>
         <cylinderGeometry args={[0.36, 0.56, 4.4, 7]} />
         <meshStandardMaterial color="#73513a" roughness={0.92} />
       </mesh>
-      <mesh castShadow position={[0.65, 6.2, 0]} rotation={[0, 0, -0.18]}>
+      <mesh position={[0.65, 6.2, 0]} rotation={[0, 0, -0.18]}>
         <cylinderGeometry args={[0.26, 0.36, 4.4, 7]} />
         <meshStandardMaterial color="#7c573f" roughness={0.92} />
       </mesh>
-      <mesh castShadow position={[1.45, 9.6, 0]} rotation={[0, 0, -0.26]}>
+      <mesh position={[1.45, 9.6, 0]} rotation={[0, 0, -0.26]}>
         <cylinderGeometry args={[0.2, 0.26, 3.2, 7]} />
         <meshStandardMaterial color="#875e44" roughness={0.92} />
       </mesh>
@@ -401,7 +401,7 @@ function BambooGrove({ x, z, i }: { x: number; z: number; i: number }) {
       ].map(([bx, bz, bh, tilt], bi) => (
         <group key={bi} position={[bx, 0, bz]} rotation={[tilt, bi * 0.4, (bi - 2.5) * 0.025]}>
           {/* Slender tapering segmented bamboo culm */}
-          <mesh castShadow position={[0, bh / 2, 0]}>
+          <mesh position={[0, bh / 2, 0]}>
             <cylinderGeometry args={[0.1, 0.18, bh, 8]} />
             <meshStandardMaterial color={bi % 2 === 0 ? '#5c9a3d' : '#4a8532'} roughness={0.68} />
           </mesh>
@@ -446,7 +446,7 @@ function ChitalDeer({ x, z, phase }: { x: number; z: number; phase: number }) {
 
   return (
     <group ref={ref}>
-      <mesh castShadow position={[0, 1.05, 0]} scale={[0.68, 0.72, 1.38]}>
+      <mesh position={[0, 1.05, 0]} scale={[0.68, 0.72, 1.38]}>
         <sphereGeometry args={[0.58, 10, 8]} />
         <meshStandardMaterial color="#b7723e" roughness={0.82} />
       </mesh>
@@ -471,7 +471,7 @@ function ChitalDeer({ x, z, phase }: { x: number; z: number; phase: number }) {
         <coneGeometry args={[0.09, 0.34, 5]} />
         <meshStandardMaterial color="#fef3c7" roughness={0.85} />
       </mesh>
-      <mesh castShadow position={[0, 1.55, 0.72]} rotation={[0.35, 0, 0]}>
+      <mesh position={[0, 1.55, 0.72]} rotation={[0.35, 0, 0]}>
         <cylinderGeometry args={[0.14, 0.2, 0.78, 8]} />
         <meshStandardMaterial color="#b7723e" roughness={0.82} />
       </mesh>
@@ -498,7 +498,7 @@ function ChitalDeer({ x, z, phase }: { x: number; z: number; phase: number }) {
         [-0.24, -0.45],
         [0.24, -0.45],
       ].map(([lx, lz], i) => (
-        <mesh key={i} castShadow position={[lx, 0.45, lz]}>
+        <mesh key={i} position={[lx, 0.45, lz]}>
           <cylinderGeometry args={[0.06, 0.08, 0.9, 6]} />
           <meshStandardMaterial color="#8f5529" roughness={0.86} />
         </mesh>
@@ -512,12 +512,12 @@ function TempleCow({ x, z, rot }: { x: number; z: number; rot: number }) {
   const groundY = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   return (
     <group position={[x, groundY, z]} rotation={[0, rot, 0]}>
-      <mesh castShadow position={[0, 1.18, 0]} scale={[0.85, 0.86, 1.45]}>
+      <mesh position={[0, 1.18, 0]} scale={[0.85, 0.86, 1.45]}>
         <sphereGeometry args={[0.78, 12, 10]} />
         <meshStandardMaterial color="#f9f5ee" roughness={0.82} />
       </mesh>
       {/* Iconic Indian Zebu shoulder hump */}
-      <mesh castShadow position={[0, 1.72, 0.42]}>
+      <mesh position={[0, 1.72, 0.42]}>
         <sphereGeometry args={[0.38, 10, 8]} />
         <meshStandardMaterial color="#f3ece0" roughness={0.82} />
       </mesh>
@@ -527,7 +527,7 @@ function TempleCow({ x, z, rot }: { x: number; z: number; rot: number }) {
         <meshStandardMaterial color={royal.marigold} roughness={0.68} />
       </mesh>
       {/* Head, muzzle, ears & curved gold-tipped horns */}
-      <mesh castShadow position={[0, 1.56, 1.24]} scale={[0.75, 0.78, 1.15]}>
+      <mesh position={[0, 1.56, 1.24]} scale={[0.75, 0.78, 1.15]}>
         <sphereGeometry args={[0.34, 10, 8]} />
         <meshStandardMaterial color="#f9f5ee" roughness={0.82} />
       </mesh>
@@ -558,7 +558,7 @@ function TempleCow({ x, z, rot }: { x: number; z: number; rot: number }) {
         [-0.36, -0.56],
         [0.36, -0.56],
       ].map(([lx, lz], i) => (
-        <mesh key={i} castShadow position={[lx, 0.52, lz]}>
+        <mesh key={i} position={[lx, 0.52, lz]}>
           <cylinderGeometry args={[0.1, 0.12, 1.04, 7]} />
           <meshStandardMaterial color="#e8dfd1" roughness={0.86} />
         </mesh>
@@ -580,7 +580,7 @@ function SarusCrane({ x, z, rot }: { x: number; z: number; rot: number }) {
         <cylinderGeometry args={[0.03, 0.03, 1.16, 6]} />
         <meshStandardMaterial color="#be185d" />
       </mesh>
-      <mesh castShadow position={[0, 1.22, 0]} scale={[0.72, 0.65, 1.25]}>
+      <mesh position={[0, 1.22, 0]} scale={[0.72, 0.65, 1.25]}>
         <sphereGeometry args={[0.36, 10, 8]} />
         <meshStandardMaterial color="#e2e8f0" roughness={0.75} />
       </mesh>
@@ -656,7 +656,7 @@ function AnimatedPeacock({
 
   return (
     <group ref={ref}>
-      <mesh castShadow position={[0, 0.72, 0]} scale={[0.72, 0.78, 1.15]}>
+      <mesh position={[0, 0.72, 0]} scale={[0.72, 0.78, 1.15]}>
         <sphereGeometry args={[0.42, 10, 8]} />
         <meshStandardMaterial color={royal.peacockTeal} roughness={0.28} metalness={0.55} />
       </mesh>
@@ -745,7 +745,7 @@ function FestivalCrowdActor({
       {archetype === 1 ? (
         // Female Saree: gracefully pleated ankle-length drape with tiny visible sandals
         <group>
-          <mesh castShadow receiveShadow position={[0, 0.56, 0]}>
+          <mesh receiveShadow position={[0, 0.56, 0]}>
             <cylinderGeometry args={[0.175, 0.33, 1.06, 12]} />
             <meshStandardMaterial color={col} roughness={0.78} />
           </mesh>
@@ -784,7 +784,7 @@ function FestivalCrowdActor({
             const legBot = archetype === 2 ? 0.095 : 0.078
             return (
               <group key={side} ref={lRef} position={[side * 0.115, 0.86, 0]}>
-                <mesh castShadow position={[0, -0.38, 0]}>
+                <mesh position={[0, -0.38, 0]}>
                   <cylinderGeometry args={[legTop, legBot, 0.78, 8]} />
                   <meshStandardMaterial color={legCol} roughness={0.84} />
                 </mesh>
@@ -796,7 +796,7 @@ function FestivalCrowdActor({
                   </mesh>
                 )}
                 {/* Sculpted shoe / leather mojari */}
-                <mesh castShadow position={[0, -0.81, 0.045]}>
+                <mesh position={[0, -0.81, 0.045]}>
                   <boxGeometry args={[0.105, 0.075, 0.21]} />
                   <meshStandardMaterial color={archetype === 0 ? '#4a2511' : '#5c3820'} roughness={0.82} />
                 </mesh>
@@ -811,12 +811,12 @@ function FestivalCrowdActor({
         // Male Kurta + tailored Nehru waistcoat (broad shoulders, tapered waist, shirt hem)
         <group>
           {/* Lower kurta skirt tail over pyjama */}
-          <mesh castShadow position={[0, 0.94, 0]}>
+          <mesh position={[0, 0.94, 0]}>
             <cylinderGeometry args={[0.21, 0.255, 0.42, 10]} />
             <meshStandardMaterial color={col} roughness={0.8} />
           </mesh>
           {/* Upper chest torso & Nehru vest (bundi) */}
-          <mesh castShadow position={[0, 1.32, 0]} scale={[1.16, 1.0, 0.78]}>
+          <mesh position={[0, 1.32, 0]} scale={[1.16, 1.0, 0.78]}>
             <cylinderGeometry args={[0.23, 0.19, 0.48, 10]} />
             <meshStandardMaterial color={vestCol} roughness={0.74} />
           </mesh>
@@ -843,11 +843,11 @@ function FestivalCrowdActor({
       {archetype === 1 && (
         // Female Saree: fitted choli blouse, narrow waist, draped silk pallu sash across chest & shoulder
         <group>
-          <mesh castShadow position={[0, 1.24, 0]} scale={[1.05, 1.0, 0.78]}>
+          <mesh position={[0, 1.24, 0]} scale={[1.05, 1.0, 0.78]}>
             <cylinderGeometry args={[0.17, 0.145, 0.34, 10]} />
             <meshStandardMaterial color={col} roughness={0.72} />
           </mesh>
-          <mesh castShadow position={[0, 1.44, 0]} scale={[1.1, 0.52, 0.74]}>
+          <mesh position={[0, 1.44, 0]} scale={[1.1, 0.52, 0.74]}>
             <sphereGeometry args={[0.175, 10, 7]} />
             <meshStandardMaterial color={col} roughness={0.72} />
           </mesh>
@@ -867,11 +867,11 @@ function FestivalCrowdActor({
       {archetype === 2 && (
         // Male Dhoti-Kurta Pilgrim: cotton kurta + folded saffron angavastram stole
         <group>
-          <mesh castShadow position={[0, 0.96, 0]}>
+          <mesh position={[0, 0.96, 0]}>
             <cylinderGeometry args={[0.205, 0.245, 0.4, 10]} />
             <meshStandardMaterial color={col} roughness={0.84} />
           </mesh>
-          <mesh castShadow position={[0, 1.32, 0]} scale={[1.14, 1.0, 0.76]}>
+          <mesh position={[0, 1.32, 0]} scale={[1.14, 1.0, 0.76]}>
             <cylinderGeometry args={[0.225, 0.188, 0.46, 10]} />
             <meshStandardMaterial color={col} roughness={0.82} />
           </mesh>
@@ -890,7 +890,7 @@ function FestivalCrowdActor({
       {archetype === 3 && (
         // Female Salwar-Kameez + curved dupatta scarf
         <group>
-          <mesh castShadow position={[0, 0.88, 0]} scale={[1.06, 1.0, 0.8]}>
+          <mesh position={[0, 0.88, 0]} scale={[1.06, 1.0, 0.8]}>
             <cylinderGeometry args={[0.155, 0.235, 0.56, 10]} />
             <meshStandardMaterial color={col} roughness={0.78} />
           </mesh>
@@ -898,7 +898,7 @@ function FestivalCrowdActor({
             <cylinderGeometry args={[0.228, 0.238, 0.06, 10]} />
             <meshStandardMaterial color={royal.gold} roughness={0.5} />
           </mesh>
-          <mesh castShadow position={[0, 1.32, 0]} scale={[1.06, 1.0, 0.76]}>
+          <mesh position={[0, 1.32, 0]} scale={[1.06, 1.0, 0.76]}>
             <cylinderGeometry args={[0.185, 0.15, 0.42, 10]} />
             <meshStandardMaterial color={col} roughness={0.76} />
           </mesh>
@@ -954,7 +954,7 @@ function FestivalCrowdActor({
         <cylinderGeometry args={[0.068, 0.078, 0.14, 8]} />
         <meshStandardMaterial color={skin} roughness={0.76} />
       </mesh>
-      <mesh castShadow position={[0, 1.84, 0.01]} scale={[0.92, 1.06, 0.96]}>
+      <mesh position={[0, 1.84, 0.01]} scale={[0.92, 1.06, 0.96]}>
         <sphereGeometry args={[0.175, 12, 10]} />
         <meshStandardMaterial color={skin} roughness={0.72} />
       </mesh>
@@ -1262,7 +1262,7 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
         </mesh>
         {[-4.6, 4.6].map((px) => (
           <group key={px} position={[px, 0.5, 0]}>
-            <mesh castShadow position={[0, 4.8, 0]}>
+            <mesh position={[0, 4.8, 0]}>
               <boxGeometry args={[1.75, 9.6, 1.75]} />
               <meshStandardMaterial map={textures.gopuramStripes} roughness={0.62} />
             </mesh>
@@ -1272,7 +1272,7 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
             </mesh>
           </group>
         ))}
-        <mesh castShadow position={[0, 9.6, 0]}>
+        <mesh position={[0, 9.6, 0]}>
           <boxGeometry args={[12.2, 1.5, 2.0]} />
           <meshStandardMaterial map={textures.gopuramStripes} roughness={0.58} />
         </mesh>
@@ -1307,7 +1307,11 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
       {/* Vibrant Bandhani Silk Bazaar Stalls */}
       {BAZAAR_STALLS.map((s, i) => (
         <group key={`stall-${i}`} position={[s.x, 0, s.z]} rotation={[0, s.rot, 0]}>
-          <mesh castShadow receiveShadow position={[0, 0.85, 0]}>
+          <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+            <planeGeometry args={[7.4, 4.4]} />
+            <meshBasicMaterial map={treeShadowTex} transparent opacity={0.34} depthWrite={false} />
+          </mesh>
+          <mesh receiveShadow position={[0, 0.85, 0]}>
             <boxGeometry args={[5.4, 1.1, 2.3]} />
             <meshStandardMaterial color={royal.woodTeak} roughness={0.85} />
           </mesh>
@@ -1322,7 +1326,7 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
               <meshStandardMaterial color={royal.woodTeak} roughness={0.88} />
             </mesh>
           ))}
-          <mesh castShadow position={[0, 4.15, 0.1]} rotation={[0.18, 0, 0]}>
+          <mesh position={[0, 4.15, 0.1]} rotation={[0.18, 0, 0]}>
             <boxGeometry args={[6.0, 0.18, 3.1]} />
             <meshStandardMaterial map={textures.bandhaniAwning} roughness={0.82} />
           </mesh>
@@ -1390,7 +1394,7 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
       {/* Sacred Tulsi Vrindavan planters flanking the axial approach to Kedarnath North Crown */}
       {[-12, 12].map((tx) => (
         <group key={`tulsi-${tx}`} position={[tx, 0, -40]}>
-          <mesh castShadow receiveShadow position={[0, 0.55, 0]}>
+          <mesh receiveShadow position={[0, 0.55, 0]}>
             <boxGeometry args={[1.7, 1.1, 1.7]} />
             <meshStandardMaterial color={royal.sandstone} roughness={0.78} />
           </mesh>
@@ -1520,7 +1524,7 @@ function LivingIndiaMicroScenes({ isEco }: { isEco: boolean }) {
 
       {/* Kerala Chundan Vallam (snake boat) gliding calmly off Kochi */}
       <group ref={snakeBoatRef} position={[-36, -0.58, 128]} name="kerala-snake-boat">
-        <mesh castShadow scale={[1.0, 0.36, 4.6]}>
+        <mesh scale={[1.0, 0.36, 4.6]}>
           <sphereGeometry args={[0.72, 12, 8]} />
           <meshStandardMaterial color="#5c3317" roughness={0.72} />
         </mesh>
@@ -1542,7 +1546,7 @@ function LivingIndiaMicroScenes({ isEco }: { isEco: boolean }) {
 
       {/* Peaceful northern lotus Shikara boat gently drifting below Kedarnath */}
       <group ref={shikaraRef} position={[22, -0.52, -108]} name="himalayan-shikara-boat">
-        <mesh castShadow scale={[0.92, 0.32, 3.0]}>
+        <mesh scale={[0.92, 0.32, 3.0]}>
           <sphereGeometry args={[0.8, 12, 8]} />
           <meshStandardMaterial color="#6e3f23" roughness={0.78} />
         </mesh>

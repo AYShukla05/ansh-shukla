@@ -30,16 +30,16 @@ const LIGHT_PRESETS: Record<WeatherMood, LightPreset> = {
     fillIntensity: 0.32,
   },
   sunset: {
-    keyColor: new Color('#ff9e59'),
-    keyIntensity: 2.65,
-    keyPos: new Vector3(135, 50, -92),
-    hemiSky: new Color('#f5836b'),
-    hemiGround: new Color('#4d292a'),
-    hemiIntensity: 0.54,
+    keyColor: new Color('#ffa358'),
+    keyIntensity: 2.95,
+    keyPos: new Vector3(135, 48, -92),
+    hemiSky: new Color('#f78c6b'),
+    hemiGround: new Color('#5c322b'),
+    hemiIntensity: 0.56,
     ambientColor: new Color('#ffe0c2'),
-    ambientIntensity: 0.15,
-    fillColor: new Color('#6d5ea8'),
-    fillIntensity: 0.28,
+    ambientIntensity: 0.16,
+    fillColor: new Color('#f5b26b'),
+    fillIntensity: 0.44,
   },
   monsoon: {
     keyColor: new Color('#a6c0d4'),
@@ -66,16 +66,16 @@ const LIGHT_PRESETS: Record<WeatherMood, LightPreset> = {
     fillIntensity: 0.38,
   },
   diwali: {
-    keyColor: new Color('#384d91'),
-    keyIntensity: 0.28,
+    keyColor: new Color('#627ac9'),
+    keyIntensity: 0.46,
     keyPos: new Vector3(-85, 118, -90),
-    hemiSky: new Color('#0e1438'),
-    hemiGround: new Color('#1a0e0c'),
-    hemiIntensity: 0.2,
-    ambientColor: new Color('#0f1126'),
-    ambientIntensity: 0.08,
-    fillColor: new Color('#92400e'),
-    fillIntensity: 0.08,
+    hemiSky: new Color('#1c2658'),
+    hemiGround: new Color('#362116'),
+    hemiIntensity: 0.36,
+    ambientColor: new Color('#212548'),
+    ambientIntensity: 0.18,
+    fillColor: new Color('#e89a4c'),
+    fillIntensity: 0.38,
   },
 }
 
@@ -88,12 +88,15 @@ function DiwaliWarmPools({ isEco }: { isEco: boolean }) {
   // Keep lights permanently mounted (zero shader recompile hitch when toggling Diwali!)
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05)
-    const isDiwali = useRoyalStore.getState().weatherMood === 'diwali'
+    const mood = useRoyalStore.getState().weatherMood
+    const isDiwali = mood === 'diwali'
+    const isSunset = mood === 'sunset'
     const t = clock.elapsedTime
     poolRefs.current.forEach((light, i) => {
       if (!light) return
       const flicker = 0.88 + Math.sin(t * 7.2 + i * 2.1) * 0.08 + Math.sin(t * 14.3 + i) * 0.05
-      const target = isDiwali ? (i < 2 ? 64 : 44) * flicker : 0
+      const base = isDiwali ? (i < 2 ? 68 : 48) : isSunset ? (i < 2 ? 26 : 16) : 0
+      const target = base * flicker
       light.intensity += (target - light.intensity) * Math.min(1, dt * 4.5)
     })
   })

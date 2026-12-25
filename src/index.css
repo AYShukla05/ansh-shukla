@@ -1844,12 +1844,20 @@ canvas {
 }
 
 .world-shell--royal-india .enter-prompt {
-  background: rgba(28, 17, 13, 0.92);
-  border: 1px solid rgba(244, 199, 92, 0.72);
-  box-shadow: 0 12px 28px rgba(10, 6, 4, 0.52), 0 0 0 1px rgba(244, 199, 92, 0.14) inset;
-  color: #fff8eb;
-  border-radius: 10px;
-  padding: 8px 16px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 98px);
+  flex-direction: row;
+  gap: 10px;
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 11px;
+  border-radius: 999px;
+  background: rgba(28, 17, 13, 0.88);
+  border: 1px solid rgba(224, 165, 52, 0.65);
+  box-shadow: 0 8px 20px rgba(10, 6, 4, 0.42);
+  color: #f9f2e4;
+  backdrop-filter: none;
+  animation: none;
+  transform: translateX(-50%);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1865,12 +1873,17 @@ canvas {
 }
 
 .world-shell--royal-india .enter-prompt span {
-  opacity: 0.92;
-  color: #f5e6cc;
+  color: #f3e4c7;
+  opacity: 0.9;
+}
+
+.world-shell--royal-india .enter-prompt span:nth-of-type(2) {
+  display: none;
 }
 
 .world-shell--royal-india .enter-prompt strong {
-  color: #f4c75c;
+  color: #fde68a;
+  font-size: 11px;
   letter-spacing: 0.04em;
 }
 
@@ -5980,16 +5993,16 @@ body.choco-telescope-mode .choco-postcard-frame {
 
 .royal-minimap {
   position: fixed;
-  right: 16px;
-  bottom: 72px;
+  right: 14px;
+  bottom: 68px;
   z-index: 98;
-  width: 224px;
-  padding: 10px;
+  width: 196px;
+  padding: 8px;
   border-radius: 12px;
-  background: rgba(30, 19, 15, 0.92);
-  border: 1px solid rgba(224, 165, 52, 0.58);
+  background: rgba(30, 19, 15, 0.9);
+  border: 1px solid rgba(224, 165, 52, 0.54);
   color: #f9f2e4;
-  box-shadow: 0 10px 26px rgba(10, 6, 4, 0.48);
+  box-shadow: 0 10px 26px rgba(10, 6, 4, 0.44);
 }
 
 .royal-minimap.is-expanded {
@@ -6646,6 +6659,9 @@ body.choco-telescope-mode .choco-postcard-frame {
   .royal-minimap.is-expanded {
     display: block;
   }
+  .world-shell--royal-india .enter-prompt {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 132px);
+  }
   .royal-camera-controls {
     display: none;
   }
@@ -6657,19 +6673,19 @@ body.choco-telescope-mode .choco-postcard-frame {
   align-items: center;
   gap: 0;
   flex-wrap: nowrap;
-  padding: 2px;
-  border-radius: 10px;
-  background: rgba(24, 15, 11, 0.88);
-  border: 1px solid rgba(224, 165, 52, 0.45);
-  box-shadow: 0 8px 20px rgba(10, 6, 4, 0.4);
+  padding: 1px 2px;
+  border-radius: 999px;
+  background: rgba(24, 15, 11, 0.84);
+  border: 1px solid rgba(224, 165, 52, 0.42);
+  box-shadow: 0 6px 16px rgba(10, 6, 4, 0.36);
 }
 
 .royal-camera-controls .royal-topbar-btn {
   background: transparent;
   border: none;
-  border-radius: 7px;
+  border-radius: 999px;
   min-height: 28px;
-  padding: 4px 10px;
+  padding: 3px 9px;
   font-size: 11px;
 }
 

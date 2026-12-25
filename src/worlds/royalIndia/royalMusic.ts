@@ -15,12 +15,12 @@ export const ROYAL_RAGA_LABELS: Record<WeatherMood, string> = {
 export type MusicRegionId = 'himachal' | 'arunachal' | 'goa' | 'rajasthan' | 'south' | 'east' | 'heartland'
 
 const REGION_MUSIC_LABEL: Record<MusicRegionId, string> = {
-  himachal: 'Pahadi Suite · Santoor & Bansuri',
+  himachal: 'Santoor & Bansuri',
   arunachal: 'Flute & Singing Bowls',
-  goa: 'Shoreline Acoustic · Guitar & Pad',
-  rajasthan: 'Maand Desert · Ravanahatha & Dhol',
-  south: 'Carnatic Adi · Veena & Mridangam',
-  east: 'Baul Folk · Dotara & Sway',
+  goa: 'Shoreline Acoustic Guitar',
+  rajasthan: 'Ravanahatha & Dhol',
+  south: 'Veena & Mridangam',
+  east: 'Baul Dotara',
   heartland: 'Sitar & Tabla',
 }
 

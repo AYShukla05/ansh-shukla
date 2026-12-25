@@ -32,6 +32,7 @@ let lastBirdTime = 0
 let lastCricketTime = 0
 let lastConchTime = 0
 let lastSummitChimeTime = 0
+let lastUrnChimeTime = 0
 let wasOnSummit = false
 let started = false
 
@@ -199,6 +200,13 @@ export function updateRoyalAudio(elapsedTime: number): void {
   if ((brihadDist < 28 || kedarDist < 24) && elapsedTime - lastBrihadBellTime > 11) {
     lastBrihadBellTime = elapsedTime
     playTempleBell(0.082)
+  }
+
+  // Gentle brass chime when passing beside either lit arrival incense urn
+  const urnDist = Math.min(Math.hypot(px + 10.8, pz - 59), Math.hypot(px - 10.8, pz - 59))
+  if (urnDist < 5.2 && elapsedTime - lastUrnChimeTime > 14) {
+    lastUrnChimeTime = elapsedTime
+    playTempleBell(0.046)
   }
 
   // Distant sacred conch (shankh) near Brihadeeswarar, Arrival Plaza, or Kanyakumari

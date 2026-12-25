@@ -24,7 +24,7 @@ function GreatSanchiStupa({ x, z }: { x: number; z: number }) {
   const textures = useMemo(() => getRoyalTextures(), [])
   return (
     <group position={[x, 0, z]} rotation={[0, -0.35, 0]} name="sanchi-great-stupa">
-      <mesh castShadow receiveShadow position={[0, 1.35, 0]}>
+      <mesh receiveShadow position={[0, 1.35, 0]}>
         <cylinderGeometry args={[9.2, 9.6, 2.7, 36]} />
         <meshStandardMaterial
           map={textures.sandstone}
@@ -38,7 +38,7 @@ function GreatSanchiStupa({ x, z }: { x: number; z: number }) {
         <torusGeometry args={[9.0, 0.28, 8, 36]} />
         <meshStandardMaterial color="#d8ab7e" roughness={0.74} />
       </mesh>
-      <mesh castShadow receiveShadow position={[0, 2.65, 0]}>
+      <mesh receiveShadow position={[0, 2.65, 0]}>
         <sphereGeometry args={[7.4, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
         <meshStandardMaterial
           map={textures.sandstone}
@@ -48,7 +48,7 @@ function GreatSanchiStupa({ x, z }: { x: number; z: number }) {
           roughness={0.82}
         />
       </mesh>
-      <mesh castShadow position={[0, 10.1, 0]}>
+      <mesh position={[0, 10.1, 0]}>
         <boxGeometry args={[2.9, 1.15, 2.9]} />
         <meshStandardMaterial color="#c9935f" roughness={0.74} />
       </mesh>
@@ -64,13 +64,13 @@ function GreatSanchiStupa({ x, z }: { x: number; z: number }) {
       ))}
       <group position={[0, 0, 10.4]}>
         {[-2.2, 2.2].map((px) => (
-          <mesh key={px} castShadow position={[px, 2.4, 0]}>
+          <mesh key={px} position={[px, 2.4, 0]}>
             <boxGeometry args={[0.65, 4.8, 0.65]} />
             <meshStandardMaterial color="#e0b284" roughness={0.72} />
           </mesh>
         ))}
         {[4.2, 5.0, 5.8].map((by, bi) => (
-          <mesh key={bi} castShadow position={[0, by, 0]}>
+          <mesh key={bi} position={[0, by, 0]}>
             <boxGeometry args={[6.2 + bi * 0.5, 0.42, 0.58]} />
             <meshStandardMaterial color="#f0c89e" roughness={0.7} />
           </mesh>
@@ -90,17 +90,17 @@ function BishnupurTerracottaTemple({ x, z }: { x: number; z: number }) {
   return (
     <group position={[x, 0, z]} rotation={[0, -Math.PI * 0.55, 0]} name="bishnupur-terracotta-temple">
       {/* Stepped laterite & terracotta plinth */}
-      <mesh castShadow receiveShadow position={[0, 0.65, 0]}>
+      <mesh receiveShadow position={[0, 0.65, 0]}>
         <boxGeometry args={[13.6, 1.3, 11.4]} />
         <meshStandardMaterial color="#9e4328" roughness={0.86} />
       </mesh>
-      <mesh castShadow receiveShadow position={[0, 1.45, 0]}>
+      <mesh receiveShadow position={[0, 1.45, 0]}>
         <boxGeometry args={[11.8, 0.55, 9.8]} />
         <meshStandardMaterial color="#b45032" roughness={0.82} />
       </mesh>
 
       {/* Main carved fired-clay sanctum chamber */}
-      <mesh castShadow receiveShadow position={[0, 4.2, 0]}>
+      <mesh receiveShadow position={[0, 4.2, 0]}>
         <boxGeometry args={[9.8, 5.0, 8.2]} />
         <meshStandardMaterial
           map={textures.sandstone}
@@ -157,7 +157,7 @@ function BishnupurTerracottaTemple({ x, z }: { x: number; z: number }) {
 
       {/* Curved Bangla-chala drooping eaves roof (signature Bengali silhouette!) */}
       <group position={[0, 6.85, 0]}>
-        <mesh castShadow position={[0, 0.45, 0]} scale={[1.18, 0.24, 1.0]}>
+        <mesh position={[0, 0.45, 0]} scale={[1.18, 0.24, 1.0]}>
           <sphereGeometry args={[5.4, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
           <meshStandardMaterial color="#b94827" roughness={0.72} />
         </mesh>
@@ -176,7 +176,7 @@ function BishnupurTerracottaTemple({ x, z }: { x: number; z: number }) {
         { tx: 3.5, tz: -2.7, s: 0.58, h: 2.3 },
       ].map((tw, i) => (
         <group key={i} position={[tw.tx, 7.65, tw.tz]} scale={[tw.s, 1, tw.s]}>
-          <mesh castShadow position={[0, tw.h * 0.5, 0]}>
+          <mesh position={[0, tw.h * 0.5, 0]}>
             <cylinderGeometry args={[0.92, 1.85, tw.h, 8]} />
             <meshStandardMaterial color="#cf603a" roughness={0.72} />
           </mesh>
@@ -210,7 +210,7 @@ function HimalayanStoneTemple({ x, z }: { x: number; z: number }) {
 
   return (
     <group position={[x, 0, z]} rotation={[0, 0, 0]} name="kedarnath-himalayan-temple">
-      <mesh castShadow receiveShadow position={[0, 1.1, 0]}>
+      <mesh receiveShadow position={[0, 1.1, 0]}>
         <boxGeometry args={[12.8, 2.2, 15.6]} />
         <meshStandardMaterial
           map={textures.slateAshlar}
@@ -220,7 +220,7 @@ function HimalayanStoneTemple({ x, z }: { x: number; z: number }) {
           roughness={0.86}
         />
       </mesh>
-      <mesh castShadow receiveShadow position={[0, 4.2, -1.6]}>
+      <mesh receiveShadow position={[0, 4.2, -1.6]}>
         <boxGeometry args={[8.6, 4.4, 9.4]} />
         <meshStandardMaterial
           map={textures.slateAshlar}
@@ -230,7 +230,7 @@ function HimalayanStoneTemple({ x, z }: { x: number; z: number }) {
           roughness={0.84}
         />
       </mesh>
-      <mesh castShadow position={[0, 5.8, 4.2]}>
+      <mesh position={[0, 5.8, 4.2]}>
         <boxGeometry args={[7.4, 2.8, 5.2]} />
         <meshStandardMaterial
           map={textures.slateAshlar}
@@ -240,17 +240,17 @@ function HimalayanStoneTemple({ x, z }: { x: number; z: number }) {
           roughness={0.84}
         />
       </mesh>
-      <mesh castShadow position={[0, 7.6, 4.2]} rotation={[0, Math.PI / 4, 0]}>
+      <mesh position={[0, 7.6, 4.2]} rotation={[0, Math.PI / 4, 0]}>
         <coneGeometry args={[5.5, 2.4, 4]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.72} />
       </mesh>
       {[-1.32, 1.32].map((dx) => (
-        <mesh key={dx} castShadow position={[dx, 3.85, 6.82]}>
+        <mesh key={dx} position={[dx, 3.85, 6.82]}>
           <boxGeometry args={[0.42, 3.1, 0.34]} />
           <meshStandardMaterial color="#5c3620" roughness={0.82} />
         </mesh>
       ))}
-      <mesh castShadow position={[0, 5.45, 6.84]}>
+      <mesh position={[0, 5.45, 6.84]}>
         <boxGeometry args={[3.35, 0.38, 0.42]} />
         <meshStandardMaterial color="#4a2b18" roughness={0.8} />
       </mesh>
@@ -287,7 +287,7 @@ function HimalayanStoneTemple({ x, z }: { x: number; z: number }) {
           </mesh>
         </group>
       ))}
-      <mesh geometry={shikharaGeo} castShadow position={[0, 6.4, -1.6]} scale={[0.98, 0.8, 0.98]}>
+      <mesh geometry={shikharaGeo} position={[0, 6.4, -1.6]} scale={[0.98, 0.8, 0.98]}>
         <meshStandardMaterial
           map={textures.slateAshlar}
           bumpMap={textures.slateAshlarBump}
@@ -331,16 +331,16 @@ function ArunachalTawangGompa({ x, z }: { x: number; z: number }) {
   return (
     <group position={[x, groundY, z]} rotation={[0, -0.35, 0]} name="arunachal-tawang-gompa">
       {/* Retaining stone plinth anchored deeply into mountain slope */}
-      <mesh castShadow receiveShadow position={[0, -5.5, 0.8]}>
+      <mesh receiveShadow position={[0, -5.5, 0.8]}>
         <boxGeometry args={[18.8, 12.0, 14.8]} />
         <meshStandardMaterial color="#475161" roughness={0.94} />
       </mesh>
-      <mesh castShadow receiveShadow position={[0, 0.45, 1.2]}>
+      <mesh receiveShadow position={[0, 0.45, 1.2]}>
         <boxGeometry args={[17.8, 0.9, 13.8]} />
         <meshStandardMaterial color="#64748b" roughness={0.92} />
       </mesh>
       {/* Stone lower sanctuary wall with maroon belt molding */}
-      <mesh castShadow receiveShadow position={[0, 1.8, 0]}>
+      <mesh receiveShadow position={[0, 1.8, 0]}>
         <boxGeometry args={[14.5, 2.6, 10.5]} />
         <meshStandardMaterial color="#545e6e" roughness={0.9} />
       </mesh>
@@ -349,18 +349,18 @@ function ArunachalTawangGompa({ x, z }: { x: number; z: number }) {
         <meshStandardMaterial color="#7f1d1d" roughness={0.78} />
       </mesh>
       {/* Cream-white monastery assembly hall */}
-      <mesh castShadow position={[0, 5.2, 0]}>
+      <mesh position={[0, 5.2, 0]}>
         <boxGeometry args={[12.4, 4.6, 8.6]} />
         <meshStandardMaterial color="#f8f3ea" roughness={0.82} />
       </mesh>
       {/* Timber balcony deck & carved red veranda pillars across the front facade */}
-      <mesh castShadow position={[0, 3.12, 4.75]}>
+      <mesh position={[0, 3.12, 4.75]}>
         <boxGeometry args={[12.8, 0.22, 1.4]} />
         <meshStandardMaterial color="#5c3620" roughness={0.84} />
       </mesh>
       {[-5.4, -2.7, 0, 2.7, 5.4].map((px) => (
         <group key={`tp-${px}`} position={[px, 5.2, 5.15]}>
-          <mesh castShadow>
+          <mesh>
             <cylinderGeometry args={[0.16, 0.19, 4.05, 8]} />
             <meshStandardMaterial color="#9f1239" roughness={0.7} />
           </mesh>
@@ -386,7 +386,7 @@ function ArunachalTawangGompa({ x, z }: { x: number; z: number }) {
         </mesh>
       ))}
       {/* Golden tiered hip roof + corner dragon-horn upturned finials */}
-      <mesh castShadow position={[0, 9.25, 0]} rotation={[0, Math.PI / 4, 0]}>
+      <mesh position={[0, 9.25, 0]} rotation={[0, Math.PI / 4, 0]}>
         <coneGeometry args={[8.7, 2.9, 4]} />
         <meshStandardMaterial color={royal.gold} metalness={0.84} roughness={0.22} />
       </mesh>
@@ -456,7 +456,7 @@ function ArunachalTawangGompa({ x, z }: { x: number; z: number }) {
             }}
             position={[0, 0.22, 0]}
           >
-            <mesh castShadow>
+            <mesh>
               <cylinderGeometry args={[0.42, 0.42, 0.88, 12]} />
               <meshStandardMaterial color={royal.goldBright} metalness={0.9} roughness={0.2} />
             </mesh>
@@ -509,11 +509,11 @@ function BrassDeepstambh({ x, z, scale = 1 }: { x: number; z: number; scale?: nu
 
   return (
     <group position={[x, 0, z]} scale={[scale, scale, scale]} name="brass-deepstambh">
-      <mesh castShadow receiveShadow position={[0, 0.45, 0]}>
+      <mesh receiveShadow position={[0, 0.45, 0]}>
         <cylinderGeometry args={[0.92, 1.18, 0.9, 10]} />
         <meshStandardMaterial color="#7a4c28" roughness={0.76} />
       </mesh>
-      <mesh castShadow position={[0, 2.7, 0]}>
+      <mesh position={[0, 2.7, 0]}>
         <cylinderGeometry args={[0.24, 0.56, 3.8, 14]} />
         <meshStandardMaterial color={royal.gold} metalness={0.88} roughness={0.24} />
       </mesh>
@@ -584,11 +584,11 @@ function DancingPeacock({ x, z, rot = -0.6 }: { x: number; z: number; rot?: numb
             <meshStandardMaterial color="#b48a46" roughness={0.65} />
           </mesh>
         ))}
-        <mesh castShadow position={[0, 0.82, 0]} scale={[0.72, 0.62, 1.24]}>
+        <mesh position={[0, 0.82, 0]} scale={[0.72, 0.62, 1.24]}>
           <sphereGeometry args={[0.42, 16, 12]} />
           <meshStandardMaterial color="#0d4f8b" metalness={0.52} roughness={0.28} />
         </mesh>
-        <mesh castShadow position={[0, 1.26, 0.36]} rotation={[-0.18, 0, 0]}>
+        <mesh position={[0, 1.26, 0.36]} rotation={[-0.18, 0, 0]}>
           <cylinderGeometry args={[0.1, 0.16, 0.85, 10]} />
           <meshStandardMaterial color="#0369a1" metalness={0.58} roughness={0.24} />
         </mesh>
@@ -643,7 +643,7 @@ function VivekanandaRockMemorial({ x, z }: { x: number; z: number }) {
   const kalashaGeo = useMemo(() => getKalashaFinialGeometry(), [])
   return (
     <group position={[x, -0.5, z]} name="kanyakumari-vivekananda-rock">
-      <mesh castShadow receiveShadow position={[0, 1.1, 0]} scale={[1.35, 0.55, 1.1]}>
+      <mesh receiveShadow position={[0, 1.1, 0]} scale={[1.35, 0.55, 1.1]}>
         <dodecahedronGeometry args={[6.4, 2]} />
         <meshStandardMaterial color="#4b4744" roughness={0.94} />
       </mesh>
@@ -651,11 +651,11 @@ function VivekanandaRockMemorial({ x, z }: { x: number; z: number }) {
         <ringGeometry args={[7.4, 9.8, 28]} />
         <meshBasicMaterial color="#e0f7fa" transparent opacity={0.48} depthWrite={false} />
       </mesh>
-      <mesh castShadow position={[0, 3.1, 0]}>
+      <mesh position={[0, 3.1, 0]}>
         <boxGeometry args={[7.8, 1.2, 6.2]} />
         <meshStandardMaterial color="#b56c54" roughness={0.78} />
       </mesh>
-      <mesh castShadow position={[0, 5.2, 0]}>
+      <mesh position={[0, 5.2, 0]}>
         <boxGeometry args={[5.8, 3.1, 4.6]} />
         <meshStandardMaterial color="#cf8062" roughness={0.74} />
       </mesh>
@@ -665,7 +665,7 @@ function VivekanandaRockMemorial({ x, z }: { x: number; z: number }) {
       </mesh>
       <mesh
         geometry={roofGeo}
-        castShadow
+
         position={[0, 6.75, 0]}
         rotation={[0, Math.PI / 4, 0]}
         scale={[2.65, 2.6, 2.65]}
@@ -700,16 +700,16 @@ function HimalayanYak({ x, z, rot = 0 }: { x: number; z: number; rot?: number })
         [-0.48, -0.72],
         [0.48, -0.72],
       ].map(([lx, lz], i) => (
-        <mesh key={i} castShadow position={[lx, 0.45, lz]}>
+        <mesh key={i} position={[lx, 0.45, lz]}>
           <cylinderGeometry args={[0.17, 0.13, 0.92, 10]} />
           <meshStandardMaterial color="#1f1f23" roughness={0.94} />
         </mesh>
       ))}
-      <mesh castShadow position={[0, 1.38, 0]} scale={[0.94, 0.96, 1.52]}>
+      <mesh position={[0, 1.38, 0]} scale={[0.94, 0.96, 1.52]}>
         <sphereGeometry args={[0.95, 18, 14]} />
         <meshStandardMaterial color="#27272a" roughness={0.94} />
       </mesh>
-      <mesh castShadow position={[0, 1.9, 0.42]} scale={[0.8, 0.66, 0.88]}>
+      <mesh position={[0, 1.9, 0.42]} scale={[0.8, 0.66, 0.88]}>
         <sphereGeometry args={[0.72, 14, 12]} />
         <meshStandardMaterial color="#1f1f23" roughness={0.96} />
       </mesh>
@@ -719,7 +719,7 @@ function HimalayanYak({ x, z, rot = 0 }: { x: number; z: number; rot?: number })
         <meshStandardMaterial color="#18181b" roughness={0.96} />
       </mesh>
       <group ref={headRef} position={[0, 1.65, 1.18]}>
-        <mesh castShadow>
+        <mesh>
           <sphereGeometry args={[0.52, 14, 12]} />
           <meshStandardMaterial color="#27272a" roughness={0.94} />
         </mesh>
@@ -783,14 +783,14 @@ function BengalTiger({ x, z, phase = 0 }: { x: number; z: number; phase?: number
           ref={(m) => {
             legRefs.current[i] = m
           }}
-          castShadow
+
           position={[lx, 0.48, lz]}
         >
           <cylinderGeometry args={[0.13, 0.14, 0.96, 10]} />
           <meshStandardMaterial color="#d97706" roughness={0.76} />
         </mesh>
       ))}
-      <mesh castShadow position={[0, 1.0, 0]} scale={[0.76, 0.72, 1.6]}>
+      <mesh position={[0, 1.0, 0]} scale={[0.76, 0.72, 1.6]}>
         <sphereGeometry args={[0.64, 18, 14]} />
         <meshStandardMaterial color="#ea580c" roughness={0.74} />
       </mesh>
@@ -806,7 +806,7 @@ function BengalTiger({ x, z, phase = 0 }: { x: number; z: number; phase?: number
         </mesh>
       ))}
       <group ref={headRef} position={[0, 1.22, 1.06]}>
-        <mesh castShadow>
+        <mesh>
           <sphereGeometry args={[0.38, 16, 12]} />
           <meshStandardMaterial color="#ea580c" roughness={0.74} />
         </mesh>
@@ -1015,7 +1015,7 @@ function HeritagePlaqueMarker({ x, z, vista }: { x: number; z: number; vista?: S
       }}
       onPointerOut={() => setHovered(false)}
     >
-      <mesh castShadow receiveShadow position={[0, 1.1, 0]}>
+      <mesh receiveShadow position={[0, 1.1, 0]}>
         <cylinderGeometry args={[0.42, 0.65, 2.2, 10]} />
         <meshStandardMaterial color="#b97742" roughness={0.68} />
       </mesh>
@@ -1058,7 +1058,7 @@ function SacredBanyanTree({ x, z, scale = 1 }: { x: number; z: number; scale?: n
   return (
     <group position={[x, groundY, z]} scale={[scale, scale, scale]}>
       {/* Broad fluted main trunk */}
-      <mesh castShadow position={[0, 2.2, 0]}>
+      <mesh position={[0, 2.2, 0]}>
         <cylinderGeometry args={[0.72, 1.15, 4.4, 10]} />
         <meshStandardMaterial color="#594131" roughness={0.94} />
       </mesh>
@@ -1066,7 +1066,7 @@ function SacredBanyanTree({ x, z, scale = 1 }: { x: number; z: number; scale?: n
       {[0, 2.1, 4.2].map((ang, bi) => (
         <mesh
           key={bi}
-          castShadow
+
           position={[Math.cos(ang) * 1.6, 3.6, Math.sin(ang) * 1.6]}
           rotation={[Math.sin(ang) * 0.55, 0, -Math.cos(ang) * 0.55]}
         >
@@ -1093,7 +1093,7 @@ function SacredBanyanTree({ x, z, scale = 1 }: { x: number; z: number; scale?: n
         [-2.4, 4.7, 1.0, 2.5, 1.32],
         [0.2, 4.9, -2.3, 2.6, 1.28],
       ].map(([cx, cy, cz, cr, sy], ci) => (
-        <mesh key={ci} castShadow position={[cx, cy, cz]} scale={[1.15, sy / cr + 0.35, 1.12]}>
+        <mesh key={ci} position={[cx, cy, cz]} scale={[1.15, sy / cr + 0.35, 1.12]}>
           <sphereGeometry args={[cr, 14, 10]} />
           <meshStandardMaterial color={ci % 2 === 0 ? '#245e31' : '#2f723b'} roughness={0.86} />
         </mesh>
@@ -1117,20 +1117,20 @@ function SalForestGrove({ x, z, scale = 1 }: { x: number; z: number; scale?: num
         return (
           <group key={i} position={[tx, gy / scale, tz]} scale={[sc, sc, sc]}>
             {/* Flared root-buttress trunk */}
-            <mesh castShadow position={[0, 2.8, 0]}>
+            <mesh position={[0, 2.8, 0]}>
               <cylinderGeometry args={[0.26, 0.56, 5.6, 10]} />
               <meshStandardMaterial color="#4b3626" roughness={0.94} />
             </mesh>
             {/* Layered soft spherical leaf canopy (no angular flat dodecahedrons!) */}
-            <mesh castShadow position={[0, 6.2, 0]} scale={[1.25, 0.84, 1.18]}>
+            <mesh position={[0, 6.2, 0]} scale={[1.25, 0.84, 1.18]}>
               <sphereGeometry args={[2.85, 14, 10]} />
               <meshStandardMaterial color={i % 2 === 0 ? '#1f522b' : '#2c6836'} roughness={0.86} />
             </mesh>
-            <mesh castShadow position={[1.35, 7.5, -0.75]} scale={[0.92, 0.72, 0.9]}>
+            <mesh position={[1.35, 7.5, -0.75]} scale={[0.92, 0.72, 0.9]}>
               <sphereGeometry args={[1.95, 12, 10]} />
               <meshStandardMaterial color="#3c7d3c" roughness={0.84} />
             </mesh>
-            <mesh castShadow position={[-1.25, 7.1, 0.85]} scale={[0.88, 0.68, 0.88]}>
+            <mesh position={[-1.25, 7.1, 0.85]} scale={[0.88, 0.68, 0.88]}>
               <sphereGeometry args={[1.75, 12, 10]} />
               <meshStandardMaterial color="#2f6e34" roughness={0.86} />
             </mesh>
@@ -1152,7 +1152,7 @@ function SnowyPineCluster({ x, z, scale = 1 }: { x: number; z: number; scale?: n
         [3.8, -1.8, 0.98, 0.03],
       ].map(([px, pz, sc, tilt], i) => (
         <group key={i} position={[px, 0, pz]} scale={[sc, sc, sc]} rotation={[tilt, i * 1.1, -tilt * 0.8]}>
-          <mesh castShadow position={[0, 2.5, 0]}>
+          <mesh position={[0, 2.5, 0]}>
             <cylinderGeometry args={[0.2, 0.42, 5.0, 9]} />
             <meshStandardMaterial color="#453024" roughness={0.94} />
           </mesh>
@@ -1161,7 +1161,7 @@ function SnowyPineCluster({ x, z, scale = 1 }: { x: number; z: number; scale?: n
             const h = 2.55 - ti * 0.16
             return (
               <group key={ti} position={[0, py, 0]} rotation={[0.04 * (ti % 2 ? 1 : -1), ti * 0.72, 0.03 * (ti % 3 - 1)]}>
-                <mesh castShadow>
+                <mesh>
                   <coneGeometry args={[r, h, 11]} />
                   <meshStandardMaterial color={ti % 2 === 0 ? '#1b3f2d' : '#234e37'} roughness={0.9} />
                 </mesh>
@@ -1198,7 +1198,7 @@ function SundarbansMangroves({ x, z }: { x: number; z: number }) {
               <meshStandardMaterial color="#59402e" roughness={0.95} />
             </mesh>
           ))}
-          <mesh castShadow position={[0, 4.2, 0]} scale={[1.4, 0.72, 1.3]}>
+          <mesh position={[0, 4.2, 0]} scale={[1.4, 0.72, 1.3]}>
             <sphereGeometry args={[2.35, 14, 10]} />
             <meshStandardMaterial color={i % 2 === 0 ? '#1b5e36' : '#266f42'} roughness={0.86} />
           </mesh>
@@ -1213,11 +1213,11 @@ function CoastalGhatBluff({ x, z, rot = 0, scale = 1 }: { x: number; z: number; 
   const gy = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   return (
     <group position={[x, gy - 0.5, z]} rotation={[0, rot, 0]} scale={[scale, scale, scale]}>
-      <mesh castShadow receiveShadow position={[0, 2.0, 0]} scale={[1.35, 0.74, 1.85]}>
+      <mesh receiveShadow position={[0, 2.0, 0]} scale={[1.35, 0.74, 1.85]}>
         <dodecahedronGeometry args={[3.9, 2]} />
         <meshStandardMaterial color="#555248" roughness={0.94} />
       </mesh>
-      <mesh castShadow position={[0, 4.0, 0.1]} scale={[1.18, 0.34, 1.58]}>
+      <mesh position={[0, 4.0, 0.1]} scale={[1.18, 0.34, 1.58]}>
         <sphereGeometry args={[3.4, 14, 10]} />
         <meshStandardMaterial color="#2c6334" roughness={0.9} />
       </mesh>
@@ -1227,11 +1227,11 @@ function CoastalGhatBluff({ x, z, rot = 0, scale = 1 }: { x: number; z: number; 
         [0.0, 4.9, 0.1, 1.1],
       ].map(([tx, ty, tz, ts], i) => (
         <group key={i} position={[tx, ty, tz]} scale={[ts, ts, ts]}>
-          <mesh castShadow position={[0, 0.9, 0]}>
+          <mesh position={[0, 0.9, 0]}>
             <cylinderGeometry args={[0.16, 0.24, 1.9, 8]} />
             <meshStandardMaterial color="#4b3626" roughness={0.94} />
           </mesh>
-          <mesh castShadow position={[0, 2.3, 0]} scale={[1.15, 0.84, 1.08]}>
+          <mesh position={[0, 2.3, 0]} scale={[1.15, 0.84, 1.08]}>
             <sphereGeometry args={[1.55, 12, 10]} />
             <meshStandardMaterial color={i % 2 === 0 ? '#1f542a' : '#2d6d37'} roughness={0.86} />
           </mesh>
@@ -1246,11 +1246,11 @@ function DesertAcacia({ x, z }: { x: number; z: number }) {
   const gy = useMemo(() => Math.max(0, getTerrainHeight(x, z)), [x, z])
   return (
     <group position={[x, gy, z]}>
-      <mesh castShadow position={[0, 1.8, 0]} rotation={[0, 0, 0.08]}>
+      <mesh position={[0, 1.8, 0]} rotation={[0, 0, 0.08]}>
         <cylinderGeometry args={[0.16, 0.3, 3.6, 8]} />
         <meshStandardMaterial color="#6e5034" roughness={0.94} />
       </mesh>
-      <mesh castShadow position={[0.18, 3.7, 0]} scale={[1.65, 0.36, 1.45]}>
+      <mesh position={[0.18, 3.7, 0]} scale={[1.65, 0.36, 1.45]}>
         <sphereGeometry args={[2.0, 14, 10]} />
         <meshStandardMaterial color="#657c3a" roughness={0.9} />
       </mesh>

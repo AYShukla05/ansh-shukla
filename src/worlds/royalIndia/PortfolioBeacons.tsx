@@ -159,11 +159,24 @@ function SinglePortfolioBeacon({ district, visited }: { district: RoyalDistrict;
         <meshBasicMaterial
           color={primaryColor}
           transparent
-          opacity={visited ? 0.42 : 0.62}
+          opacity={visited ? 0.42 : 0.68}
           side={DoubleSide}
           depthWrite={false}
         />
       </mesh>
+      {!visited && district.id === 'about' && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.11, 0]}>
+          <ringGeometry args={[groundRingR + 0.6, groundRingR + 2.4, 48]} />
+          <meshBasicMaterial
+            color="#fde68a"
+            transparent
+            opacity={0.22}
+            blending={AdditiveBlending}
+            side={DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
 
       {/* Delicate slim translucent sky beam visible across India so the 6 portfolio stops stand out immediately */}
       <mesh position={[0, crestY * 0.68, 0]}>
@@ -171,7 +184,7 @@ function SinglePortfolioBeacon({ district, visited }: { district: RoyalDistrict;
         <meshBasicMaterial
           color={primaryColor}
           transparent
-          opacity={visited ? 0.045 : 0.085}
+          opacity={visited ? 0.045 : district.id === 'about' ? 0.12 : 0.085}
           blending={AdditiveBlending}
           depthWrite={false}
           side={DoubleSide}

@@ -86,17 +86,17 @@ function CliffsideMonastery() {
   return (
     <group position={[pos[0], pos[1] - 4.2, pos[2]]} rotation={[0, 0.42, 0]} name="ladakh-monastery">
       {/* Deep tapered stone retaining bastion plunging solidly into the rocky ridge */}
-      <mesh castShadow receiveShadow position={[0, -11.5, -1.2]}>
+      <mesh receiveShadow position={[0, -11.5, -1.2]}>
         <cylinderGeometry args={[12.8, 22.0, 29.0, 9]} />
         <meshStandardMaterial color="#586170" roughness={0.95} flatShading />
       </mesh>
       {/* Secondary side rock footing supporting the chorten stupa */}
-      <mesh castShadow receiveShadow position={[11.8, -8.5, -0.5]}>
+      <mesh receiveShadow position={[11.8, -8.5, -0.5]}>
         <cylinderGeometry args={[5.8, 12.5, 22.0, 7]} />
         <meshStandardMaterial color="#4e5866" roughness={0.96} flatShading />
       </mesh>
       {/* Lower white-washed gompa hall terrace */}
-      <mesh castShadow receiveShadow position={[0, 3.8, 0]}>
+      <mesh receiveShadow position={[0, 3.8, 0]}>
         <boxGeometry args={[17.5, 6.4, 11.0]} />
         <meshStandardMaterial color="#f5f0e4" roughness={0.86} />
       </mesh>
@@ -106,7 +106,7 @@ function CliffsideMonastery() {
         <meshStandardMaterial color="#7c1d2e" roughness={0.82} />
       </mesh>
       {/* Upper golden-roofed Dukhang sanctum tier */}
-      <mesh castShadow position={[0, 9.6, -0.4]}>
+      <mesh position={[0, 9.6, -0.4]}>
         <boxGeometry args={[10.8, 4.4, 8.2]} />
         <meshStandardMaterial color="#f7f2e8" roughness={0.84} />
       </mesh>
@@ -143,11 +143,11 @@ function CliffsideMonastery() {
       ))}
       {/* Adjacent white Buddhist chorten / stupa */}
       <group position={[12.8, 1.8, 1.2]}>
-        <mesh castShadow position={[0, 1.5, 0]}>
+        <mesh position={[0, 1.5, 0]}>
           <boxGeometry args={[4.4, 3.0, 4.4]} />
           <meshStandardMaterial color="#f5f0e4" roughness={0.86} />
         </mesh>
-        <mesh castShadow position={[0, 4.4, 0]}>
+        <mesh position={[0, 4.4, 0]}>
           <sphereGeometry args={[2.25, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.68]} />
           <meshStandardMaterial color="#faf6ee" roughness={0.82} />
         </mesh>

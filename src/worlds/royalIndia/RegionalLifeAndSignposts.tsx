@@ -79,16 +79,16 @@ function CrossroadsMilestone({ spec }: { spec: CrossroadsSignSpec }) {
   return (
     <group position={[spec.x, y, spec.z]} rotation={[0, spec.yaw, 0]} name="crossroads-milestone">
       {/* Carved sandstone pedestal base */}
-      <mesh castShadow receiveShadow position={[0, 0.35, 0]}>
+      <mesh receiveShadow position={[0, 0.35, 0]}>
         <boxGeometry args={[1.4, 0.7, 0.85]} />
         <meshStandardMaterial color="#a67c52" roughness={0.88} />
       </mesh>
-      <mesh castShadow position={[0, 1.55, 0]}>
+      <mesh position={[0, 1.55, 0]}>
         <boxGeometry args={[0.32, 2.0, 0.32]} />
         <meshStandardMaterial color="#8f6338" roughness={0.88} />
       </mesh>
       {/* Double-sided carved dark teak & brass signboard */}
-      <mesh castShadow position={[0, 2.58, 0]}>
+      <mesh position={[0, 2.58, 0]}>
         <boxGeometry args={[4.4, 1.72, 0.24]} />
         <meshStandardMaterial color="#3b2313" roughness={0.76} />
       </mesh>
@@ -188,16 +188,20 @@ function RegionalCharacter({ spec }: { spec: RegionalActorSpec }) {
 
   return (
     <group ref={rootRef} position={[spec.x, y, spec.z]} rotation={[0, spec.yaw, 0]} scale={isFemale ? 0.94 : 1}>
+      <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.42, 12]} />
+        <meshBasicMaterial color="#1a120d" transparent opacity={0.34} depthWrite={false} />
+      </mesh>
       {/* Legs / draped skirt or mundu */}
       {spec.role === 'rajasthani-woman' || spec.role === 'monk' ? (
-        <mesh castShadow position={[0, 0.54, 0]}>
+        <mesh position={[0, 0.54, 0]}>
           <cylinderGeometry args={[0.185, 0.34, 1.06, 10]} />
           <meshStandardMaterial color={bottomColor} roughness={0.82} />
         </mesh>
       ) : (
         [-0.105, 0.105].map((lx) => (
           <group key={lx} position={[lx, 0, 0]}>
-            <mesh castShadow position={[0, 0.44, 0]}>
+            <mesh position={[0, 0.44, 0]}>
               <cylinderGeometry args={[0.1, 0.082, 0.8, 8]} />
               <meshStandardMaterial color={bottomColor} roughness={0.84} />
             </mesh>
@@ -210,7 +214,7 @@ function RegionalCharacter({ spec }: { spec: RegionalActorSpec }) {
       )}
 
       {/* Rounded shoulders & chest torso */}
-      <mesh castShadow position={[0, 1.24, 0]} scale={[isFemale ? 1.04 : 1.15, 1, 0.78]}>
+      <mesh position={[0, 1.24, 0]} scale={[isFemale ? 1.04 : 1.15, 1, 0.78]}>
         <cylinderGeometry args={[isFemale ? 0.18 : 0.22, isFemale ? 0.15 : 0.19, 0.5, 10]} />
         <meshStandardMaterial color={topColor} roughness={0.78} />
       </mesh>
@@ -228,7 +232,7 @@ function RegionalCharacter({ spec }: { spec: RegionalActorSpec }) {
       )}
       {spec.role === 'tea-plucker' && (
         <group position={[0, 1.26, -0.34]}>
-          <mesh castShadow>
+          <mesh>
             <cylinderGeometry args={[0.26, 0.18, 0.56, 9]} />
             <meshStandardMaterial color="#b4854b" roughness={0.92} />
           </mesh>
@@ -274,7 +278,7 @@ function RegionalCharacter({ spec }: { spec: RegionalActorSpec }) {
           <cylinderGeometry args={[0.068, 0.076, 0.13, 8]} />
           <meshStandardMaterial color={skin} roughness={0.78} />
         </mesh>
-        <mesh castShadow position={[0, 0.19, 0.01]} scale={[0.92, 1.06, 0.96]}>
+        <mesh position={[0, 0.19, 0.01]} scale={[0.92, 1.06, 0.96]}>
           <sphereGeometry args={[0.175, 10, 9]} />
           <meshStandardMaterial color={skin} roughness={0.74} />
         </mesh>
@@ -348,7 +352,7 @@ function TharDesertDressing() {
           return (
             <group key={i} position={[p.x, p.y - 0.04, p.z]} rotation={[0, p.rot, 0]} scale={p.s}>
               {/* Arid khejri/thorny sagebrush clump breaking up bare sand triangles */}
-              <mesh castShadow position={[0, 0.36, 0]} scale={[1.2, 0.72, 1.1]}>
+              <mesh position={[0, 0.36, 0]} scale={[1.2, 0.72, 1.1]}>
                 <dodecahedronGeometry args={[0.58, 0]} />
                 <meshStandardMaterial color="#6b7a40" roughness={0.94} flatShading />
               </mesh>
@@ -365,7 +369,7 @@ function TharDesertDressing() {
         }
         return (
           <group key={i} position={[p.x, p.y - 0.08, p.z]} rotation={[0.1, p.rot, 0.08]} scale={p.s}>
-            <mesh castShadow receiveShadow scale={p.kind === 'boulder' ? [1.35, 0.78, 1.05] : [1.1, 0.58, 0.9]}>
+            <mesh receiveShadow scale={p.kind === 'boulder' ? [1.35, 0.78, 1.05] : [1.1, 0.58, 0.9]}>
               <dodecahedronGeometry args={[0.95, 0]} />
               <meshStandardMaterial color={p.kind === 'boulder' ? '#b08454' : '#be9260'} roughness={0.93} flatShading />
             </mesh>

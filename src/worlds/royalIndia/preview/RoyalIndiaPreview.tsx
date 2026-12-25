@@ -759,7 +759,7 @@ export function RoyalIndiaPreview() {
         </mesh>
 
         {/* Main sovereign India landmass (sandstone bevel + lush emerald heartland) */}
-        <mesh geometry={geometries.landGeo} position={[0, 0.02, 0]} receiveShadow castShadow>
+        <mesh geometry={geometries.landGeo} position={[0, 0.02, 0]} receiveShadow>
           <meshStandardMaterial color="#3c7340" roughness={0.84} />
         </mesh>
 
@@ -769,7 +769,7 @@ export function RoyalIndiaPreview() {
             <mesh geometry={isl.lagoon} position={[0, 0.011, 0]}>
               <meshStandardMaterial color="#22b5b8" roughness={0.24} transparent opacity={0.82} />
             </mesh>
-            <mesh geometry={isl.geo} position={[0, 0.018, 0]} receiveShadow castShadow>
+            <mesh geometry={isl.geo} position={[0, 0.018, 0]} receiveShadow>
               <meshStandardMaterial color="#3b7843" roughness={0.84} />
             </mesh>
           </group>
@@ -818,7 +818,7 @@ export function RoyalIndiaPreview() {
           const [px, pz] = worldToMini(wx, wz)
           return (
             <group key={i} position={[px, 0.068, pz]}>
-              <mesh castShadow position={[0, h * 0.44, 0]}>
+              <mesh position={[0, h * 0.44, 0]}>
                 <coneGeometry args={[r, h, 7]} />
                 <meshStandardMaterial
                   color={i % 2 === 0 ? '#50607a' : '#63718b'}
@@ -840,7 +840,7 @@ export function RoyalIndiaPreview() {
             const x = anchors.viaductStart[0] + (anchors.viaductEnd[0] - anchors.viaductStart[0]) * u
             const z = anchors.viaductStart[1] + (anchors.viaductEnd[1] - anchors.viaductStart[1]) * u
             return (
-              <mesh key={i} position={[x, 0.145, z]} castShadow>
+              <mesh key={i} position={[x, 0.145, z]}>
                 <boxGeometry args={[0.022, 0.16, 0.026]} />
                 <meshStandardMaterial color="#cfc2ab" roughness={0.82} />
               </mesh>
@@ -892,11 +892,11 @@ export function RoyalIndiaPreview() {
 
         {/* Hero North-Central Marble Sanctuary (Taj-inspired dome + 4 slender minarets) */}
         <group position={[anchors.taj[0], 0.07, anchors.taj[1]]}>
-          <mesh castShadow position={[0, 0.025, 0]}>
+          <mesh position={[0, 0.025, 0]}>
             <boxGeometry args={[0.26, 0.05, 0.26]} />
             <meshStandardMaterial color="#f5eee1" roughness={0.5} />
           </mesh>
-          <mesh castShadow position={[0, 0.1, 0]}>
+          <mesh position={[0, 0.1, 0]}>
             <boxGeometry args={[0.16, 0.11, 0.16]} />
             <meshStandardMaterial color="#fff9f0" roughness={0.42} />
           </mesh>
@@ -905,7 +905,7 @@ export function RoyalIndiaPreview() {
             <boxGeometry args={[0.055, 0.075, 0.008]} />
             <meshStandardMaterial color="#fde68a" emissive="#f59e0b" emissiveIntensity={2.2} />
           </mesh>
-          <mesh castShadow position={[0, 0.195, 0]} scale={[1, 1.18, 1]}>
+          <mesh position={[0, 0.195, 0]} scale={[1, 1.18, 1]}>
             <sphereGeometry args={[0.068, 14, 12]} />
             <meshStandardMaterial color="#fffbf2" roughness={0.28} metalness={0.08} />
           </mesh>
@@ -934,11 +934,11 @@ export function RoyalIndiaPreview() {
 
         {/* Central Sanchi Stupa + Golden Sun-Chariot Hub */}
         <group position={[anchors.sanchi[0], 0.07, anchors.sanchi[1]]}>
-          <mesh castShadow position={[0, 0.03, 0]}>
+          <mesh position={[0, 0.03, 0]}>
             <cylinderGeometry args={[0.095, 0.105, 0.06, 16]} />
             <meshStandardMaterial color="#c98e57" roughness={0.78} />
           </mesh>
-          <mesh castShadow position={[0, 0.055, 0]}>
+          <mesh position={[0, 0.055, 0]}>
             <sphereGeometry args={[0.082, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
             <meshStandardMaterial color="#dfa96e" roughness={0.68} />
           </mesh>
@@ -954,11 +954,11 @@ export function RoyalIndiaPreview() {
 
         {/* West Jaipur Hawa Mahal (warm glowing pink honeycomb facade) */}
         <group position={[anchors.hawaMahal[0], 0.07, anchors.hawaMahal[1]]} rotation={[0, 0.25, 0]}>
-          <mesh castShadow position={[0, 0.068, 0]}>
+          <mesh position={[0, 0.068, 0]}>
             <boxGeometry args={[0.17, 0.135, 0.09]} />
             <meshStandardMaterial color="#d86452" roughness={0.64} />
           </mesh>
-          <mesh castShadow position={[0, 0.16, 0]}>
+          <mesh position={[0, 0.16, 0]}>
             <boxGeometry args={[0.13, 0.085, 0.075]} />
             <meshStandardMaterial color="#cb5644" roughness={0.64} />
           </mesh>
@@ -998,7 +998,7 @@ export function RoyalIndiaPreview() {
 
         {/* East Arunachal Tawang Monastery (crimson & ivory perched in NE mountains) */}
         <group position={[anchors.tawang[0], 0.095, anchors.tawang[1]]}>
-          <mesh castShadow position={[0, 0.045, 0]}>
+          <mesh position={[0, 0.045, 0]}>
             <boxGeometry args={[0.14, 0.09, 0.1]} />
             <meshStandardMaterial color="#f5efe4" roughness={0.68} />
           </mesh>
@@ -1037,7 +1037,7 @@ export function RoyalIndiaPreview() {
             [0.182, 0.088, 0.042, '#d49a52'],
             [0.218, 0.064, 0.034, '#deb06c'],
           ].map(([y, w, h, col], i) => (
-            <mesh key={i} castShadow position={[0, y as number, 0]}>
+            <mesh key={i} position={[0, y as number, 0]}>
               <boxGeometry args={[w as number, h as number, w as number]} />
               <meshStandardMaterial color={col as string} roughness={0.62} />
             </mesh>
@@ -1060,7 +1060,7 @@ export function RoyalIndiaPreview() {
             [0.128, 0.094, 0.046, royal.gopuramSaffron],
             [0.168, 0.072, 0.04, royal.gopuramMagenta],
           ].map(([y, w, h, col], i) => (
-            <mesh key={i} castShadow position={[0, y as number, 0]}>
+            <mesh key={i} position={[0, y as number, 0]}>
               <boxGeometry args={[w as number, h as number, 0.068]} />
               <meshStandardMaterial color={col as string} roughness={0.5} />
             </mesh>
@@ -1088,7 +1088,7 @@ export function RoyalIndiaPreview() {
           <cylinderGeometry args={[0.008, 0.012, 0.045, 6]} />
           <meshStandardMaterial color="#5c3a21" roughness={0.9} />
         </instancedMesh>
-        <instancedMesh ref={pineConeRef} args={[undefined, undefined, pineSpecs.length]} castShadow>
+        <instancedMesh ref={pineConeRef} args={[undefined, undefined, pineSpecs.length]}>
           <coneGeometry args={[0.038, 0.115, 7]} />
           <meshStandardMaterial roughness={0.82} flatShading />
         </instancedMesh>
@@ -1148,7 +1148,7 @@ export function RoyalIndiaPreview() {
 
         {/* Richly articulated animated Royal Elephant strolling across the heartland */}
         <group ref={elephantRef} position={[anchors.sanchi[0], 0.068, anchors.sanchi[1] + 0.11]}>
-          <mesh castShadow position={[0, 0.048, 0]} scale={[0.9, 0.86, 1.2]}>
+          <mesh position={[0, 0.048, 0]} scale={[0.9, 0.86, 1.2]}>
             <sphereGeometry args={[0.046, 10, 8]} />
             <meshStandardMaterial color={royal.elephantSkin} roughness={0.85} />
           </mesh>

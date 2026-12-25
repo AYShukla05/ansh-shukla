@@ -1,7 +1,8 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import {
   AdditiveBlending,
+  CanvasTexture,
   CatmullRomCurve3,
   Color,
   DoubleSide,
@@ -52,13 +53,188 @@ function Dharmachakra({ scale = 1, position = [0, 0, 0] as [number, number, numb
   )
 }
 
+function createContactShadowTexture(): CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 128
+  c.height = 128
+  const ctx = c.getContext('2d')!
+  const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 62)
+  g.addColorStop(0.0, 'rgba(18, 12, 8, 0.52)')
+  g.addColorStop(0.5, 'rgba(22, 14, 10, 0.28)')
+  g.addColorStop(0.82, 'rgba(22, 14, 10, 0.08)')
+  g.addColorStop(1.0, 'rgba(22, 14, 10, 0.0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 128, 128)
+  const tex = new CanvasTexture(c)
+  tex.needsUpdate = true
+  return tex
+}
+
+function createIncenseWispTexture(): CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 64
+  c.height = 64
+  const ctx = c.getContext('2d')!
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30)
+  g.addColorStop(0.0, 'rgba(255, 248, 232, 0.55)')
+  g.addColorStop(0.45, 'rgba(255, 236, 200, 0.22)')
+  g.addColorStop(1.0, 'rgba(255, 236, 200, 0.0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 64, 64)
+  const tex = new CanvasTexture(c)
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Gentle drifting incense/heat smoke wisps rising above the twin lit brass arrival urns */
+function UrnIncenseWisps({ tex, x, z }: { tex: CanvasTexture; x: number; z: number }) {
+  const groupRef = useRef<Group>(null)
+  const matRefs = useRef<(MeshBasicMaterial | null)[]>([])
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    const mood = useRoyalStore.getState().weatherMood
+    const baseOp = mood === 'diwali' ? 0.34 : mood === 'sunset' ? 0.28 : 0.2
+    const grp = groupRef.current
+    if (!grp) return
+    grp.children.forEach((child, i) => {
+      const cycle = ((t * 0.28 + i * 0.25) % 1)
+      child.position.y = 3.4 + cycle * 2.8
+      child.position.x = Math.sin(t * 0.9 + i * 1.9 + x) * (0.12 + cycle * 0.35)
+      child.position.z = Math.cos(t * 0.75 + i * 1.3) * (0.08 + cycle * 0.22)
+      const s = 0.55 + cycle * 1.15
+      child.scale.set(s, s, 1)
+      const m = matRefs.current[i]
+      if (m) m.opacity = baseOp * Math.sin(cycle * Math.PI)
+    })
+  })
+
+  return (
+    <group ref={groupRef} position={[x, 0, z]}>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} position={[0, 3.6 + i * 0.55, 0]}>
+          <planeGeometry args={[1.1, 1.1]} />
+          <meshBasicMaterial
+            ref={(m) => {
+              matRefs.current[i] = m
+            }}
+            map={tex}
+            transparent
+            opacity={0.18}
+            depthWrite={false}
+            side={DoubleSide}
+          />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+/** Soft dark radial ground contact shadow anchoring monumental stone bases and urns */
+function ContactShadowDisc({
+  tex,
+  rx,
+  rz = rx,
+  y = 0.035,
+  opacity = 0.86,
+}: {
+  tex: CanvasTexture
+  rx: number
+  rz?: number
+  y?: number
+  opacity?: number
+}) {
+  return (
+    <mesh position={[0, y, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[rx, rz, 1]} renderOrder={1}>
+      <planeGeometry args={[2, 2]} />
+      <meshBasicMaterial map={tex} transparent opacity={opacity} depthWrite={false} />
+    </mesh>
+  )
+}
+
+/** Sculpted concentric carved sandstone & antique brass lotus boss medallion */
+function LotusMedallionBoss({
+  position,
+  rotation = [0, 0, 0] as [number, number, number],
+  radius = 0.72,
+  petals = 8,
+}: {
+  position: [number, number, number]
+  rotation?: [number, number, number]
+  radius?: number
+  petals?: number
+}) {
+  const bossMatRef = useRef<MeshStandardMaterial>(null)
+  const collarMatRef = useRef<MeshStandardMaterial>(null)
+
+  useFrame(({ clock }) => {
+    const mood = useRoyalStore.getState().weatherMood
+    const pulse = 0.88 + Math.sin(clock.elapsedTime * 1.9 + position[0] * 0.4) * 0.12
+    const target = mood === 'diwali' ? 0.62 * pulse : mood === 'sunset' ? 0.22 * pulse : 0.04
+    if (bossMatRef.current) bossMatRef.current.emissiveIntensity = target
+    if (collarMatRef.current) collarMatRef.current.emissiveIntensity = target * 0.55
+  })
+
+  return (
+    <group position={position} rotation={rotation}>
+      {/* Carved deep bronze outer recess rim */}
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius * 0.94, radius * 0.13, 8, 18]} />
+        <meshStandardMaterial color="#8f5d24" roughness={0.56} metalness={0.52} />
+      </mesh>
+      {/* Recessed dark carved sandstone backing plate */}
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[radius * 0.88, radius * 0.92, 0.12, 16]} />
+        <meshStandardMaterial color="#c98e54" roughness={0.72} metalness={0.08} />
+      </mesh>
+      {/* Sculpted radiating lotus petal ring */}
+      {Array.from({ length: petals }).map((_, i) => {
+        const a = (i / petals) * Math.PI * 2
+        const px = Math.cos(a) * radius * 0.52
+        const py = Math.sin(a) * radius * 0.52
+        return (
+          <mesh key={i} position={[px, py, 0.06]} rotation={[0, 0, a]} scale={[1.3, 0.62, 0.45]}>
+            <sphereGeometry args={[radius * 0.24, 6, 5]} />
+            <meshStandardMaterial color={i % 2 === 0 ? '#dfb36a' : '#d2954e'} roughness={0.44} metalness={0.42} />
+          </mesh>
+        )
+      })}
+      {/* Raised inner brass lotus collar */}
+      <mesh position={[0, 0, 0.09]}>
+        <torusGeometry args={[radius * 0.34, radius * 0.08, 7, 14]} />
+        <meshStandardMaterial
+          ref={collarMatRef}
+          color={royal.gold}
+          emissive="#f59e0b"
+          emissiveIntensity={0.02}
+          metalness={0.82}
+          roughness={0.28}
+        />
+      </mesh>
+      {/* Central dome cabochon boss */}
+      <mesh position={[0, 0, 0.11]} scale={[1, 1, 0.65]}>
+        <sphereGeometry args={[radius * 0.26, 10, 8]} />
+        <meshStandardMaterial
+          ref={bossMatRef}
+          color={royal.goldBright}
+          emissive="#fbbf24"
+          emissiveIntensity={0.04}
+          metalness={0.9}
+          roughness={0.18}
+        />
+      </mesh>
+    </group>
+  )
+}
+
 /** Authentic Ashokan / Sarnath monolithic Stambha victory pillar with lotus bell capital & Dharmachakra */
-function AshokaStambha({ x, z }: { x: number; z: number }) {
+function AshokaStambha({ x, z, shadowTex }: { x: number; z: number; shadowTex: CanvasTexture }) {
   const textures = useMemo(() => getRoyalTextures(), [])
   const bellGeo = useMemo(() => getAshokaBellCapitalGeometry(), [])
 
   return (
     <group position={[x, 0, z]}>
+      <ContactShadowDisc tex={shadowTex} rx={3.45} rz={3.45} opacity={0.9} />
       {/* Stepped carved sandstone & granite jagati base */}
       <mesh castShadow receiveShadow position={[0, 0.45, 0]}>
         <cylinderGeometry args={[2.1, 2.45, 0.9, 8]} />
@@ -222,7 +398,7 @@ function VedicMandapaPavilion({ x, z, idx }: { x: number; z: number; idx: number
 /** Monumental Great Sanchi Torana Ceremonial Gateway (3rd c. BCE Madhya Pradesh)
  *  framing the wide-open sacred sky, Pushkarani tank, golden Sun-Chariot temple,
  *  Brihadeeswarar Vimana & towering snow-capped Himalayas! */
-function GrandSanchiTorana() {
+function GrandSanchiTorana({ shadowTex }: { shadowTex: CanvasTexture }) {
   const textures = useMemo(() => getRoyalTextures(), [])
   const pennantRefs = useRef<(Group | null)[]>([])
   const torchRefs = useRef<(MeshStandardMaterial | null)[]>([])
@@ -232,19 +408,20 @@ function GrandSanchiTorana() {
   const bellGeo = useMemo(() => getAshokaBellCapitalGeometry(), [])
 
   const toranPts = useMemo(() => {
-    const arr: { x: number; y: number; col: string; tassel: boolean }[] = []
-    const steps = 19
+    const arr: { x: number; y: number; col: string; leaf: boolean; tassel: boolean }[] = []
+    const steps = 25
     for (let i = 0; i < steps; i++) {
       const t = i / (steps - 1)
       const x = -8.4 + t * 16.8
-      const archRise = Math.sin(t * Math.PI) * 1.1
-      const scallop = Math.abs(Math.sin(t * Math.PI * 5)) * 0.42
-      const y = 11.45 + archRise - scallop
+      const archRise = Math.sin(t * Math.PI) * 1.05
+      const scallop = Math.abs(Math.sin(t * Math.PI * 6)) * 0.34
+      const y = 11.48 + archRise - scallop
       arr.push({
         x,
         y,
-        col: i % 3 === 0 ? '#f59e0b' : i % 3 === 1 ? '#ea580c' : '#16a34a',
-        tassel: i % 4 === 2,
+        col: i % 4 === 0 ? '#f59e0b' : i % 4 === 1 ? '#ea580c' : i % 4 === 2 ? '#fbbf24' : '#2f7a44',
+        leaf: i % 3 === 1,
+        tassel: i % 6 === 3,
       })
     }
     return arr
@@ -267,6 +444,7 @@ function GrandSanchiTorana() {
       {/* Massive square sculpted Sanchi sandstone Torana pillars framing a wide 18m open sky passage */}
       {[-10.1, 10.1].map((px, ti) => (
         <group key={ti} position={[px, 0, 0]}>
+          <ContactShadowDisc tex={shadowTex} rx={3.6} rz={3.6} opacity={0.9} />
           {/* Stepped carved sandstone & dark granite foundation base */}
           <mesh castShadow receiveShadow position={[0, 0.75, 0]}>
             <boxGeometry args={[4.4, 1.5, 4.4]} />
@@ -317,14 +495,17 @@ function GrandSanchiTorana() {
               roughness={0.62}
             />
           </mesh>
-          {/* Carved golden lotus relief medallions on front & back pillar extensions */}
+          {/* Carved concentric brass & sandstone lotus boss medallions on front & back pillar extensions */}
           {[-1.34, 1.34].map((mz, mi) => (
             <group key={mi}>
               {[13.5, 16.0, 18.6].map((my) => (
-                <mesh key={my} position={[0, my, mz]} rotation={[Math.PI / 2, 0, 0]}>
-                  <cylinderGeometry args={[0.72, 0.72, 0.14, 12]} />
-                  <meshStandardMaterial color={royal.gold} metalness={0.82} roughness={0.28} />
-                </mesh>
+                <LotusMedallionBoss
+                  key={my}
+                  position={[0, my, mz]}
+                  rotation={[0, mz < 0 ? Math.PI : 0, 0]}
+                  radius={0.78}
+                  petals={8}
+                />
               ))}
             </group>
           ))}
@@ -393,32 +574,33 @@ function GrandSanchiTorana() {
               roughness={0.6}
             />
           </mesh>
-          {/* Carved golden lotus rosette studs following the exact quadratic arch curve */}
+          {/* Carved concentric lotus rosette bosses following the exact quadratic arch curve */}
           {[-1.24, 1.24].map((fz) => (
             <group key={fz}>
               {[-6.2, -3.1, 0, 3.1, 6.2].map((lx) => {
                 const u = lx / (b.endX - 0.2)
                 const archY = b.y + b.thick * 0.52 + (1 - u * u) * b.rise
                 return (
-                  <mesh key={lx} position={[lx, archY, fz]} rotation={[Math.PI / 2, 0, 0]}>
-                    <cylinderGeometry args={[0.38, 0.42, 0.16, 12]} />
-                    <meshStandardMaterial color={royal.goldBright} metalness={0.88} roughness={0.22} />
-                  </mesh>
+                  <LotusMedallionBoss
+                    key={lx}
+                    position={[lx, archY, fz]}
+                    rotation={[0, fz < 0 ? Math.PI : 0, 0]}
+                    radius={0.44}
+                    petals={6}
+                  />
                 )
               })}
             </group>
           ))}
-          {/* Iconic Sanchi spiral volute scroll drums capping both projecting beam ends */}
+          {/* Iconic Sanchi spiral volute scroll drums capped with sculpted lotus bosses */}
           {[-b.endX, b.endX].map((ex) => (
-            <group key={ex} position={[ex, b.endY, 0]} rotation={[Math.PI / 2, 0, 0]}>
-              <mesh castShadow>
-                <cylinderGeometry args={[0.98, 0.98, 2.32, 16]} />
-                <meshStandardMaterial color="#e6a96a" roughness={0.6} />
+            <group key={ex} position={[ex, b.endY, 0]}>
+              <mesh castShadow rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[1.0, 1.0, 2.32, 16]} />
+                <meshStandardMaterial color="#c98e54" roughness={0.66} />
               </mesh>
-              <mesh position={[0, 0, 0]}>
-                <cylinderGeometry args={[0.52, 0.52, 2.48, 12]} />
-                <meshStandardMaterial color={royal.gold} metalness={0.82} roughness={0.26} />
-              </mesh>
+              <LotusMedallionBoss position={[0, 0, 1.18]} radius={0.94} petals={8} />
+              <LotusMedallionBoss position={[0, 0, -1.18]} rotation={[0, Math.PI, 0]} radius={0.94} petals={8} />
             </group>
           ))}
         </group>
@@ -447,23 +629,29 @@ function GrandSanchiTorana() {
         <Dharmachakra position={[0, 1.45, 0]} scale={1.52} />
       </group>
 
-      {/* Delicate scalloped mango-leaf & saffron marigold toran garland on BOTH faces of the Torana */}
+      {/* Refined scalloped mango-leaf & saffron marigold toran garland on BOTH faces of the Torana */}
       {[-1.24, 1.24].map((gz) => (
         <group key={gz} position={[0, 0, gz]}>
           {toranPts.map((pt, i) => (
             <group key={i} position={[pt.x, pt.y, 0]}>
               <mesh>
-                <sphereGeometry args={[0.26, 8, 7]} />
-                <meshStandardMaterial color={pt.col} roughness={0.65} />
+                <sphereGeometry args={[0.145, 7, 6]} />
+                <meshStandardMaterial color={pt.col} roughness={0.62} />
               </mesh>
+              {pt.leaf && (
+                <mesh position={[0, -0.22, 0]} scale={[0.55, 1.35, 0.25]}>
+                  <coneGeometry args={[0.16, 0.28, 5]} />
+                  <meshStandardMaterial color="#2f7040" roughness={0.72} />
+                </mesh>
+              )}
               {pt.tassel && (
                 <>
-                  <mesh position={[0, -0.48, 0]}>
-                    <cylinderGeometry args={[0.035, 0.035, 0.78, 6]} />
-                    <meshStandardMaterial color={royal.gold} metalness={0.85} roughness={0.22} />
+                  <mesh position={[0, -0.36, 0]}>
+                    <cylinderGeometry args={[0.022, 0.022, 0.56, 6]} />
+                    <meshStandardMaterial color={royal.gold} metalness={0.86} roughness={0.22} />
                   </mesh>
-                  <mesh position={[0, -0.96, 0]}>
-                    <coneGeometry args={[0.16, 0.34, 8]} />
+                  <mesh position={[0, -0.68, 0]}>
+                    <coneGeometry args={[0.1, 0.24, 7]} />
                     <meshStandardMaterial color={royal.goldBright} metalness={0.92} roughness={0.16} />
                   </mesh>
                 </>
@@ -517,7 +705,17 @@ function MorningSunShafts() {
 }
 
 /** Properly proportioned sculpted ceremonial marble temple guardian elephant (Gajathara) */
-function RoyalStoneElephant({ x, z, side }: { x: number; z: number; side: number }) {
+function RoyalStoneElephant({
+  x,
+  z,
+  side,
+  shadowTex,
+}: {
+  x: number
+  z: number
+  side: number
+  shadowTex: CanvasTexture
+}) {
   const textures = useMemo(() => getRoyalTextures(), [])
   const trunkGeo = useMemo(() => {
     const curve = new CatmullRomCurve3([
@@ -547,18 +745,28 @@ function RoyalStoneElephant({ x, z, side }: { x: number; z: number; side: number
 
   return (
     <group position={[x, 0, z]} rotation={[0, Math.PI + side * 0.42, 0]}>
-      <mesh castShadow receiveShadow position={[0, 0.4, 0]}>
-        <boxGeometry args={[2.8, 0.8, 3.9]} />
+      <ContactShadowDisc tex={shadowTex} rx={2.55} rz={3.15} opacity={0.95} />
+      <mesh castShadow receiveShadow position={[0, 0.34, 0]}>
+        <boxGeometry args={[2.95, 0.68, 4.05]} />
         <meshStandardMaterial
           map={textures.sandstone}
           bumpMap={textures.sandstoneBump}
           bumpScale={0.14}
-          color="#e8bc9f"
+          color="#d99f7c"
           roughness={0.76}
         />
       </mesh>
+      {/* Carved antique brass cornice band & stepped plinth molding */}
+      <mesh position={[0, 0.12, 0]}>
+        <boxGeometry args={[3.22, 0.24, 4.32]} />
+        <meshStandardMaterial color="#b4754e" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0.69, 0]}>
+        <boxGeometry args={[3.04, 0.1, 4.14]} />
+        <meshStandardMaterial color={royal.gold} metalness={0.82} roughness={0.28} />
+      </mesh>
       <mesh receiveShadow position={[0, 0.88, 0]}>
-        <boxGeometry args={[2.5, 0.18, 3.6]} />
+        <boxGeometry args={[2.52, 0.22, 3.62]} />
         <meshStandardMaterial color={royal.marbleWarm} roughness={0.36} />
       </mesh>
       {[
@@ -648,7 +856,7 @@ function NandavanamGarden({ x, z, len = 18 }: { x: number; z: number; len?: numb
       {/* Brass Kalasha lotus urns brimming with marigolds & crimson hibiscus */}
       {(longBed ? [-len * 0.18, 0, len * 0.18] : [0]).map((uz, ui) => (
         <group key={ui} position={[0, 0.34, uz]}>
-          <mesh geometry={urnGeo} castShadow scale={[0.76, 0.76, 0.76]}>
+          <mesh geometry={urnGeo} scale={[0.76, 0.76, 0.76]}>
             <meshStandardMaterial color={royal.gold} metalness={0.86} roughness={0.24} />
           </mesh>
           <mesh position={[0, 1.12, 0]}>
@@ -735,38 +943,62 @@ function GoldenPetals() {
  *  Hampi trabeate colonnades, Ashoka Stambhas, Gajathara elephants & Nandavanam flower gardens. */
 export function GrandIndiaHero() {
   const urnGeo = useMemo(() => getRoyalUrnGeometry(), [])
+  const shadowTex = useMemo(() => createContactShadowTexture(), [])
+  const incenseTex = useMemo(() => createIncenseWispTexture(), [])
+
+  useEffect(
+    () => () => {
+      shadowTex.dispose()
+      incenseTex.dispose()
+    },
+    [shadowTex, incenseTex],
+  )
 
   return (
     <group name="grand-india-hero-architecture">
       {/* Monumental Great Sanchi Torana framing the sky, Sun-Chariot & Brihadeeswarar */}
-      <GrandSanchiTorana />
+      <GrandSanchiTorana shadowTex={shadowTex} />
 
       {/* Keep central open park unobstructed so Kailasa Temple, Konark & Kedarnath have clear sightlines */}
       <VedicMandapaPavilion x={-26} z={-30} idx={0} />
       <VedicMandapaPavilion x={26} z={-30} idx={1} />
 
       {/* Twin Ashokan / Sarnath monolithic Stambha victory pillars crowning the arrival plaza */}
-      <AshokaStambha x={-15.6} z={56.5} />
-      <AshokaStambha x={15.6} z={56.5} />
+      <AshokaStambha x={-15.6} z={56.5} shadowTex={shadowTex} />
+      <AshokaStambha x={15.6} z={56.5} shadowTex={shadowTex} />
 
       {/* Twin sculpted ceremonial marble temple elephants (Gajathara) welcoming visitors */}
-      <RoyalStoneElephant x={-8.4} z={52.5} side={1} />
-      <RoyalStoneElephant x={8.4} z={52.5} side={-1} />
+      <RoyalStoneElephant x={-8.4} z={52.5} side={1} shadowTex={shadowTex} />
+      <RoyalStoneElephant x={8.4} z={52.5} side={-1} shadowTex={shadowTex} />
 
-      {/* Gilded brass arrival diya urn pedestals */}
+      {/* Gilded brass arrival diya urn pedestals with carved stepped trim & rising incense wisps */}
       {[-10.8, 10.8].map((bx) => (
         <group key={bx} position={[bx, 0, 59]}>
-          <mesh castShadow receiveShadow position={[0, 0.55, 0]}>
-            <cylinderGeometry args={[0.88, 1.18, 1.1, 8]} />
+          <ContactShadowDisc tex={shadowTex} rx={2.05} rz={2.05} opacity={0.92} />
+          <mesh receiveShadow position={[0, 0.14, 0]}>
+            <cylinderGeometry args={[1.28, 1.42, 0.28, 8]} />
+            <meshStandardMaterial color="#a86442" roughness={0.82} />
+          </mesh>
+          <mesh castShadow receiveShadow position={[0, 0.62, 0]}>
+            <cylinderGeometry args={[0.9, 1.18, 0.78, 8]} />
             <meshStandardMaterial color={royal.sandstone} roughness={0.76} />
           </mesh>
-          <mesh geometry={urnGeo} castShadow position={[0, 1.1, 0]} scale={[1.15, 1.25, 1.15]}>
+          <mesh position={[0, 0.62, 0]}>
+            <cylinderGeometry args={[1.06, 1.1, 0.12, 8]} />
+            <meshStandardMaterial color={royal.gold} metalness={0.84} roughness={0.26} />
+          </mesh>
+          <mesh position={[0, 1.05, 0]}>
+            <cylinderGeometry args={[1.0, 0.92, 0.14, 8]} />
+            <meshStandardMaterial color={royal.marbleWarm} roughness={0.4} />
+          </mesh>
+          <mesh geometry={urnGeo} position={[0, 1.12, 0]} scale={[1.15, 1.25, 1.15]}>
             <meshStandardMaterial color={royal.gold} metalness={0.88} roughness={0.2} />
           </mesh>
-          <mesh position={[0, 3.05, 0]}>
+          <mesh position={[0, 3.07, 0]}>
             <octahedronGeometry args={[0.42, 1]} />
             <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={1.8} />
           </mesh>
+          <UrnIncenseWisps tex={incenseTex} x={0} z={0} />
         </group>
       ))}
 
@@ -774,12 +1006,116 @@ export function GrandIndiaHero() {
       <NandavanamGarden x={-19.5} z={58} len={14} />
       <NandavanamGarden x={19.5} z={58} len={14} />
 
+      {/* Carved sandstone walkway curbs, scattered fallen marigold petals & courtyard grass tufts */}
+      <ArrivalCourtyardDetails />
+
       {/* Floating sunlit marigold & golden petals gently drifting across the ceremonial court */}
       <GoldenPetals />
       {/* Soft angled golden sun rays slanting through the Sanchi Torana */}
       <MorningSunShafts />
       {/* Warm golden Diwali fairy string lights draped across Torana & Mandapas */}
       <DiwaliFairyStringLights />
+    </group>
+  )
+}
+
+/** Tactile arrival courtyard details: carved sandstone path curbs, scattered marigold petals & low grass tufts */
+function ArrivalCourtyardDetails() {
+  const petalRef = useRef<InstancedMesh>(null)
+  const tuftRef = useRef<InstancedMesh>(null)
+
+  const petals = useMemo(() => {
+    const arr: { x: number; z: number; rot: number; sc: number; col: Color }[] = []
+    const palette = [new Color('#f59e0b'), new Color('#ea580c'), new Color('#fbbf24'), new Color('#e11d48')]
+    for (let i = 0; i < 64; i++) {
+      const side = i % 2 === 0 ? -1 : 1
+      const zSpread = 41.5 + ((i * 17.3) % 24.5)
+      const xOff = 3.8 + ((i * 9.7) % 8.4)
+      arr.push({
+        x: side * xOff,
+        z: zSpread,
+        rot: i * 1.13,
+        sc: 0.75 + (i % 4) * 0.2,
+        col: palette[i % palette.length],
+      })
+    }
+    return arr
+  }, [])
+
+  const tufts = useMemo(() => {
+    const anchors: [number, number][] = [
+      [-10.8, 59], [10.8, 59], // urn pedestals
+      [-8.4, 52.5], [8.4, 52.5], // guardian elephants
+      [-15.6, 56.5], [15.6, 56.5], // Ashoka pillars
+      [-10.1, 44], [10.1, 44], // Torana piers
+    ]
+    const arr: { x: number; z: number; rot: number; sc: number }[] = []
+    anchors.forEach(([ax, az], ai) => {
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + ai * 0.6
+        const r = ai < 2 ? 1.85 : ai < 4 ? 2.55 : 2.95
+        arr.push({
+          x: ax + Math.cos(a) * r,
+          z: az + Math.sin(a) * r,
+          rot: a,
+          sc: 0.72 + ((ai + k) % 3) * 0.22,
+        })
+      }
+    })
+    return arr
+  }, [])
+
+  useEffect(() => {
+    const dummy = new Object3D()
+    if (petalRef.current) {
+      petals.forEach((p, i) => {
+        dummy.position.set(p.x, 0.048, p.z)
+        dummy.rotation.set(-Math.PI / 2, p.rot, 0)
+        dummy.scale.set(p.sc, p.sc * 0.7, 1)
+        dummy.updateMatrix()
+        petalRef.current!.setMatrixAt(i, dummy.matrix)
+        petalRef.current!.setColorAt(i, p.col)
+      })
+      petalRef.current.instanceMatrix.needsUpdate = true
+      if (petalRef.current.instanceColor) petalRef.current.instanceColor.needsUpdate = true
+    }
+    if (tuftRef.current) {
+      tufts.forEach((tf, i) => {
+        dummy.position.set(tf.x, 0.14 * tf.sc, tf.z)
+        dummy.rotation.set(0, tf.rot, 0)
+        dummy.scale.set(tf.sc, tf.sc * 0.85, tf.sc)
+        dummy.updateMatrix()
+        tuftRef.current!.setMatrixAt(i, dummy.matrix)
+      })
+      tuftRef.current.instanceMatrix.needsUpdate = true
+    }
+  }, [petals, tufts])
+
+  return (
+    <group name="arrival-courtyard-details">
+      {/* Carved sandstone curb edges framing the straight northern stone border clear of both rangoli medallions */}
+      {[-5.45, 5.45].map((cx) => (
+        <group key={cx}>
+          <mesh receiveShadow position={[cx, 0.08, 44.2]}>
+            <boxGeometry args={[0.36, 0.16, 5.4]} />
+            <meshStandardMaterial color="#d2a376" roughness={0.78} />
+          </mesh>
+          <mesh position={[cx, 0.175, 44.2]}>
+            <boxGeometry args={[0.24, 0.035, 5.2]} />
+            <meshStandardMaterial color="#c08a52" roughness={0.62} />
+          </mesh>
+        </group>
+      ))}
+      {/* Fallen marigold & rose petals scattered softly across courtyard edges */}
+      <instancedMesh ref={petalRef} args={[undefined, undefined, petals.length]}>
+        <circleGeometry args={[0.16, 6]} />
+        <meshStandardMaterial roughness={0.78} />
+      </instancedMesh>
+      {/* Low natural sage-olive grass tufts breaking up plinth edges */}
+      <instancedMesh ref={tuftRef} args={[undefined, undefined, tufts.length]}>
+        <coneGeometry args={[0.24, 0.36, 5]} />
+        <meshStandardMaterial color="#4b6b3e" roughness={0.92} />
+      </instancedMesh>
     </group>
   )
 }

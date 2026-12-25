@@ -215,9 +215,9 @@ export function GrandMagicLayer() {
   const moodWaveState = useRef<ShockwaveSpec>({
     active: false,
     age: 0,
-    duration: 2.2,
-    origin: new Vector3(0, 12, -2.5),
-    maxScale: 135,
+    duration: 1.35,
+    origin: new Vector3(0, 2.0, -2.5),
+    maxScale: 120,
     color: new Color('#ffd478'),
   })
 
@@ -274,7 +274,7 @@ export function GrandMagicLayer() {
     prevMoodRef.current = mood
     moodWaveState.current.active = true
     moodWaveState.current.age = 0
-    moodWaveState.current.origin.set(0, 14, -2.5)
+    moodWaveState.current.origin.set(0, 2.0, -2.5)
     moodWaveState.current.color.set(
       mood === 'sunset' ? '#ff9d47' : mood === 'night' ? '#70b7ff' : '#fff0a8',
     )
@@ -409,7 +409,7 @@ export function GrandMagicLayer() {
           moodWaveRef.current.position.copy(ws.origin)
           moodWaveRef.current.scale.set(sc, sc, 1)
           moodWaveMatRef.current.color.copy(ws.color)
-          moodWaveMatRef.current.opacity = (1 - p) * 0.72
+          moodWaveMatRef.current.opacity = (1 - p) * (1 - p) * 0.36
         }
       }
     }
@@ -532,9 +532,9 @@ export function GrandMagicLayer() {
         <ringGeometry args={[76, 86, 64, 1, 0.12, Math.PI - 0.24]} />
       </mesh>
 
-      {/* 4. Choreographed mood transition wave ring expanding from the Clocktower */}
+      {/* 4. Choreographed subtle mood transition shimmer ring below the Citadel deck */}
       <mesh ref={moodWaveRef} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
-        <ringGeometry args={[0.88, 1.0, 64]} />
+        <ringGeometry args={[0.955, 1.0, 72]} />
         <meshBasicMaterial
           ref={moodWaveMatRef}
           color="#ffd478"

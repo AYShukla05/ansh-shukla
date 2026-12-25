@@ -386,15 +386,15 @@ export function EnchantedHorizon() {
 
   // 4 sculpted craggy massif geometries per mood (rich blue-violet shadow vs sunlit cream ridge separation!)
   const peakGeos = useMemo(() => {
-    const bn = new Color(mood === 'night' ? '#1c2352' : mood === 'sunset' ? '#dba18d' : '#a8c2dc')
-    const mn = new Color(mood === 'night' ? '#25316b' : mood === 'sunset' ? '#91637e' : '#7493b5')
-    const snN = new Color(mood === 'night' ? '#111638' : mood === 'sunset' ? '#58416e' : '#58759b')
-    const sn = new Color(mood === 'night' ? '#6378c7' : mood === 'sunset' ? '#f5d4b0' : '#dce8f2')
+    const bn = new Color(mood === 'night' ? '#1c2352' : mood === 'sunset' ? '#dba18d' : '#84a5c9')
+    const mn = new Color(mood === 'night' ? '#25316b' : mood === 'sunset' ? '#91637e' : '#5e7fa7')
+    const snN = new Color(mood === 'night' ? '#111638' : mood === 'sunset' ? '#58416e' : '#44638a')
+    const sn = new Color(mood === 'night' ? '#6378c7' : mood === 'sunset' ? '#f5d4b0' : '#d2e1ee')
 
-    const bf = new Color(mood === 'night' ? '#171d45' : mood === 'sunset' ? '#e3b095' : '#bdd3e6')
-    const mf = new Color(mood === 'night' ? '#1e285c' : mood === 'sunset' ? '#ab7785' : '#8ea8c6')
-    const snF = new Color(mood === 'night' ? '#0f1330' : mood === 'sunset' ? '#6d537a' : '#718fb2')
-    const sf = new Color(mood === 'night' ? '#5163a8' : mood === 'sunset' ? '#f6d8b9' : '#e4edf5')
+    const bf = new Color(mood === 'night' ? '#171d45' : mood === 'sunset' ? '#e3b095' : '#a0bdd8')
+    const mf = new Color(mood === 'night' ? '#1e285c' : mood === 'sunset' ? '#ab7785' : '#7a98bc')
+    const snF = new Color(mood === 'night' ? '#0f1330' : mood === 'sunset' ? '#6d537a' : '#5e7ea3')
+    const sf = new Color(mood === 'night' ? '#5163a8' : mood === 'sunset' ? '#f6d8b9' : '#dce7f2')
 
     return {
       near: [0, 1, 2, 3].map((k) => createAlpineMassifGeometry(k * 2.1 + 0.4, bn, mn, snN, sn)),

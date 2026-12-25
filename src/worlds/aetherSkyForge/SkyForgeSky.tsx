@@ -60,8 +60,8 @@ const SKY_FRAG = `
     col += mix(vec3(1.0, 0.62, 0.34), vec3(1.0, 0.86, 0.54), pow(sunDot, 2.0)) * horizonBand * uSunsetMix * 0.42;
 
     // Warm radiant sun disc + restrained atmospheric Mie corona (soft painterly glow, never harsh glare)
-    float corona = pow(sunDot, 4.5) * 0.28 + pow(sunDot, 16.0) * 0.24 + pow(sunDot, 72.0) * 0.34;
-    float disc = smoothstep(0.9985, 0.9996, sunDot) * 0.62;
+    float corona = pow(sunDot, 5.5) * 0.16 + pow(sunDot, 22.0) * 0.16 + pow(sunDot, 88.0) * 0.24;
+    float disc = smoothstep(0.9988, 0.9997, sunDot) * 0.44;
     col += uSunColor * (corona + disc) * (1.0 - uStarMix * 0.94);
 
     // Dreamy Milky Way violet-blue nebula ribbon strictly in deep dusk & night
@@ -69,15 +69,15 @@ const SKY_FRAG = `
     float ripple = 0.5 + 0.5 * sin(dir.x * 6.0 + dir.z * 4.0);
     col += mix(vec3(0.12, 0.22, 0.48), vec3(0.36, 0.20, 0.56), ripple) * band * 0.54 * smoothstep(0.42, 1.0, uStarMix);
 
-    // Luminous crescent moon serenely perched above the spires strictly at Night
-    vec3 moonDir = normalize(vec3(0.28, 0.40, -0.87));
+    // Delicate luminous crescent moon perched serenely clear of the spire finial at Night
+    vec3 moonDir = normalize(vec3(0.40, 0.44, -0.82));
     float mDot = dot(dir, moonDir);
-    float moonDisc = smoothstep(0.9958, 0.9970, mDot);
-    vec3 shadowDir = normalize(vec3(0.296, 0.414, -0.86));
-    float bite = smoothstep(0.9960, 0.9974, dot(dir, shadowDir));
-    float crescent = clamp(moonDisc - bite * 0.96, 0.0, 1.0);
-    float moonHalo = pow(max(mDot, 0.0), 34.0) * 0.36 + pow(max(mDot, 0.0), 10.0) * 0.12;
-    col += vec3(0.95, 0.97, 1.0) * (crescent * 1.48 + moonHalo) * smoothstep(0.55, 0.95, uStarMix);
+    float moonDisc = smoothstep(0.9972, 0.9980, mDot);
+    vec3 shadowDir = normalize(vec3(0.413, 0.451, -0.812));
+    float bite = smoothstep(0.9971, 0.9980, dot(dir, shadowDir));
+    float crescent = clamp(moonDisc - bite, 0.0, 1.0);
+    float moonHalo = pow(max(mDot, 0.0), 48.0) * 0.26 + pow(max(mDot, 0.0), 14.0) * 0.08;
+    col += vec3(0.94, 0.97, 1.0) * (crescent * 1.32 + moonHalo) * smoothstep(0.55, 0.95, uStarMix);
 
     gl_FragColor = vec4(col, 1.0);
   }

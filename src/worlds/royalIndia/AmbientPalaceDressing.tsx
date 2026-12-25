@@ -1035,15 +1035,15 @@ function RooftopKites() {
   const kiteSpecs = useMemo(
     () =>
       Array.from({ length: 12 }, (_, i) => {
-        let x = ((i * 29) % 104) - 52
-        const z = ((i * 37) % 92) - 46
-        // Keep the central arrival Torana sightline clear of crossing kite strings
-        if (Math.abs(x) < 22 && z > -24) {
-          x += x >= 0 ? 24 : -24
-        }
+        const side = i % 2 === 0 ? -1 : 1
+        // Place kites cleanly along the outer sky flanks so the top-center region pill,
+        // top-left overview button & central Torana arch remain completely unobstructed
+        const bandOffset = (Math.floor(i / 2) % 3) * 10
+        const x = side * (42 + bandOffset + ((i * 7) % 8))
+        const z = -42 + ((i * 19) % 48)
         return {
           x,
-          y: 26 + (i % 4) * 6.5,
+          y: 24 + (i % 4) * 5.2,
           z,
           phase: i * 1.15,
           col: KITE_COLORS[i % KITE_COLORS.length],
@@ -1302,6 +1302,90 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
             <meshBasicMaterial color="#38bdf8" transparent opacity={0.18} side={2} depthWrite={false} />
           </mesh>
         </group>
+      </group>
+
+      {/* Soft earthen-sandstone footpaths linking central courtyard to both flanking bazaar stall rows */}
+      <group name="bazaar-courtyard-footpaths">
+        {[-12, 22, 48].map((fz) =>
+          [-1, 1].map((side) => {
+            const innerX = side === -1 ? -6.2 : 6.2
+            const outerX = side * 22.8
+            const midX = (innerX + outerX) * 0.5
+            const len = Math.abs(outerX - innerX)
+            return (
+              <group key={`fp-${fz}-${side}`}>
+                {/* Soft outer compacted earth shoulder */}
+                <mesh position={[midX, 0.022, fz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+                  <planeGeometry args={[len + 1.2, 3.6]} />
+                  <meshStandardMaterial
+                    color="#c8a87e"
+                    roughness={0.96}
+                    transparent
+                    opacity={0.72}
+                    polygonOffset
+                    polygonOffsetFactor={-1}
+                  />
+                </mesh>
+                {/* Warm swept sandstone inner runner */}
+                <mesh position={[midX, 0.03, fz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+                  <planeGeometry args={[len, 2.35]} />
+                  <meshStandardMaterial
+                    color="#d8be98"
+                    roughness={0.9}
+                    transparent
+                    opacity={0.86}
+                    polygonOffset
+                    polygonOffsetFactor={-2}
+                  />
+                </mesh>
+                {/* Quiet stepping stones breaking the rhythm organically */}
+                {[0.2, 0.5, 0.8].map((u) => (
+                  <mesh
+                    key={u}
+                    position={[innerX + (outerX - innerX) * u, 0.036, fz + (u === 0.5 ? 0.14 : -0.1) * side]}
+                    rotation={[-Math.PI / 2, 0, u * 0.4]}
+                  >
+                    <circleGeometry args={[0.52, 7]} />
+                    <meshStandardMaterial color="#cbb089" roughness={0.92} transparent opacity={0.62} />
+                  </mesh>
+                ))}
+              </group>
+            )
+          }),
+        )}
+        {/* Narrow longitudinal market lanes linking the three stalls on each flank */}
+        {[-21.2, 21.2].map((lx) => (
+          <mesh key={`lane-${lx}`} position={[lx, 0.024, 18]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[2.8, 63]} />
+            <meshStandardMaterial
+              color="#c8a87e"
+              roughness={0.96}
+              transparent
+              opacity={0.66}
+              polygonOffset
+              polygonOffsetFactor={-1}
+            />
+          </mesh>
+        ))}
+        {/* Soft earthen riverside border path easing the transition toward the Ghat bank */}
+        {[-1, 1].map((side) => (
+          <mesh
+            key={`bank-edge-${side}`}
+            position={[side * 12.6, 0.022, 62.5]}
+            rotation={[-Math.PI / 2, 0, side * 0.14]}
+            receiveShadow
+          >
+            <planeGeometry args={[10.5, 2.2]} />
+            <meshStandardMaterial
+              color="#c4a67f"
+              roughness={0.96}
+              transparent
+              opacity={0.58}
+              polygonOffset
+              polygonOffsetFactor={-1}
+            />
+          </mesh>
+        ))}
       </group>
 
       {/* Vibrant Bandhani Silk Bazaar Stalls */}

@@ -6,11 +6,14 @@ import {
   CatmullRomCurve3,
   Color,
   DoubleSide,
+  LatheGeometry,
   Object3D,
   TubeGeometry,
+  Vector2,
   Vector3,
   type Group,
   type InstancedMesh,
+  type Mesh,
   type MeshBasicMaterial,
   type MeshStandardMaterial,
 } from 'three'
@@ -84,6 +87,131 @@ function createIncenseWispTexture(): CanvasTexture {
   const tex = new CanvasTexture(c)
   tex.needsUpdate = true
   return tex
+}
+
+function createFlameHaloTexture(): CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 96
+  c.height = 96
+  const ctx = c.getContext('2d')!
+  const g = ctx.createRadialGradient(48, 48, 3, 48, 48, 46)
+  g.addColorStop(0.0, 'rgba(255, 244, 196, 0.85)')
+  g.addColorStop(0.32, 'rgba(251, 168, 36, 0.42)')
+  g.addColorStop(0.68, 'rgba(234, 88, 12, 0.14)')
+  g.addColorStop(1.0, 'rgba(234, 88, 12, 0.0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 96, 96)
+  const tex = new CanvasTexture(c)
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Sculpted tapered teardrop diya flame with bright inner core & soft flickering additive halo */
+function DiyaUrnFlame({ haloTex, phase = 0 }: { haloTex: CanvasTexture; phase?: number }) {
+  const outerRef = useRef<Mesh>(null)
+  const innerRef = useRef<Mesh>(null)
+  const haloRef = useRef<Mesh>(null)
+  const outerMatRef = useRef<MeshStandardMaterial>(null)
+  const innerMatRef = useRef<MeshBasicMaterial>(null)
+  const haloMatRef = useRef<MeshBasicMaterial>(null)
+
+  const outerGeo = useMemo(() => {
+    const pts = [
+      new Vector2(0.001, 0.0),
+      new Vector2(0.24, 0.12),
+      new Vector2(0.31, 0.34),
+      new Vector2(0.24, 0.62),
+      new Vector2(0.11, 0.92),
+      new Vector2(0.001, 1.18),
+    ]
+    return new LatheGeometry(pts, 18)
+  }, [])
+
+  const innerGeo = useMemo(() => {
+    const pts = [
+      new Vector2(0.001, 0.04),
+      new Vector2(0.13, 0.16),
+      new Vector2(0.15, 0.34),
+      new Vector2(0.09, 0.56),
+      new Vector2(0.001, 0.74),
+    ]
+    return new LatheGeometry(pts, 14)
+  }, [])
+
+  useEffect(
+    () => () => {
+      outerGeo.dispose()
+      innerGeo.dispose()
+    },
+    [outerGeo, innerGeo],
+  )
+
+  useFrame(({ clock, camera }) => {
+    const t = clock.elapsedTime + phase
+    const mood = useRoyalStore.getState().weatherMood
+    const boost = mood === 'diwali' ? 1.38 : mood === 'sunset' ? 1.2 : mood === 'monsoon' ? 1.12 : 1.0
+    const swayX = Math.sin(t * 7.2) * 0.05 + Math.sin(t * 13.7) * 0.025
+    const swayZ = Math.cos(t * 6.4) * 0.045
+    const stretch = 0.96 + Math.sin(t * 9.8) * 0.08 + Math.cos(t * 17.3) * 0.04
+    const pulse = 0.9 + Math.sin(t * 11.5) * 0.1 + Math.cos(t * 19.1) * 0.05
+
+    if (outerRef.current) {
+      outerRef.current.rotation.set(swayZ, 0, swayX)
+      outerRef.current.scale.set(1.0 + (1 - stretch) * 0.35, stretch, 1.0 + (1 - stretch) * 0.35)
+    }
+    if (innerRef.current) {
+      innerRef.current.rotation.set(swayZ * 0.8, 0, swayX * 1.15)
+      innerRef.current.scale.set(1, 0.94 + stretch * 0.12, 1)
+    }
+    if (outerMatRef.current) {
+      outerMatRef.current.emissiveIntensity = 1.9 * boost * pulse
+    }
+    if (innerMatRef.current) {
+      innerMatRef.current.opacity = Math.min(1, 0.92 * pulse)
+    }
+    if (haloRef.current) {
+      haloRef.current.quaternion.copy(camera.quaternion)
+      const hs = (1.55 + Math.sin(t * 6.8) * 0.12) * (mood === 'diwali' ? 1.45 : mood === 'sunset' ? 1.22 : 1.0)
+      haloRef.current.scale.set(hs, hs, 1)
+    }
+    if (haloMatRef.current) {
+      haloMatRef.current.opacity =
+        (mood === 'diwali' ? 0.68 : mood === 'sunset' ? 0.52 : mood === 'monsoon' ? 0.44 : 0.34) * pulse
+    }
+  })
+
+  return (
+    <group position={[0, 2.74, 0]}>
+      {/* Delicate additive warm halo */}
+      <mesh ref={haloRef} position={[0, 0.42, 0]} renderOrder={4}>
+        <planeGeometry args={[1.6, 1.6]} />
+        <meshBasicMaterial
+          ref={haloMatRef}
+          map={haloTex}
+          transparent
+          opacity={0.38}
+          blending={AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Sculpted outer warm amber-saffron teardrop flame */}
+      <mesh ref={outerRef} geometry={outerGeo}>
+        <meshStandardMaterial
+          ref={outerMatRef}
+          color="#fb923c"
+          emissive="#f59e0b"
+          emissiveIntensity={2.0}
+          roughness={0.32}
+          transparent
+          opacity={0.94}
+        />
+      </mesh>
+      {/* Bright cream-white inner flame core */}
+      <mesh ref={innerRef} geometry={innerGeo} position={[0, 0.04, 0]}>
+        <meshBasicMaterial ref={innerMatRef} color="#fffbeb" transparent opacity={0.94} />
+      </mesh>
+    </group>
+  )
 }
 
 /** Gentle drifting incense/heat smoke wisps rising above the twin lit brass arrival urns */
@@ -945,13 +1073,15 @@ export function GrandIndiaHero() {
   const urnGeo = useMemo(() => getRoyalUrnGeometry(), [])
   const shadowTex = useMemo(() => createContactShadowTexture(), [])
   const incenseTex = useMemo(() => createIncenseWispTexture(), [])
+  const flameHaloTex = useMemo(() => createFlameHaloTexture(), [])
 
   useEffect(
     () => () => {
       shadowTex.dispose()
       incenseTex.dispose()
+      flameHaloTex.dispose()
     },
-    [shadowTex, incenseTex],
+    [shadowTex, incenseTex, flameHaloTex],
   )
 
   return (
@@ -994,10 +1124,7 @@ export function GrandIndiaHero() {
           <mesh geometry={urnGeo} position={[0, 1.12, 0]} scale={[1.15, 1.25, 1.15]}>
             <meshStandardMaterial color={royal.gold} metalness={0.88} roughness={0.2} />
           </mesh>
-          <mesh position={[0, 3.07, 0]}>
-            <octahedronGeometry args={[0.42, 1]} />
-            <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={1.8} />
-          </mesh>
+          <DiyaUrnFlame haloTex={flameHaloTex} phase={bx > 0 ? 1.7 : 0} />
           <UrnIncenseWisps tex={incenseTex} x={0} z={0} />
         </group>
       ))}

@@ -327,6 +327,9 @@ function DeodarFoothills() {
       [58, -168, 1.1], [72, -166, 1.25], [-108, -124, 1.05], [-122, -136, 1.2],
       [152, -62, 1.2], [164, -46, 1.15], [178, -38, 1.25], [192, -52, 1.2],
       [168, -28, 1.05], [184, -22, 1.15],
+      // Extra misty clusters softening the eastern ridge behind the right Torana pier
+      [42, -134, 1.1], [48, -144, 1.25], [62, -132, 1.05], [74, -126, 1.15],
+      [86, -124, 1.2], [98, -122, 1.05], [108, -140, 1.2], [118, -132, 1.1],
     ]
     valleySpots.forEach(([vx, vz, sc], vi) => {
       const vy = Math.max(0.1, getOuterBiomeHeight(vx, vz))
@@ -383,6 +386,66 @@ function DeodarFoothills() {
         <coneGeometry args={[1.8, 2.7, 7]} />
         <meshStandardMaterial roughness={0.9} flatShading />
       </instancedMesh>
+    </group>
+  )
+}
+
+/** Delicate terraced cliffside chhatri pavilion perched on the eastern Shivalik foothill */
+function EasternFoothillChhatri() {
+  const pos = useMemo(() => getShivalikPoint(0.28, 0.34), [])
+  const lanternRef = useRef<MeshStandardMaterial>(null)
+
+  useFrame(() => {
+    if (!lanternRef.current) return
+    const mood = useRoyalStore.getState().weatherMood
+    lanternRef.current.emissiveIntensity =
+      mood === 'diwali' ? 2.6 : mood === 'sunset' ? 1.6 : mood === 'monsoon' ? 1.0 : 0.35
+  })
+
+  return (
+    <group position={[pos[0], pos[1] - 1.2, pos[2]]} rotation={[0, -0.32, 0]} name="eastern-foothill-chhatri">
+      <mesh receiveShadow position={[0, -2.6, 0]}>
+        <cylinderGeometry args={[6.2, 8.8, 7.2, 8]} />
+        <meshStandardMaterial color="#73847b" roughness={0.95} />
+      </mesh>
+      <mesh position={[0, 1.35, 0]}>
+        <boxGeometry args={[10.4, 1.4, 8.2]} />
+        <meshStandardMaterial color="#e6dac4" roughness={0.86} />
+      </mesh>
+      <mesh position={[0, 2.35, 0]}>
+        <boxGeometry args={[11.0, 0.55, 8.8]} />
+        <meshStandardMaterial color="#a65233" roughness={0.8} />
+      </mesh>
+      {[-2.2, 2.2].map((cx) =>
+        [-1.6, 1.6].map((cz) => (
+          <mesh key={`${cx}-${cz}`} position={[cx, 3.85, cz]}>
+            <cylinderGeometry args={[0.24, 0.28, 2.8, 6]} />
+            <meshStandardMaterial color="#efe5d2" roughness={0.78} />
+          </mesh>
+        )),
+      )}
+      <mesh position={[0, 3.35, 0]}>
+        <sphereGeometry args={[0.58, 10, 10]} />
+        <meshStandardMaterial
+          ref={lanternRef}
+          color="#fef08a"
+          emissive="#f59e0b"
+          emissiveIntensity={0.45}
+          roughness={0.4}
+        />
+      </mesh>
+      <mesh position={[0, 5.4, 0]}>
+        <boxGeometry args={[5.8, 0.48, 4.8]} />
+        <meshStandardMaterial color="#b45309" roughness={0.72} />
+      </mesh>
+      <mesh position={[0, 6.45, 0]}>
+        <sphereGeometry args={[2.35, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+        <meshStandardMaterial color="#f5eedc" roughness={0.62} />
+      </mesh>
+      <mesh position={[0, 8.75, 0]}>
+        <coneGeometry args={[0.38, 1.25, 6]} />
+        <meshStandardMaterial color={royal.gold} metalness={0.84} roughness={0.26} />
+      </mesh>
     </group>
   )
 }
@@ -490,6 +553,7 @@ export function IndianHorizon() {
       <CliffsideMonastery />
       <GlacialWaterfall mistTex={mistTex} />
       <DeodarFoothills />
+      <EasternFoothillChhatri />
       <HimalayanMistBands mistTex={mistTex} />
 
       {/* WEST: Sculpted golden Thar Desert wind-carved barchan crescent dunes */}

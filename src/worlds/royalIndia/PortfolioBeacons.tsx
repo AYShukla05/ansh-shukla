@@ -86,7 +86,7 @@ function makePortfolioBadgeTexture(sectionLabel: string, accent: string, visited
 }
 
 function SinglePortfolioBeacon({ district, visited }: { district: RoyalDistrict; visited: boolean }) {
-  const diamondRef = useRef<Mesh>(null)
+  const diamondRef = useRef<Group>(null)
   const ringRef = useRef<Mesh>(null)
   const spriteRef = useRef<Sprite>(null)
   const spriteMatRef = useRef<SpriteMaterial>(null)
@@ -132,7 +132,7 @@ function SinglePortfolioBeacon({ district, visited }: { district: RoyalDistrict;
 
     if (diamondRef.current) {
       diamondRef.current.rotation.y = t * 1.15
-      diamondRef.current.position.y = crestY + 1.2 + Math.sin(t * 1.8 + district.position[0]) * 0.45
+      diamondRef.current.position.y = crestY + 1.85 + Math.sin(t * 1.8 + district.position[0]) * 0.45
     }
     if (ringRef.current) {
       const pulse = 1 + Math.sin(t * 2.2) * (distToRider < district.triggerRadius * 1.4 ? 0.045 : 0.018)
@@ -191,17 +191,35 @@ function SinglePortfolioBeacon({ district, visited }: { district: RoyalDistrict;
         />
       </mesh>
 
-      {/* Clickable floating rotating golden (or emerald-visited) diamond finial above the temple spire */}
-      <mesh ref={diamondRef} position={[0, crestY + 1.2, 0]} onClick={onBeaconClick}>
-        <octahedronGeometry args={[1.35, 0]} />
-        <meshStandardMaterial
-          color={primaryColor}
-          emissive={primaryColor}
-          emissiveIntensity={visited ? 1.1 : 1.55}
-          metalness={0.82}
-          roughness={0.18}
-        />
-      </mesh>
+      {/* Clickable floating rotating golden (or emerald-visited) diamond finial with high-contrast amber-crimson halo */}
+      <group ref={diamondRef} position={[0, crestY + 1.85, 0]} onClick={onBeaconClick}>
+        {/* Deep amber-crimson horizontal contrast halo separating gold from sunlit stone */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.95, 0]}>
+          <ringGeometry args={[0.9, 2.25, 28]} />
+          <meshBasicMaterial
+            color={visited ? '#0f766e' : '#9f1239'}
+            transparent
+            opacity={0.42}
+            side={DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* Slim dark-bronze equatorial frame ring for silhouette crispness */}
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[1.65, 0.09, 6, 20]} />
+          <meshStandardMaterial color={visited ? '#064e3b' : '#7c2d12'} metalness={0.78} roughness={0.32} />
+        </mesh>
+        <mesh>
+          <octahedronGeometry args={[1.38, 0]} />
+          <meshStandardMaterial
+            color={primaryColor}
+            emissive={visited ? '#10b981' : '#d97706'}
+            emissiveIntensity={visited ? 1.15 : 1.45}
+            metalness={0.78}
+            roughness={0.2}
+          />
+        </mesh>
+      </group>
 
       {/* Distance-aware clickable billboarded crest badge */}
       <sprite

@@ -71,12 +71,12 @@ export const royal = {
   skySunsetTop: '#2c225a',
   skySunsetMid: '#c24d58',
   skySunsetHorizon: '#f8a65a',
-  fogSunset: '#d47c61',
+  fogSunset: '#d9714f',
 
-  skyMonsoonTop: '#26344a',
-  skyMonsoonMid: '#4c6278',
-  skyMonsoonHorizon: '#8aa0ad',
-  fogMonsoon: '#7c93a0',
+  skyMonsoonTop: '#1e2c42',
+  skyMonsoonMid: '#3d5670',
+  skyMonsoonHorizon: '#7892a3',
+  fogMonsoon: '#6c8699',
 
   skyDiwaliTop: '#0b1026',
   skyDiwaliMid: '#1f2352',

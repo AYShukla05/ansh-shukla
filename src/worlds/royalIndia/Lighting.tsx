@@ -30,28 +30,28 @@ const LIGHT_PRESETS: Record<WeatherMood, LightPreset> = {
     fillIntensity: 0.32,
   },
   sunset: {
-    keyColor: new Color('#ffa358'),
-    keyIntensity: 2.95,
-    keyPos: new Vector3(135, 48, -92),
-    hemiSky: new Color('#f78c6b'),
-    hemiGround: new Color('#5c322b'),
-    hemiIntensity: 0.56,
-    ambientColor: new Color('#ffe0c2'),
-    ambientIntensity: 0.16,
-    fillColor: new Color('#f5b26b'),
-    fillIntensity: 0.44,
+    keyColor: new Color('#ff8a3d'),
+    keyIntensity: 3.35,
+    keyPos: new Vector3(138, 36, -88),
+    hemiSky: new Color('#eb6e52'),
+    hemiGround: new Color('#4a242c'),
+    hemiIntensity: 0.48,
+    ambientColor: new Color('#ffcfa8'),
+    ambientIntensity: 0.14,
+    fillColor: new Color('#f59e0b'),
+    fillIntensity: 0.56,
   },
   monsoon: {
-    keyColor: new Color('#a6c0d4'),
-    keyIntensity: 1.45,
-    keyPos: new Vector3(75, 138, -60),
-    hemiSky: new Color('#647e94'),
-    hemiGround: new Color('#2c3b38'),
-    hemiIntensity: 0.68,
-    ambientColor: new Color('#8ca4b8'),
-    ambientIntensity: 0.28,
-    fillColor: new Color('#587691'),
-    fillIntensity: 0.32,
+    keyColor: new Color('#8cb2cc'),
+    keyIntensity: 1.15,
+    keyPos: new Vector3(72, 142, -58),
+    hemiSky: new Color('#4a6a82'),
+    hemiGround: new Color('#1f2e2d'),
+    hemiIntensity: 0.62,
+    ambientColor: new Color('#6d8ca3'),
+    ambientIntensity: 0.24,
+    fillColor: new Color('#486b86'),
+    fillIntensity: 0.34,
   },
   holi: {
     keyColor: new Color('#fff0cc'),
@@ -142,7 +142,7 @@ export function Lighting({ isEco = false }: { isEco?: boolean }) {
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05)
-    const k = Math.min(1, dt * 1.9)
+    const k = Math.min(1, dt * 2.8)
     const t = state.clock.elapsedTime
     const store = useRoyalStore.getState()
     const preset = LIGHT_PRESETS[store.weatherMood]

@@ -1240,16 +1240,27 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
   useEffect(() => () => { treeShadowTex.dispose() }, [treeShadowTex])
 
   const portalGlowRef = useRef<Group>(null)
-  const stallLampRef = useRef<MeshStandardMaterial>(null)
+  const stallLampRefs = useRef<(MeshStandardMaterial | null)[]>([])
+  const footpathMatRefs = useRef<(MeshStandardMaterial | null)[]>([])
 
   useFrame(({ clock }) => {
+    const mood = useRoyalStore.getState().weatherMood
     if (portalGlowRef.current) {
       portalGlowRef.current.rotation.z = clock.elapsedTime * 0.3
     }
-    if (stallLampRef.current) {
-      const mood = useRoyalStore.getState().weatherMood
-      stallLampRef.current.emissiveIntensity = mood === 'diwali' ? 3.2 : mood === 'sunset' ? 2.0 : 1.0
-    }
+    const targetLamp =
+      mood === 'diwali' ? 3.6 : mood === 'sunset' ? 2.2 : mood === 'monsoon' ? 1.7 : 0.9
+    stallLampRefs.current.forEach((m) => {
+      if (m) m.emissiveIntensity = targetLamp
+    })
+    const wetRough = mood === 'monsoon' ? 0.34 : 0.9
+    const wetMetal = mood === 'monsoon' ? 0.14 : 0.0
+    footpathMatRefs.current.forEach((m) => {
+      if (m) {
+        m.roughness = wetRough
+        m.metalness = wetMetal
+      }
+    })
   })
 
   return (
@@ -1326,10 +1337,13 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
                     polygonOffsetFactor={-1}
                   />
                 </mesh>
-                {/* Warm swept sandstone inner runner */}
+                {/* Warm swept sandstone inner runner (picks up subtle rain sheen during Monsoon) */}
                 <mesh position={[midX, 0.03, fz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
                   <planeGeometry args={[len, 2.35]} />
                   <meshStandardMaterial
+                    ref={(m) => {
+                      footpathMatRefs.current[(fz === -12 ? 0 : fz === 22 ? 2 : 4) + (side > 0 ? 1 : 0)] = m
+                    }}
                     color="#d8be98"
                     roughness={0.9}
                     transparent
@@ -1422,19 +1436,53 @@ export function AmbientPalaceDressing({ isEco = false }: { isEco?: boolean }) {
             <coneGeometry args={[0.55, 0.72, 10]} />
             <meshStandardMaterial color={s.spiceB} roughness={0.9} />
           </mesh>
-          <mesh position={[1.4, 1.65, 0.1]}>
-            <sphereGeometry args={[0.42, 10, 10]} />
-            <meshStandardMaterial color={royal.copper} metalness={0.84} roughness={0.26} />
+          <mesh position={[1.4, 1.54, 0.1]}>
+            <cylinderGeometry args={[0.42, 0.28, 0.34, 10]} />
+            <meshStandardMaterial color={royal.copper} metalness={0.84} roughness={0.24} />
           </mesh>
-          <mesh position={[0, 3.45, 1.05]}>
-            <sphereGeometry args={[0.24, 8, 8]} />
-            <meshStandardMaterial
-              ref={i === 0 ? stallLampRef : undefined}
-              color="#fef08a"
-              emissive="#f59e0b"
-              emissiveIntensity={1.0}
-            />
+          <mesh position={[1.4, 1.72, 0.1]}>
+            <sphereGeometry args={[0.32, 9, 7]} />
+            <meshStandardMaterial color="#f59e0b" roughness={0.88} />
           </mesh>
+          {/* Draped Bandhani side fabric valances & front counter runner */}
+          <mesh position={[0, 0.92, 1.18]}>
+            <boxGeometry args={[4.4, 0.62, 0.06]} />
+            <meshStandardMaterial color={i % 2 === 0 ? s.spiceA : s.spiceB} roughness={0.84} />
+          </mesh>
+          {[-2.48, 2.48].map((dx) => (
+            <mesh key={dx} position={[dx, 3.2, 0.05]}>
+              <boxGeometry args={[0.08, 1.6, 2.0]} />
+              <meshStandardMaterial color={dx < 0 ? s.spiceA : s.spiceB} roughness={0.86} />
+            </mesh>
+          ))}
+          {/* Hanging brass lanterns under both front eaves */}
+          {[-1.55, 1.55].map((lx, li) => (
+            <group key={lx} position={[lx, 3.55, 1.05]}>
+              <mesh position={[0, 0.32, 0]}>
+                <cylinderGeometry args={[0.025, 0.025, 0.56, 5]} />
+                <meshStandardMaterial color="#5c4328" metalness={0.65} roughness={0.4} />
+              </mesh>
+              <mesh position={[0, 0.12, 0]}>
+                <coneGeometry args={[0.24, 0.18, 6]} />
+                <meshStandardMaterial color={royal.gold} metalness={0.84} roughness={0.26} />
+              </mesh>
+              <mesh position={[0, -0.06, 0]}>
+                <sphereGeometry args={[0.2, 8, 8]} />
+                <meshStandardMaterial
+                  ref={(m) => {
+                    stallLampRefs.current[i * 2 + li] = m
+                  }}
+                  color="#fef08a"
+                  emissive="#f59e0b"
+                  emissiveIntensity={1.0}
+                />
+              </mesh>
+              <mesh position={[0, -0.22, 0]}>
+                <coneGeometry args={[0.14, 0.14, 6]} />
+                <meshStandardMaterial color={royal.gold} metalness={0.84} roughness={0.26} />
+              </mesh>
+            </group>
+          ))}
         </group>
       ))}
 

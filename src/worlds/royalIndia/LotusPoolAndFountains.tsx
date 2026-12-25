@@ -187,10 +187,20 @@ export function LotusPoolAndFountains() {
         <mesh geometry={kalashaGeo} position={[0, 9.35, 0]} scale={[0.82, 0.9, 0.82]}>
           <meshStandardMaterial color={royal.goldBright} metalness={0.95} roughness={0.12} />
         </mesh>
-        <mesh position={[0, 2.5, 0]}>
-          <octahedronGeometry args={[0.95, 0]} />
-          <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={1.2} metalness={0.78} roughness={0.16} />
-        </mesh>
+        <group position={[0, 2.7, 0]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.82, 0]}>
+            <ringGeometry args={[0.65, 1.55, 24]} />
+            <meshBasicMaterial color="#9f1239" transparent opacity={0.34} side={2} depthWrite={false} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.18, 0.07, 6, 20]} />
+            <meshStandardMaterial color="#7c2d12" metalness={0.8} roughness={0.3} />
+          </mesh>
+          <mesh>
+            <octahedronGeometry args={[0.96, 0]} />
+            <meshStandardMaterial color="#fbbf24" emissive="#d97706" emissiveIntensity={1.35} metalness={0.78} roughness={0.18} />
+          </mesh>
+        </group>
       </group>
 
       {/* Four slender brass Deepstambh lamp pillars ringing the circular courtyard */}

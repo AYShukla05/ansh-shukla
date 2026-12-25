@@ -1135,6 +1135,8 @@ export function GrandIndiaHero() {
 
       {/* Carved sandstone walkway curbs, scattered fallen marigold petals & courtyard grass tufts */}
       <ArrivalCourtyardDetails />
+      {/* Stepped sandstone terrace outcrop, flowering shrubs & clay diyas balancing the left slope */}
+      <LeftTerraceGardenDressing />
 
       {/* Floating sunlit marigold & golden petals gently drifting across the ceremonial court */}
       <GoldenPetals />
@@ -1243,6 +1245,95 @@ function ArrivalCourtyardDetails() {
         <coneGeometry args={[0.24, 0.36, 5]} />
         <meshStandardMaterial color="#4b6b3e" roughness={0.92} />
       </instancedMesh>
+    </group>
+  )
+}
+
+/** Balancing stepped sandstone retaining terrace, boulders, flowering shrubs & clay diyas along the left slope */
+function LeftTerraceGardenDressing() {
+  const diyaMats = useRef<(MeshStandardMaterial | null)[]>([])
+
+  useFrame(({ clock }) => {
+    const mood = useRoyalStore.getState().weatherMood
+    const base = mood === 'diwali' ? 2.9 : mood === 'sunset' ? 1.9 : mood === 'monsoon' ? 1.3 : 0.42
+    const flicker = 0.92 + Math.sin(clock.elapsedTime * 8.4) * 0.08
+    diyaMats.current.forEach((m) => {
+      if (m) m.emissiveIntensity = base * flicker
+    })
+  })
+
+  return (
+    <group position={[-24.2, 0, 56.8]} rotation={[0, 0.24, 0]} name="left-foreground-terrace">
+      {/* Low stepped sandstone retaining wall hugging the green slope */}
+      <mesh receiveShadow position={[0, 0.65, 0]}>
+        <boxGeometry args={[4.4, 1.3, 12.2]} />
+        <meshStandardMaterial color={royal.sandstone} roughness={0.86} />
+      </mesh>
+      <mesh receiveShadow position={[-1.4, 1.45, -0.4]}>
+        <boxGeometry args={[3.2, 1.1, 9.6]} />
+        <meshStandardMaterial color="#b46c48" roughness={0.88} />
+      </mesh>
+      {/* Carved sandstone cornice lip */}
+      <mesh position={[2.22, 1.28, 0]}>
+        <boxGeometry args={[0.36, 0.2, 12.5]} />
+        <meshStandardMaterial color="#e0c39a" roughness={0.76} />
+      </mesh>
+      {/* Natural weathered sandstone boulders softening the mound transition */}
+      {[
+        [-2.2, 2.35, -3.8, 1.35, 0.9, 1.1, '#7c6f63'],
+        [-0.8, 1.8, 4.4, 1.05, 0.72, 0.95, '#8a7a69'],
+        [-3.4, 3.0, 1.6, 1.55, 1.0, 1.25, '#6e645b'],
+      ].map(([x, y, z, sx, sy, sz, col], i) => (
+        <mesh key={i} position={[x as number, y as number, z as number]} scale={[sx as number, sy as number, sz as number]}>
+          <dodecahedronGeometry args={[1.0, 1]} />
+          <meshStandardMaterial color={col as string} roughness={0.94} />
+        </mesh>
+      ))}
+      {/* Layered flowering marigold & bougainvillea shrubs */}
+      {[
+        [1.1, 1.5, -4.2, '#2d5a35', '#f59e0b'],
+        [0.4, 1.58, -1.6, '#36683c', '#e11d48'],
+        [1.2, 1.5, 1.4, '#295432', '#ea580c'],
+        [-0.4, 2.22, 2.2, '#3a6e42', '#fbbf24'],
+        [-1.1, 2.26, -2.5, '#2f5d38', '#db2777'],
+        [0.8, 1.45, 4.6, '#33643b', '#f97316'],
+      ].map(([x, y, z, leaf, flower], i) => (
+        <group key={i} position={[x as number, y as number, z as number]}>
+          <mesh scale={[1.1, 0.72, 1.05]}>
+            <sphereGeometry args={[0.92, 10, 8]} />
+            <meshStandardMaterial color={leaf as string} roughness={0.9} />
+          </mesh>
+          <mesh position={[0.38, 0.42, 0.25]}>
+            <sphereGeometry args={[0.22, 7, 6]} />
+            <meshStandardMaterial color={flower as string} roughness={0.7} />
+          </mesh>
+          <mesh position={[-0.32, 0.48, -0.18]}>
+            <sphereGeometry args={[0.19, 7, 6]} />
+            <meshStandardMaterial color={flower as string} roughness={0.7} />
+          </mesh>
+        </group>
+      ))}
+      {/* Two potted clay diyas crowning the front parapet corners */}
+      {[-5.2, 5.2].map((dz, i) => (
+        <group key={dz} position={[1.9, 1.38, dz]}>
+          <mesh position={[0, 0.22, 0]}>
+            <cylinderGeometry args={[0.42, 0.28, 0.44, 10]} />
+            <meshStandardMaterial color="#a85532" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 0.56, 0]}>
+            <coneGeometry args={[0.16, 0.36, 8]} />
+            <meshStandardMaterial
+              ref={(m) => {
+                diyaMats.current[i] = m
+              }}
+              color="#fde68a"
+              emissive="#f59e0b"
+              emissiveIntensity={0.45}
+              roughness={0.35}
+            />
+          </mesh>
+        </group>
+      ))}
     </group>
   )
 }

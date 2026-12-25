@@ -134,6 +134,8 @@ export function SkyAtmosphereFX() {
 
   const steamSpritesRef = useRef<(Sprite | null)[]>([])
   const steamMatsRef = useRef<(SpriteMaterial | null)[]>([])
+  const troughMistRefs = useRef<(Sprite | null)[]>([])
+  const troughMistMatsRef = useRef<(SpriteMaterial | null)[]>([])
   const birdRefs = useRef<(Group | null)[]>([])
   const birdGroupRef = useRef<Group>(null)
   const fireflySpritesRef = useRef<(Sprite | null)[]>([])
@@ -149,6 +151,7 @@ export function SkyAtmosphereFX() {
   const prevCollectedRef = useRef<string[]>([])
 
   const collected = useSkyForgeStore((s) => s.collectedCrystals)
+  const mood = useSkyForgeStore((s) => s.mood)
   const glowTex = useMemo(() => getGlowSpriteTexture(), [])
   const starTex = useMemo(() => getCrispStarGlowTexture(), [])
   const puffTex = useMemo(() => getSoftPuffTexture(), [])
@@ -333,6 +336,28 @@ export function SkyAtmosphereFX() {
     return arr
   }, [])
 
+  // Gentle steam wisps from Foundry molten trough + cool mist plumes rising off the flanking Sky-Waterfalls
+  const troughMistData = useMemo(() => {
+    const exp = getSkyDistrict('experience')
+    const rot = Math.PI * 0.18
+    const tx = exp.position[0] + Math.cos(rot) * 0.2 + Math.sin(rot) * 7.6
+    const tz = exp.position[1] - Math.sin(rot) * 0.2 + Math.cos(rot) * 7.6
+    const items: Array<{ x: number; y: number; z: number; offset: number; scale: number; kind: 'trough' | 'fall' }> = []
+    for (let i = 0; i < 6; i++) {
+      items.push({ x: tx + (i % 2 === 0 ? -0.6 : 0.6), y: exp.deckY + 1.5, z: tz, offset: i * 1.15, scale: 1.5, kind: 'trough' })
+    }
+    const falls: Array<[number, number, number]> = [
+      [-19.5, -24.0, 18.2],
+      [20.5, -23.0, 15.8],
+    ]
+    falls.forEach(([fx, fy, fz], fi) => {
+      for (let i = 0; i < 5; i++) {
+        items.push({ x: fx + (i - 2) * 0.9, y: fy, z: fz + (fi === 0 ? 0.5 : -0.4), offset: i * 1.4 + fi * 0.7, scale: 4.8, kind: 'fall' })
+      }
+    })
+    return items
+  }, [])
+
   useEffect(() => {
     return () => {
       lanternGeo.dispose()
@@ -466,6 +491,27 @@ export function SkyAtmosphereFX() {
       const fade = Math.sin(f * Math.PI)
       const peakAlpha = mood === 'night' ? 0.28 : mood === 'sunset' ? 0.4 : 0.5
       mat.opacity = fade * peakAlpha
+    }
+
+    // Molten trough steam & waterfall base mist wisps
+    for (let i = 0; i < troughMistData.length; i++) {
+      const sp = troughMistRefs.current[i]
+      const mat = troughMistMatsRef.current[i]
+      if (!sp || !mat) continue
+      const d = troughMistData[i]
+      const dur = d.kind === 'trough' ? 5.2 : 6.4
+      const age = (t * 0.9 + d.offset) % dur
+      const f = age / dur
+      const rise = d.kind === 'trough' ? 5.5 : 8.5
+      const sc = d.scale * (0.65 + f * 1.25)
+      sp.position.set(
+        d.x + Math.sin(t * 0.65 + i) * (d.kind === 'trough' ? 0.35 : 0.9),
+        d.y + f * rise,
+        d.z + Math.cos(t * 0.5 + i) * 0.3,
+      )
+      sp.scale.set(sc, sc * 0.85, 1)
+      const peak = d.kind === 'trough' ? (mood === 'night' ? 0.34 : 0.26) : (mood === 'night' ? 0.2 : 0.32)
+      mat.opacity = Math.sin(f * Math.PI) * peak
     }
 
     // Gliding flock of white sky-birds circling high in Day & Sunset
@@ -626,6 +672,27 @@ export function SkyAtmosphereFX() {
             color="#f2f5fa"
             transparent
             opacity={0.4}
+            depthWrite={false}
+          />
+        </sprite>
+      ))}
+
+      {/* Subtle steam wisps off Foundry molten trough & waterfall base mist plumes */}
+      {troughMistData.map((d, i) => (
+        <sprite
+          key={`tmist-${i}`}
+          ref={(el) => {
+            troughMistRefs.current[i] = el
+          }}
+        >
+          <spriteMaterial
+            ref={(el) => {
+              troughMistMatsRef.current[i] = el
+            }}
+            map={puffTex}
+            color={d.kind === 'trough' ? (mood === 'night' ? '#ffb673' : '#f7efe6') : '#e6f5fa'}
+            transparent
+            opacity={0.22}
             depthWrite={false}
           />
         </sprite>

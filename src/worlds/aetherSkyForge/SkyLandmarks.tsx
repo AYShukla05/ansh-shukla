@@ -5,7 +5,12 @@ import {
   CanvasTexture,
   CatmullRomCurve3,
   DoubleSide,
+  ExtrudeGeometry,
+  LatheGeometry,
   MeshStandardMaterial,
+  Path,
+  Shape,
+  Vector2,
   Vector3,
   type Group,
   type Mesh,
@@ -63,20 +68,220 @@ function StylizedCypress({ pos, scale = 1 }: { pos: [number, number, number]; sc
   )
 }
 
-function LushTree({ pos, scale = 1 }: { pos: [number, number, number]; scale?: number }) {
+/** Procedural beveled toothed spoked brass gear for the Grand Clocktower */
+function createBeveledGearGeometry(outerR: number, toothCount: number, depth: number): ExtrudeGeometry {
+  const innerR = outerR * 0.85
+  const shape = new Shape()
+  const step = (Math.PI * 2) / toothCount
+  for (let i = 0; i < toothCount; i++) {
+    const a0 = i * step
+    const a1 = a0 + step * 0.2
+    const a2 = a0 + step * 0.34
+    const a3 = a0 + step * 0.66
+    const a4 = a0 + step * 0.8
+    const pts: [number, number][] = [
+      [Math.cos(a0) * innerR, Math.sin(a0) * innerR],
+      [Math.cos(a1) * innerR, Math.sin(a1) * innerR],
+      [Math.cos(a2) * outerR, Math.sin(a2) * outerR],
+      [Math.cos(a3) * outerR, Math.sin(a3) * outerR],
+      [Math.cos(a4) * innerR, Math.sin(a4) * innerR],
+    ]
+    pts.forEach(([px, py], j) => {
+      if (i === 0 && j === 0) shape.moveTo(px, py)
+      else shape.lineTo(px, py)
+    })
+  }
+  shape.closePath()
+  const spokeCount = 6
+  const hubR = innerR * 0.34
+  const rimInner = innerR * 0.78
+  for (let s = 0; s < spokeCount; s++) {
+    const a0 = (s / spokeCount) * Math.PI * 2 + 0.16
+    const a1 = ((s + 1) / spokeCount) * Math.PI * 2 - 0.16
+    const hole = new Path()
+    hole.moveTo(Math.cos(a0) * hubR, Math.sin(a0) * hubR)
+    hole.lineTo(Math.cos(a0) * rimInner, Math.sin(a0) * rimInner)
+    hole.absarc(0, 0, rimInner, a0, a1, false)
+    hole.lineTo(Math.cos(a1) * hubR, Math.sin(a1) * hubR)
+    hole.absarc(0, 0, hubR, a1, a0, true)
+    shape.holes.push(hole)
+  }
+  const geo = new ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: depth * 0.18,
+    bevelSize: outerR * 0.016,
+    bevelSegments: 2,
+    curveSegments: 6,
+  })
+  geo.center()
+  return geo
+}
+
+/** Tapered boat hull using LatheGeometry stretched cleanly along X */
+function createSkiffHullGeometry(): LatheGeometry {
+  const pts: Vector2[] = [
+    new Vector2(0.02, -1.9),
+    new Vector2(0.32, -1.55),
+    new Vector2(0.68, -0.9),
+    new Vector2(0.84, 0.0),
+    new Vector2(0.76, 0.95),
+    new Vector2(0.42, 1.55),
+    new Vector2(0.06, 2.15),
+  ]
+  const geo = new LatheGeometry(pts, 14)
+  geo.rotateZ(Math.PI / 2)
+  geo.scale(1.0, 0.65, 1.15)
+  return geo
+}
+
+/** Bell-flared copper chimney crown using LatheGeometry */
+function createChimneyCrownGeometry(): LatheGeometry {
+  const pts: Vector2[] = [
+    new Vector2(0.74, 0.0),
+    new Vector2(0.86, 0.35),
+    new Vector2(1.06, 0.72),
+    new Vector2(1.18, 0.88),
+    new Vector2(1.08, 0.96),
+    new Vector2(0.68, 0.88),
+    new Vector2(0.62, 0.0),
+  ]
+  return new LatheGeometry(pts, 14)
+}
+
+/** Gabled pitched roof prism with overhanging eaves for Foundry Hall */
+function createGabledRoofGeometry(spanX: number, depthZ: number, height: number): ExtrudeGeometry {
+  const hw = depthZ * 0.5
+  const shape = new Shape()
+  shape.moveTo(-hw, 0)
+  shape.lineTo(0, height)
+  shape.lineTo(hw, 0)
+  shape.lineTo(hw * 0.86, -0.22)
+  shape.lineTo(0, height - 0.55)
+  shape.lineTo(-hw * 0.86, -0.22)
+  shape.closePath()
+  const geo = new ExtrudeGeometry(shape, { depth: spanX, bevelEnabled: false })
+  geo.center()
+  geo.rotateY(Math.PI / 2)
+  return geo
+}
+
+/** Deep arched kiln furnace frame with thick stone/iron surround */
+function createArchFrameGeometry(innerW: number, innerH: number, wallT: number, depth: number): ExtrudeGeometry {
+  const hw = innerW * 0.5
+  const ow = hw + wallT
+  const shape = new Shape()
+  shape.moveTo(-ow, 0)
+  shape.lineTo(-ow, innerH)
+  shape.absarc(0, innerH, ow, Math.PI, 0, true)
+  shape.lineTo(ow, 0)
+  shape.lineTo(hw, 0)
+  shape.lineTo(hw, innerH)
+  shape.absarc(0, innerH, hw, 0, Math.PI, false)
+  shape.lineTo(-hw, 0)
+  shape.closePath()
+  const geo = new ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.08,
+    bevelSize: 0.06,
+    bevelSegments: 2,
+    curveSegments: 14,
+  })
+  geo.translate(0, 0, -depth * 0.5)
+  return geo
+}
+
+/** Lush multi-tiered botanical conservatory tree with flared roots, curved branches & glowing blossom pods */
+function ConservatoryTree({
+  pos,
+  scale = 1,
+  blossomColor = '#6ef7dc',
+}: {
+  pos: [number, number, number]
+  scale?: number
+  blossomColor?: string
+}) {
   return (
     <group position={pos} scale={scale}>
-      <mesh position={[0, 1.0, 0]} castShadow>
-        <cylinderGeometry args={[0.16, 0.28, 2.0, 7]} />
-        <meshStandardMaterial color="#5c3d28" roughness={0.92} />
+      {/* Flared root buttresses & tapered curved trunk */}
+      <mesh position={[0, 0.25, 0]}>
+        <cylinderGeometry args={[0.28, 0.54, 0.5, 8]} />
+        <meshStandardMaterial color="#4a311e" roughness={0.95} />
       </mesh>
-      <mesh position={[0, 2.6, 0]} castShadow>
-        <dodecahedronGeometry args={[1.35, 0]} />
-        <meshStandardMaterial color={skyPalette.foliageDeep} roughness={0.88} flatShading />
+      <mesh position={[0.06, 1.15, 0.03]} rotation={[0.04, 0, -0.06]} castShadow>
+        <cylinderGeometry args={[0.17, 0.28, 1.85, 8]} />
+        <meshStandardMaterial color="#5c3b24" roughness={0.92} />
       </mesh>
-      <mesh position={[0.42, 3.3, 0.28]}>
-        <dodecahedronGeometry args={[0.88, 0]} />
-        <meshStandardMaterial color={skyPalette.foliageLight} roughness={0.84} flatShading />
+      {/* Spreading fork branches */}
+      {[
+        [-0.45, 1.95, 0.22, 0.2, 0.58],
+        [0.48, 2.02, -0.18, -0.18, -0.54],
+        [0.05, 2.15, 0.45, 0.52, -0.08],
+      ].map(([bx, by, bz, rx, rz], i) => (
+        <mesh key={`br-${i}`} position={[bx, by, bz]} rotation={[rx, 0, rz]}>
+          <cylinderGeometry args={[0.07, 0.13, 1.15, 6]} />
+          <meshStandardMaterial color="#523521" roughness={0.92} />
+        </mesh>
+      ))}
+      {/* Asymmetric tiered foliage canopy pads (deep emerald -> sage -> sunlit tip) */}
+      {[
+        [0, 2.55, 0, 1.48, 0.52, 1.4, '#1e5b3f'],
+        [-0.78, 2.48, 0.34, 1.05, 0.46, 0.96, '#277049'],
+        [0.74, 2.68, -0.26, 0.98, 0.44, 0.92, '#2d7d4d'],
+        [0.14, 3.18, 0.22, 1.12, 0.48, 1.08, '#3d9957'],
+        [-0.25, 3.55, -0.12, 0.72, 0.36, 0.7, '#58b86a'],
+      ].map(([cx, cy, cz, sx, sy, sz, col], i) => (
+        <mesh key={`can-${i}`} position={[cx as number, cy as number, cz as number]} scale={[sx as number, sy as number, sz as number]} castShadow>
+          <dodecahedronGeometry args={[0.92, 1]} />
+          <meshStandardMaterial color={col as string} roughness={0.86} flatShading />
+        </mesh>
+      ))}
+      {/* Glowing hanging bioluminescent conservatory blossom pods */}
+      {[
+        [-0.95, 2.22, 0.45],
+        [0.88, 2.42, -0.28],
+        [0.18, 2.86, 0.78],
+        [-0.36, 3.22, -0.52],
+        [0.52, 3.05, 0.46],
+      ].map(([fx, fy, fz], i) => (
+        <group key={`bl-${i}`} position={[fx, fy, fz]}>
+          <mesh position={[0, 0.14, 0]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.28, 4]} />
+            <meshStandardMaterial color="#3c7a48" roughness={0.8} />
+          </mesh>
+          <mesh>
+            <octahedronGeometry args={[0.14, 0]} />
+            <meshStandardMaterial color="#e8fff9" emissive={blossomColor} emissiveIntensity={1.65} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** Arching conservatory fern cluster built from curved radiating fronds */
+function FernCluster({ pos, scale = 1, blossom = '#ffd978' }: { pos: [number, number, number]; scale?: number; blossom?: string }) {
+  return (
+    <group position={pos} scale={scale}>
+      {Array.from({ length: 7 }).map((_, i) => {
+        const a = (i / 7) * Math.PI * 2 + 0.2
+        return (
+          <group key={`fr-${i}`} rotation={[0, a, 0]}>
+            <mesh position={[0.42, 0.26, 0]} rotation={[0, 0, -0.78]}>
+              <boxGeometry args={[0.92, 0.05, 0.24]} />
+              <meshStandardMaterial color={i % 2 === 0 ? '#2b7a4b' : '#409958'} roughness={0.8} />
+            </mesh>
+            <mesh position={[0.88, 0.4, 0]} rotation={[0, 0, -1.18]}>
+              <boxGeometry args={[0.56, 0.04, 0.16]} />
+              <meshStandardMaterial color="#58b868" roughness={0.78} />
+            </mesh>
+          </group>
+        )
+      })}
+      <mesh position={[0, 0.56, 0]}>
+        <octahedronGeometry args={[0.13, 0]} />
+        <meshStandardMaterial color="#fff8e0" emissive={blossom} emissiveIntensity={1.5} toneMapped={false} />
       </mesh>
     </group>
   )
@@ -221,6 +426,8 @@ function CargoCrates({ pos, rotY = 0, scale = 1 }: { pos: [number, number, numbe
 
 function MooredSkySkiff({ pos, rotY = 0 }: { pos: [number, number, number]; rotY?: number }) {
   const skiffRef = useRef<Group>(null)
+  const hullGeo = useMemo(() => createSkiffHullGeometry(), [])
+  useEffect(() => () => hullGeo.dispose(), [hullGeo])
   useFrame(({ clock }) => {
     if (!skiffRef.current) return
     const t = clock.elapsedTime
@@ -229,24 +436,54 @@ function MooredSkySkiff({ pos, rotY = 0 }: { pos: [number, number, number]; rotY
   })
   return (
     <group ref={skiffRef} position={pos} rotation={[0, rotY, 0]}>
-      <mesh scale={[1.8, 0.62, 0.82]} castShadow>
-        <sphereGeometry args={[1.35, 12, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55]} />
-        <meshStandardMaterial color="#6b4227" roughness={0.82} />
+      {/* Tapered Lathe oak hull */}
+      <mesh geometry={hullGeo} castShadow>
+        <meshStandardMaterial color="#683f24" roughness={0.82} />
       </mesh>
-      <mesh position={[0, 0.14, 0]} scale={[1.68, 0.12, 0.74]}>
-        <cylinderGeometry args={[1.34, 1.34, 1, 12]} />
+      {/* Brass gunwale rub-rail */}
+      <mesh position={[0, 0.05, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.95, 0.96, 1]}>
+        <torusGeometry args={[1.0, 0.045, 6, 20]} />
+        <meshStandardMaterial color={skyPalette.brass} metalness={0.86} roughness={0.26} />
+      </mesh>
+      {/* Inner timber deck & curved prow bowsprit */}
+      <mesh position={[0, 0.04, 0]} scale={[1.7, 0.1, 0.82]}>
+        <cylinderGeometry args={[1.08, 1.08, 1, 12]} />
         <meshStandardMaterial color={skyPalette.woodDeck} roughness={0.78} />
       </mesh>
-      <mesh position={[0, 1.42, 0]}>
-        <boxGeometry args={[1.6, 0.1, 1.25]} />
-        <meshStandardMaterial color="#ece0c8" roughness={0.88} />
+      <mesh position={[2.28, 0.42, 0]} rotation={[0, 0, -1.08]}>
+        <cylinderGeometry args={[0.04, 0.085, 1.35, 6]} />
+        <meshStandardMaterial color={skyPalette.brassBright} metalness={0.88} roughness={0.22} />
       </mesh>
-      <mesh position={[0, -0.74, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <capsuleGeometry args={[0.22, 1.1, 6, 10]} />
-        <meshStandardMaterial color="#a83b46" roughness={0.75} />
+      {/* Underside keel balloon + stern rudder fin */}
+      <mesh position={[0, -0.78, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <capsuleGeometry args={[0.24, 1.4, 6, 10]} />
+        <meshStandardMaterial color="#a23642" roughness={0.72} />
       </mesh>
-      <mesh position={[-2.05, 0.52, 0]}>
-        <sphereGeometry args={[0.18, 8, 8]} />
+      <mesh position={[-2.05, -0.05, 0]}>
+        <boxGeometry args={[0.52, 0.56, 0.07]} />
+        <meshStandardMaterial color={skyPalette.brassDark} metalness={0.8} roughness={0.34} />
+      </mesh>
+      {/* Slender mast, billowing square sail & twin rigging stays */}
+      <mesh position={[0.15, 1.35, 0]}>
+        <cylinderGeometry args={[0.045, 0.065, 2.6, 6]} />
+        <meshStandardMaterial color="#4a311e" roughness={0.88} />
+      </mesh>
+      <mesh position={[0.15, 2.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.035, 0.035, 1.9, 5]} />
+        <meshStandardMaterial color="#4a311e" roughness={0.86} />
+      </mesh>
+      <mesh position={[0.28, 1.48, 0]} rotation={[0, Math.PI / 2, 0]} scale={[0.92, 0.72, 0.35]}>
+        <sphereGeometry args={[1.0, 10, 8, 0, Math.PI]} />
+        <meshStandardMaterial color="#efe3c9" side={DoubleSide} roughness={0.86} />
+      </mesh>
+      {[-0.82, 0.82].map((rz, idx) => (
+        <mesh key={`rig-${idx}`} position={[-0.55, 1.25, rz * 0.45]} rotation={[rz * 0.25, 0, -0.5]}>
+          <cylinderGeometry args={[0.015, 0.015, 2.3, 4]} />
+          <meshStandardMaterial color="#c9b48a" roughness={0.9} />
+        </mesh>
+      ))}
+      <mesh position={[-2.18, 0.48, 0]}>
+        <sphereGeometry args={[0.19, 8, 8]} />
         <meshStandardMaterial color="#fff3c4" emissive={skyPalette.lanternGold} emissiveIntensity={1.9} />
       </mesh>
     </group>
@@ -327,14 +564,27 @@ export function SkyLandmarks() {
     return tex
   }, [])
 
+  const gearLGeo = useMemo(() => createBeveledGearGeometry(3.95, 14, 0.34), [])
+  const gearRGeo = useMemo(() => createBeveledGearGeometry(3.05, 12, 0.28), [])
+  const foundryRoofGeo = useMemo(() => createGabledRoofGeometry(9.8, 7.6, 3.6), [])
+  const annexRoofGeo = useMemo(() => createGabledRoofGeometry(4.0, 5.5, 2.2), [])
+  const kilnArchGeo = useMemo(() => createArchFrameGeometry(3.1, 2.35, 0.58, 0.92), [])
+  const chimneyCrownGeo = useMemo(() => createChimneyCrownGeometry(), [])
+
   useEffect(
     () => () => {
       sharedGlassMat.dispose()
       sharedClockMat.dispose()
       beamFadeTex.dispose()
+      gearLGeo.dispose()
+      gearRGeo.dispose()
+      foundryRoofGeo.dispose()
+      annexRoofGeo.dispose()
+      kilnArchGeo.dispose()
+      chimneyCrownGeo.dispose()
       document.body.style.cursor = 'auto'
     },
-    [sharedGlassMat, sharedClockMat, beamFadeTex],
+    [sharedGlassMat, sharedClockMat, beamFadeTex, gearLGeo, gearRGeo, foundryRoofGeo, annexRoofGeo, kilnArchGeo, chimneyCrownGeo],
   )
 
   const flyToDistrict = (d: SkyIsletDef) => (e: ThreeEvent<MouseEvent>) => {
@@ -353,14 +603,36 @@ export function SkyLandmarks() {
     autopilotAirshipTo(tx, d.deckY + d.dockHoverY, tz, d.facingYaw)
   }
 
-  const pointerHandlers = {
-    onPointerOver: () => {
+  const pointerHandlers = (d: SkyIsletDef) => ({
+    onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation()
       document.body.style.cursor = 'pointer'
+      useSkyForgeStore.getState().setHoveredDistrict({
+        id: d.id,
+        landmark: d.landmark,
+        label: d.label,
+        x: e.nativeEvent.clientX,
+        y: e.nativeEvent.clientY,
+      })
+    },
+    onPointerMove: (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation()
+      useSkyForgeStore.getState().setHoveredDistrict({
+        id: d.id,
+        landmark: d.landmark,
+        label: d.label,
+        x: e.nativeEvent.clientX,
+        y: e.nativeEvent.clientY,
+      })
     },
     onPointerOut: () => {
       document.body.style.cursor = 'auto'
+      const cur = useSkyForgeStore.getState().hoveredDistrict
+      if (cur && cur.id === d.id) {
+        useSkyForgeStore.getState().setHoveredDistrict(null)
+      }
     },
-  }
+  })
 
   const nearId = useGameStore((s) => s.nearBuildingId)
   const nearPortal = useSkyForgeStore((s) => s.nearPortal)
@@ -448,7 +720,7 @@ export function SkyLandmarks() {
         position={[about.position[0], about.deckY, about.position[1]]}
         scale={1.48}
         onClick={flyToDistrict(about)}
-        {...pointerHandlers}
+        {...pointerHandlers(about)}
       >
         <ContactDisc radius={9.5} />
         <BeaconRing radius={10.2} color={about.accentColor} active={nearId === 'about'} />
@@ -539,39 +811,64 @@ export function SkyLandmarks() {
               <boxGeometry args={[0.14, 4.9, 0.1]} />
               <meshStandardMaterial color={skyPalette.brassDark} metalness={0.85} roughness={0.28} />
             </mesh>
-            {/* Clockface medallion + ticking 3D brass hands */}
+            {/* Clockface medallion + sculpted Roman/tick indices, 3D bezel rivets & ticking hands */}
             <group position={[0, 15.2, 3.35]}>
               <mesh material={sharedClockMat}>
                 <circleGeometry args={[2.35, 28]} />
               </mesh>
               <mesh position={[0, 0, -0.02]}>
-                <torusGeometry args={[2.42, 0.22, 8, 28]} />
+                <torusGeometry args={[2.42, 0.24, 10, 32]} />
                 <meshStandardMaterial color={skyPalette.brassBright} metalness={0.9} roughness={0.2} />
               </mesh>
+              {/* Inner filigree chapter ring */}
+              <mesh position={[0, 0, 0.03]}>
+                <torusGeometry args={[1.56, 0.055, 6, 28]} />
+                <meshStandardMaterial color={skyPalette.brassDark} metalness={0.88} roughness={0.26} />
+              </mesh>
+              {/* 12 raised sculpted hour indices + 12 brass bezel rivets */}
+              {Array.from({ length: 12 }).map((_, hIdx) => {
+                const a = (hIdx / 12) * Math.PI * 2
+                const isCardinal = hIdx % 3 === 0
+                return (
+                  <group key={`hr-${hIdx}`}>
+                    <mesh
+                      position={[Math.sin(a) * 1.96, Math.cos(a) * 1.96, 0.045]}
+                      rotation={[0, 0, -a]}
+                    >
+                      <boxGeometry args={[isCardinal ? 0.14 : 0.08, isCardinal ? 0.44 : 0.28, 0.06]} />
+                      <meshStandardMaterial color="#2a1e12" metalness={0.62} roughness={0.34} />
+                    </mesh>
+                    <mesh position={[Math.sin(a) * 2.42, Math.cos(a) * 2.42, 0.21]}>
+                      <sphereGeometry args={[0.075, 6, 6]} />
+                      <meshStandardMaterial color="#ffe08f" metalness={0.94} roughness={0.16} />
+                    </mesh>
+                  </group>
+                )
+              })}
               <group
                 ref={(el) => {
                   hourHandRefs.current[i] = el
                 }}
-                position={[0, 0, 0.06]}
+                position={[0, 0, 0.08]}
               >
                 <mesh position={[0, 0.5, 0]}>
-                  <boxGeometry args={[0.16, 1.1, 0.05]} />
-                  <meshStandardMaterial color="#2a1e12" roughness={0.4} metalness={0.5} />
+                  <boxGeometry args={[0.17, 1.12, 0.05]} />
+                  <meshStandardMaterial color="#2a1e12" roughness={0.38} metalness={0.55} />
                 </mesh>
               </group>
               <group
                 ref={(el) => {
                   minHandRefs.current[i] = el
                 }}
-                position={[0, 0, 0.11]}
+                position={[0, 0, 0.13]}
               >
                 <mesh position={[0, 0.74, 0]}>
                   <boxGeometry args={[0.1, 1.62, 0.05]} />
-                  <meshStandardMaterial color="#24190e" roughness={0.36} metalness={0.55} />
+                  <meshStandardMaterial color="#24190e" roughness={0.34} metalness={0.58} />
                 </mesh>
               </group>
-              <mesh position={[0, 0, 0.15]} rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.18, 0.18, 0.08, 12]} />
+              <mesh position={[0, 0, 0.17]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.2, 0.2, 0.1, 12]} />
                 <meshStandardMaterial color={skyPalette.brassBright} metalness={0.92} roughness={0.18} />
               </mesh>
             </group>
@@ -655,52 +952,32 @@ export function SkyLandmarks() {
           </group>
         ))}
 
-        {/* Giant Projecting Rotating Antique Brass Clockwork Flank Gears (Refs 1, 7, 8, 9, 11, 12) */}
+        {/* Giant Beveled Toothed Spoked Brass Clockwork Flank Gears */}
         <group ref={clockGearLRef} position={[-5.1, 12.2, 0.8]}>
-          <mesh>
-            <torusGeometry args={[3.4, 0.34, 8, 28]} />
-            <meshStandardMaterial color={skyPalette.brassBright} metalness={0.92} roughness={0.18} />
+          <mesh geometry={gearLGeo} castShadow>
+            <meshStandardMaterial color={skyPalette.brassBright} metalness={0.92} roughness={0.2} />
           </mesh>
-          <mesh>
-            <torusGeometry args={[1.4, 0.2, 6, 18]} />
-            <meshStandardMaterial color={skyPalette.brass} metalness={0.88} roughness={0.24} />
+          <mesh position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.92, 1.05, 0.68, 14]} />
+            <meshStandardMaterial color={skyPalette.brassDark} metalness={0.88} roughness={0.24} />
           </mesh>
-          {[0, 1, 2, 3, 4, 5].map((k) => (
-            <mesh key={k} rotation={[0, 0, (k / 6) * Math.PI]}>
-              <boxGeometry args={[0.28, 6.8, 0.26]} />
-              <meshStandardMaterial color={skyPalette.brassDark} metalness={0.86} roughness={0.26} />
-            </mesh>
-          ))}
-          {Array.from({ length: 12 }).map((_, k) => {
-            const a = (k / 12) * Math.PI * 2
-            return (
-              <mesh key={`tl-${k}`} position={[Math.cos(a) * 3.85, Math.sin(a) * 3.85, 0]} rotation={[0, 0, a]}>
-                <boxGeometry args={[0.58, 0.42, 0.32]} />
-                <meshStandardMaterial color={skyPalette.brassBright} metalness={0.9} roughness={0.2} />
-              </mesh>
-            )
-          })}
+          <mesh position={[0, 0, 0.24]}>
+            <torusGeometry args={[2.15, 0.12, 6, 24]} />
+            <meshStandardMaterial color={skyPalette.copper} metalness={0.88} roughness={0.24} />
+          </mesh>
         </group>
         <group ref={clockGearRRef} position={[5.2, 10.6, 1.2]}>
-          <mesh>
-            <torusGeometry args={[2.55, 0.28, 8, 24]} />
-            <meshStandardMaterial color={skyPalette.brass} metalness={0.9} roughness={0.2} />
+          <mesh geometry={gearRGeo} castShadow>
+            <meshStandardMaterial color={skyPalette.brass} metalness={0.9} roughness={0.22} />
           </mesh>
-          {[0, 1, 2, 3].map((k) => (
-            <mesh key={k} rotation={[0, 0, (k / 4) * Math.PI]}>
-              <boxGeometry args={[0.24, 5.1, 0.22]} />
-              <meshStandardMaterial color={skyPalette.brassDark} metalness={0.85} roughness={0.28} />
-            </mesh>
-          ))}
-          {Array.from({ length: 10 }).map((_, k) => {
-            const a = (k / 10) * Math.PI * 2
-            return (
-              <mesh key={`tr-${k}`} position={[Math.cos(a) * 2.92, Math.sin(a) * 2.92, 0]} rotation={[0, 0, a]}>
-                <boxGeometry args={[0.46, 0.36, 0.28]} />
-                <meshStandardMaterial color={skyPalette.brassBright} metalness={0.9} roughness={0.2} />
-              </mesh>
-            )
-          })}
+          <mesh position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.72, 0.84, 0.58, 12]} />
+            <meshStandardMaterial color={skyPalette.brassDark} metalness={0.86} roughness={0.26} />
+          </mesh>
+          <mesh position={[0, 0, 0.2]}>
+            <torusGeometry args={[1.65, 0.1, 6, 22]} />
+            <meshStandardMaterial color={skyPalette.brassBright} metalness={0.92} roughness={0.18} />
+          </mesh>
         </group>
 
         {/* Grand ribbed Verdigris Dome Crown & Golden Spire */}
@@ -741,7 +1018,7 @@ export function SkyLandmarks() {
         position={[edu.position[0], edu.deckY, edu.position[1]]}
         scale={1.42}
         onClick={flyToDistrict(edu)}
-        {...pointerHandlers}
+        {...pointerHandlers(edu)}
       >
         <ContactDisc radius={6.8} />
         <BeaconRing radius={7.4} color={edu.accentColor} active={nearId === 'education'} />
@@ -754,11 +1031,26 @@ export function SkyLandmarks() {
         <pointLight ref={conservGlowRef} position={[0, 4.4, 0]} color="#ffdc88" intensity={6} distance={20} decay={2} />
         <mesh position={[0, 1.55, 0]}>
           <cylinderGeometry args={[5.1, 5.3, 0.25, 16]} />
-          <meshStandardMaterial color="#366b3f" roughness={0.92} />
+          <meshStandardMaterial color="#2a5738" roughness={0.92} />
         </mesh>
-        <LushTree pos={[0, 1.6, 0]} scale={1.25} />
-        <LushTree pos={[-1.8, 1.6, -1.2]} scale={0.72} />
-        <LushTree pos={[1.9, 1.6, 1.3]} scale={0.68} />
+        {/* Low carved stone planter rings inside the dome */}
+        <mesh position={[0, 1.78, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[1.65, 0.22, 6, 20]} />
+          <meshStandardMaterial map={stoneMap} color="#b5a58d" roughness={0.88} />
+        </mesh>
+        <mesh position={[0, 1.72, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[4.45, 0.26, 6, 24]} />
+          <meshStandardMaterial map={stoneMap} color="#9e8e75" roughness={0.9} />
+        </mesh>
+        {/* Handcrafted tiered canopy trees with bioluminescent blossoms */}
+        <ConservatoryTree pos={[0, 1.66, 0]} scale={1.18} blossomColor="#72ffe2" />
+        <ConservatoryTree pos={[-2.35, 1.66, -1.45]} scale={0.72} blossomColor="#ffd97d" />
+        <ConservatoryTree pos={[2.25, 1.66, 1.35]} scale={0.68} blossomColor="#92e6ff" />
+        {/* Arching fern frond beds ringing the conservatory floor */}
+        <FernCluster pos={[-1.4, 1.68, 2.55]} scale={1.08} blossom="#ffcf78" />
+        <FernCluster pos={[1.65, 1.68, -2.35]} scale={0.98} blossom="#7effdf" />
+        <FernCluster pos={[-3.05, 1.68, 1.05]} scale={0.88} blossom="#b298ff" />
+        <FernCluster pos={[3.15, 1.68, -0.55]} scale={0.92} blossom="#ffcf78" />
         <sprite position={[0, 4.4, 0]} scale={[8.8, 8.8, 1]}>
           <spriteMaterial
             ref={(m) => {
@@ -870,7 +1162,7 @@ export function SkyLandmarks() {
         position={[skills.position[0], skills.deckY, skills.position[1]]}
         scale={1.42}
         onClick={flyToDistrict(skills)}
-        {...pointerHandlers}
+        {...pointerHandlers(skills)}
       >
         <ContactDisc radius={6.8} />
         <BeaconRing radius={7.4} color={skills.accentColor} active={nearId === 'skills'} />
@@ -980,7 +1272,7 @@ export function SkyLandmarks() {
         rotation={[0, Math.PI * 0.18, 0]}
         scale={1.45}
         onClick={flyToDistrict(exp)}
-        {...pointerHandlers}
+        {...pointerHandlers(exp)}
       >
         <ContactDisc radius={8.6} />
         <BeaconRing radius={9.2} color={exp.accentColor} active={nearId === 'experience'} />
@@ -989,17 +1281,32 @@ export function SkyLandmarks() {
           <boxGeometry args={[8.8, 6.8, 6.4]} />
           <meshStandardMaterial map={brickMap} roughness={0.88} />
         </mesh>
-        {/* Side timber cottage annex */}
+        {/* Heavy riveted iron corner pilasters & horizontal tie-beam */}
+        {[
+          [-4.35, 3.15],
+          [4.35, 3.15],
+          [-4.35, -3.15],
+          [4.35, -3.15],
+        ].map(([px, pz], idx) => (
+          <mesh key={`fpil-${idx}`} position={[px, 3.4, pz]} castShadow>
+            <boxGeometry args={[0.55, 6.9, 0.55]} />
+            <meshStandardMaterial color="#3a332f" metalness={0.68} roughness={0.44} />
+          </mesh>
+        ))}
+        <mesh position={[0, 6.65, 3.24]}>
+          <boxGeometry args={[9.25, 0.36, 0.28]} />
+          <meshStandardMaterial color="#3d3530" metalness={0.74} roughness={0.38} />
+        </mesh>
+        {/* Side timber-stone annex with gabled slate roof */}
         <mesh position={[-5.4, 2.2, 0.6]} castShadow>
           <boxGeometry args={[3.2, 4.4, 4.8]} />
           <meshStandardMaterial map={stoneMap} color="#7d6e5a" roughness={0.9} />
         </mesh>
-        <mesh position={[-5.4, 5.2, 0.6]} rotation={[0, Math.PI / 4, 0]}>
-          <coneGeometry args={[3.6, 2.2, 4]} />
-          <meshStandardMaterial color={skyPalette.slateRoof} roughness={0.76} />
+        <mesh geometry={annexRoofGeo} position={[-5.4, 5.25, 0.6]} castShadow>
+          <meshStandardMaterial color={skyPalette.slateRoof} roughness={0.72} metalness={0.18} />
         </mesh>
         <pointLight ref={foundryGlowRef} position={[0, 3.0, 5.2]} color="#ff8e38" intensity={16} distance={24} decay={2} />
-        <sprite position={[0, 2.4, 4.0]} scale={[7.8, 7.8, 1]}>
+        <sprite position={[0, 2.4, 4.3]} scale={[8.2, 8.2, 1]}>
           <spriteMaterial
             ref={(m) => {
               haloMatRefs.current[3] = m
@@ -1012,28 +1319,99 @@ export function SkyLandmarks() {
             depthWrite={false}
           />
         </sprite>
-        <mesh position={[0, 7.9, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[6.9, 3.2, 4]} />
-          <meshStandardMaterial color={skyPalette.slateRoof} roughness={0.74} />
+        {/* Pitched gabled slate roof with overhanging eaves, iron braces & brass ridge beam */}
+        <mesh geometry={foundryRoofGeo} position={[0, 8.55, 0]} castShadow>
+          <meshStandardMaterial color={skyPalette.slateRoof} bumpMap={roofBump} bumpScale={0.08} roughness={0.66} metalness={0.22} />
         </mesh>
-        {/* Glowing amber forge arch */}
-        <mesh position={[0, 2.1, 3.28]}>
-          <planeGeometry args={[3.2, 3.5]} />
-          <meshStandardMaterial color="#ffcf73" emissive="#ff8826" emissiveIntensity={1.8} roughness={0.2} />
-        </mesh>
-        <mesh position={[0, 3.85, 3.32]}>
-          <torusGeometry args={[1.62, 0.24, 6, 16, Math.PI]} />
+        <mesh position={[0, 10.35, 0]}>
+          <boxGeometry args={[9.9, 0.26, 0.28]} />
           <meshStandardMaterial color={skyPalette.brass} metalness={0.86} roughness={0.26} />
         </mesh>
-        {/* Twin copper smokestacks */}
+        {[-3.2, 0, 3.2].map((bx, i) => (
+          <mesh key={`eave-${i}`} position={[bx, 6.42, 3.46]} rotation={[0.55, 0, 0]}>
+            <boxGeometry args={[0.24, 1.15, 0.24]} />
+            <meshStandardMaterial color="#3b322c" metalness={0.65} roughness={0.48} />
+          </mesh>
+        ))}
+        {/* Recessed arched kiln furnace portal with iron surround, glowing hearth & grate */}
+        <group position={[0, 0, 3.35]}>
+          <mesh geometry={kilnArchGeo} castShadow>
+            <meshStandardMaterial color="#3e3632" metalness={0.62} roughness={0.46} />
+          </mesh>
+          {/* Brass arch studs */}
+          {Array.from({ length: 7 }).map((_, k) => {
+            const a = (k / 6) * Math.PI
+            return (
+              <mesh key={`stud-${k}`} position={[Math.cos(a) * 1.84, 2.35 + Math.sin(a) * 1.84, 0.48]}>
+                <sphereGeometry args={[0.1, 6, 6]} />
+                <meshStandardMaterial color={skyPalette.brassBright} metalness={0.9} roughness={0.2} />
+              </mesh>
+            )
+          })}
+          {/* Deep glowing furnace recess */}
+          <mesh position={[0, 1.25, -0.02]}>
+            <boxGeometry args={[3.05, 2.5, 0.14]} />
+            <meshStandardMaterial color="#ffcf73" emissive="#ff7b1c" emissiveIntensity={2.0} roughness={0.2} />
+          </mesh>
+          <mesh position={[0, 2.35, -0.02]}>
+            <circleGeometry args={[1.55, 18, 0, Math.PI]} />
+            <meshStandardMaterial color="#ffe49e" emissive="#ff952e" emissiveIntensity={2.1} roughness={0.18} />
+          </mesh>
+          {/* Iron hearth grate bars */}
+          {[-0.95, -0.32, 0.32, 0.95].map((gx) => (
+            <mesh key={`gr-${gx}`} position={[gx, 1.55, 0.16]}>
+              <boxGeometry args={[0.1, 3.1, 0.1]} />
+              <meshStandardMaterial color="#2b2420" metalness={0.78} roughness={0.42} />
+            </mesh>
+          ))}
+        </group>
+        {/* Raised & subtly angled molten iron hearth dais + forged anvil visible above the parapet on arrival */}
+        <group position={[0.2, 0.24, 5.25]} rotation={[0, 0.22, 0]}>
+          {/* Carved stone forge dais plinth */}
+          <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+            <boxGeometry args={[3.9, 0.42, 1.55]} />
+            <meshStandardMaterial color="#594e43" roughness={0.92} />
+          </mesh>
+          {/* Iron-bound molten trough raised above parapet */}
+          <mesh position={[0.25, 0.62, 0]} castShadow>
+            <boxGeometry args={[2.75, 0.56, 0.94]} />
+            <meshStandardMaterial color="#3c342f" metalness={0.68} roughness={0.46} />
+          </mesh>
+          <mesh position={[0.25, 0.91, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[2.35, 0.62]} />
+            <meshStandardMaterial color="#ffe79e" emissive="#ff6b14" emissiveIntensity={2.5} toneMapped={false} />
+          </mesh>
+          <sprite position={[0.25, 1.15, 0]} scale={[3.4, 2.2, 1]}>
+            <spriteMaterial map={glowTex} color="#ff8e30" transparent opacity={0.42} blending={AdditiveBlending} depthWrite={false} />
+          </sprite>
+          {/* Forged anvil */}
+          <group position={[-1.95, 0.35, 0.1]}>
+            <mesh position={[0, 0.3, 0]}>
+              <cylinderGeometry args={[0.38, 0.48, 0.6, 8]} />
+              <meshStandardMaterial color="#573d28" roughness={0.9} />
+            </mesh>
+            <mesh position={[0, 0.72, 0]}>
+              <boxGeometry args={[0.92, 0.28, 0.42]} />
+              <meshStandardMaterial color="#2d2b2e" metalness={0.86} roughness={0.32} />
+            </mesh>
+            <mesh position={[0.58, 0.76, 0]} rotation={[0, 0, -Math.PI / 2]}>
+              <coneGeometry args={[0.14, 0.42, 6]} />
+              <meshStandardMaterial color="#3c393d" metalness={0.86} roughness={0.3} />
+            </mesh>
+          </group>
+        </group>
+        {/* Twin flared copper smokestacks */}
         {[-2.2, 2.2].map((cx, i) => (
           <group key={i} position={[cx, 9.2, -1.4]}>
             <mesh castShadow>
-              <cylinderGeometry args={[0.76, 1.0, 5.8, 12]} />
+              <cylinderGeometry args={[0.74, 1.02, 5.8, 14]} />
               <meshStandardMaterial color={skyPalette.copper} metalness={0.78} roughness={0.3} />
             </mesh>
-            <mesh position={[0, 2.9, 0]}>
-              <torusGeometry args={[0.86, 0.16, 6, 14]} />
+            <mesh geometry={chimneyCrownGeo} position={[0, 2.75, 0]}>
+              <meshStandardMaterial color={skyPalette.copper} metalness={0.84} roughness={0.26} />
+            </mesh>
+            <mesh position={[0, 1.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.92, 0.12, 6, 16]} />
               <meshStandardMaterial color={skyPalette.brassDark} metalness={0.86} roughness={0.28} />
             </mesh>
           </group>
@@ -1046,8 +1424,8 @@ export function SkyLandmarks() {
           <torusGeometry args={[2.2, 0.3, 8, 16]} />
           <meshStandardMaterial color={skyPalette.brass} metalness={0.86} roughness={0.24} />
         </mesh>
-        <CargoCrates pos={[3.4, 0, 5.0]} rotY={-0.2} />
-        <CargoCrates pos={[-3.4, 0, 5.2]} rotY={0.4} scale={0.86} />
+        <CargoCrates pos={[3.5, 0, 5.1]} rotY={-0.2} />
+        <CargoCrates pos={[-3.5, 0, 5.2]} rotY={0.4} scale={0.86} />
       </group>
 
       {/* =========================================================
@@ -1057,7 +1435,7 @@ export function SkyLandmarks() {
         position={[project.position[0], project.deckY, project.position[1]]}
         scale={1.45}
         onClick={flyToDistrict(project)}
-        {...pointerHandlers}
+        {...pointerHandlers(project)}
       >
         <ContactDisc radius={8.8} />
         <BeaconRing radius={9.2} color={project.accentColor} active={nearId === 'project'} />
@@ -1155,7 +1533,7 @@ export function SkyLandmarks() {
         rotation={[0, -0.35, 0]}
         scale={1.38}
         onClick={flyToDistrict(contact)}
-        {...pointerHandlers}
+        {...pointerHandlers(contact)}
       >
         <ContactDisc radius={7.4} />
         <BeaconRing radius={8.0} color={contact.accentColor} active={nearId === 'contact'} />
@@ -1165,19 +1543,137 @@ export function SkyLandmarks() {
           <boxGeometry args={[8.4, 4.8, 4.8]} />
           <meshStandardMaterial map={stoneMap} bumpMap={stoneBump} bumpScale={0.14} color="#82715a" roughness={0.92} />
         </mesh>
-        <mesh position={[0, 4.8, -0.8]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[2.55, 2.55, 8.8, 18, 1, false, 0, Math.PI]} />
-          <meshStandardMaterial map={verdigrisMap} bumpMap={roofBump} bumpScale={0.1} color="#287a72" roughness={0.62} metalness={0.32} />
+        {/* Stone plinth & brass cornice molding */}
+        <mesh position={[0, 0.32, -0.8]} receiveShadow>
+          <boxGeometry args={[8.9, 0.64, 5.25]} />
+          <meshStandardMaterial color="#5f5549" roughness={0.92} />
         </mesh>
-        {/* Warm arched arcade bays */}
-        {[-2.4, 0, 2.4].map((ax, i) => (
-          <mesh key={i} position={[ax, 2.2, 1.66]} material={sharedGlassMat}>
-            <planeGeometry args={[1.65, 3.2]} />
+        <mesh position={[0, 4.78, -0.8]}>
+          <boxGeometry args={[8.95, 0.28, 5.3]} />
+          <meshStandardMaterial color={skyPalette.brass} metalness={0.82} roughness={0.3} />
+        </mesh>
+        {/* Curved verdigris vault roof + 5 raised copper ribs + ridge finial */}
+        <mesh position={[0, 4.8, -0.8]} rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[2.55, 2.55, 8.8, 20, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial map={verdigrisMap} bumpMap={roofBump} bumpScale={0.1} color="#287a72" roughness={0.58} metalness={0.36} />
+        </mesh>
+        {[-3.6, -1.8, 0, 1.8, 3.6].map((rx, i) => (
+          <mesh key={`rib-${i}`} position={[rx, 4.8, -0.8]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[2.57, 0.09, 6, 18, Math.PI]} />
+            <meshStandardMaterial color={skyPalette.brassDark} metalness={0.84} roughness={0.28} />
           </mesh>
         ))}
-        {/* Pier apron + moored sky-skiff */}
+        <mesh position={[0, 7.42, -0.8]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.1, 0.1, 8.85, 8]} />
+          <meshStandardMaterial color={skyPalette.brassBright} metalness={0.88} roughness={0.2} />
+        </mesh>
+        {/* Stone pilasters & warm brass-framed arched arcade bays */}
+        {[-3.65, -1.2, 1.2, 3.65].map((px, i) => (
+          <mesh key={`pil-${i}`} position={[px, 2.45, 1.65]} castShadow>
+            <boxGeometry args={[0.48, 4.4, 0.34]} />
+            <meshStandardMaterial color="#9e8f79" roughness={0.86} />
+          </mesh>
+        ))}
+        {[-2.4, 0, 2.4].map((ax, i) => (
+          <group key={i} position={[ax, 2.15, 1.66]}>
+            {/* Recessed warm bookshelf backdrop visible through each arcade bay */}
+            <mesh position={[0, -0.02, -0.03]}>
+              <planeGeometry args={[1.55, 2.8]} />
+              <meshStandardMaterial color="#3a2315" emissive="#a85e1c" emissiveIntensity={0.62} roughness={0.88} />
+            </mesh>
+            {[-0.85, -0.2, 0.45, 1.0].map((sy, si) => (
+              <group key={`sh-${si}`} position={[0, sy, 0.0]}>
+                <mesh>
+                  <boxGeometry args={[1.48, 0.08, 0.06]} />
+                  <meshStandardMaterial color="#4e2e19" roughness={0.82} />
+                </mesh>
+                {[-0.5, -0.2, 0.12, 0.42].map((bx, bi) => (
+                  <mesh key={`bk-${bi}`} position={[bx, 0.22, 0.01]}>
+                    <boxGeometry args={[0.24, 0.34, 0.05]} />
+                    <meshStandardMaterial
+                      color={['#b84848', '#2e8f84', '#e6b249', '#4c75b3'][(i + si + bi) % 4]}
+                      emissive="#ffbe5c"
+                      emissiveIntensity={0.38}
+                      roughness={0.58}
+                    />
+                  </mesh>
+                ))}
+              </group>
+            ))}
+            <mesh position={[0, 0, 0.05]}>
+              <planeGeometry args={[1.55, 2.8]} />
+              <meshStandardMaterial
+                color="#ffe5ad"
+                emissive="#ffb84d"
+                emissiveIntensity={0.38}
+                transparent
+                opacity={0.28}
+                roughness={0.18}
+                depthWrite={false}
+              />
+            </mesh>
+            <mesh position={[0, 1.4, 0.02]}>
+              <circleGeometry args={[0.78, 14, 0, Math.PI]} />
+              <meshStandardMaterial color="#ffd98a" emissive="#ffb94d" emissiveIntensity={1.15} roughness={0.22} />
+            </mesh>
+            <mesh position={[0, 1.4, 0.06]}>
+              <torusGeometry args={[0.82, 0.075, 6, 16, Math.PI]} />
+              <meshStandardMaterial color={skyPalette.brass} metalness={0.86} roughness={0.26} />
+            </mesh>
+            <mesh position={[0, -0.05, 0.065]}>
+              <boxGeometry args={[1.68, 0.1, 0.14]} />
+              <meshStandardMaterial color={skyPalette.brassDark} metalness={0.8} roughness={0.32} />
+            </mesh>
+            <mesh position={[0, 0.1, 0.065]}>
+              <boxGeometry args={[0.08, 2.9, 0.09]} />
+              <meshStandardMaterial color={skyPalette.brassDark} metalness={0.8} roughness={0.32} />
+            </mesh>
+          </group>
+        ))}
+        {/* Striped verdigris-and-brass pier awning projecting over the arcade walkway */}
+        <group position={[0, 4.18, 2.38]} rotation={[0.38, 0, 0]}>
+          {Array.from({ length: 9 }).map((_, si) => (
+            <mesh key={`aw-${si}`} position={[-3.2 + si * 0.8, 0, 0]} castShadow>
+              <boxGeometry args={[0.78, 0.09, 1.78]} />
+              <meshStandardMaterial color={si % 2 === 0 ? '#24756d' : '#efe3c6'} roughness={0.72} metalness={0.14} />
+            </mesh>
+          ))}
+          <mesh position={[0, -0.04, 0.88]}>
+            <boxGeometry args={[7.35, 0.12, 0.14]} />
+            <meshStandardMaterial color={skyPalette.brass} metalness={0.86} roughness={0.26} />
+          </mesh>
+        </group>
+        {[-3.2, 0, 3.2].map((bx, bi) => (
+          <mesh key={`awbr-${bi}`} position={[bx, 3.72, 2.1]} rotation={[-0.75, 0, 0]}>
+            <boxGeometry args={[0.1, 1.05, 0.1]} />
+            <meshStandardMaterial color={skyPalette.brassDark} metalness={0.84} roughness={0.3} />
+          </mesh>
+        ))}
+        {/* Twin corner dock lanterns + sagging amber lantern festoon + pier apron + moored sky-skiff */}
+        {[-2.05, 2.05].map((lx) => (
+          <group key={`lan-${lx}`} position={[lx, 0.9, 6.2]}>
+            <mesh position={[0, 0.4, 0]}>
+              <cylinderGeometry args={[0.07, 0.1, 1.6, 6]} />
+              <meshStandardMaterial color={skyPalette.brassDark} metalness={0.86} roughness={0.3} />
+            </mesh>
+            <mesh position={[0, 1.32, 0]}>
+              <octahedronGeometry args={[0.24, 0]} />
+              <meshStandardMaterial color="#fff3c4" emissive="#ffb84d" emissiveIntensity={2.0} />
+            </mesh>
+          </group>
+        ))}
+        {/* Festoon bulbs draped between the twin dock lanterns */}
+        {[-1.55, -1.03, -0.52, 0, 0.52, 1.03, 1.55].map((fx, fi) => {
+          const sag = (1 - (fx / 2.05) ** 2) * 0.42
+          return (
+            <mesh key={`fb-${fi}`} position={[fx, 2.22 - sag, 6.2]}>
+              <sphereGeometry args={[0.1, 6, 6]} />
+              <meshStandardMaterial color="#fff1be" emissive={fi % 2 === 0 ? '#ffb84d' : '#7ef6e0'} emissiveIntensity={2.1} toneMapped={false} />
+            </mesh>
+          )
+        })}
         <mesh position={[0, 0.2, 4.2]} castShadow receiveShadow>
-          <boxGeometry args={[4.4, 0.55, 5.2]} />
+          <boxGeometry args={[4.6, 0.55, 5.2]} />
           <meshStandardMaterial color={skyPalette.woodDeck} roughness={0.78} />
         </mesh>
         <CargoCrates pos={[-1.3, 0.5, 4.8]} scale={0.78} />

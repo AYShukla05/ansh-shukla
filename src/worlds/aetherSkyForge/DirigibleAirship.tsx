@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { AdditiveBlending, Color, LatheGeometry, NormalBlending, PerspectiveCamera, Vector2, Vector3, type Group, type Mesh, type SpriteMaterial } from 'three'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 import { touchInput } from '../../input/touchState'
 import { useGameStore } from '../../store/useGameStore'
 import { airshipState, clearAirshipTarget, flightInput } from './airshipState'
-import { cancelSkyArrivalIntro, skyCameraState } from './cameraMode'
+import {
+  cancelSkyArrivalIntro,
+  getDefaultOrbitDistance,
+  getDefaultOrbitPitch,
+  skyCameraState,
+} from './cameraMode'
 import {
   AETHER_CRYSTALS,
   MAX_ALTITUDE,
@@ -59,11 +65,58 @@ function createBroomBristles(): LatheGeometry {
   return geo
 }
 
+/** Smooth flared riding cloak silhouette for the broom rider */
+function createRiderCloakGeometry(): LatheGeometry {
+  const pts: Vector2[] = [
+    new Vector2(0.42, -0.08),
+    new Vector2(0.38, 0.06),
+    new Vector2(0.28, 0.34),
+    new Vector2(0.22, 0.56),
+    new Vector2(0.15, 0.66),
+  ]
+  return new LatheGeometry(pts, 16)
+}
+
+/** Softly rippled curved wide-brimmed wizard hat silhouette */
+function createWizardHatBrimGeometry(): LatheGeometry {
+  const pts: Vector2[] = [
+    new Vector2(0.22, 0.08),
+    new Vector2(0.3, 0.03),
+    new Vector2(0.44, -0.01),
+    new Vector2(0.58, -0.045),
+    new Vector2(0.62, -0.02),
+    new Vector2(0.56, 0.015),
+    new Vector2(0.32, 0.055),
+    new Vector2(0.21, 0.1),
+  ]
+  return new LatheGeometry(pts, 20)
+}
+
+/** Tapered oak boat gondola hull for the Dirigible Airship */
+function createGondolaHullGeometry(): LatheGeometry {
+  const pts: Vector2[] = [
+    new Vector2(0.04, -1.95),
+    new Vector2(0.48, -1.55),
+    new Vector2(0.84, -0.85),
+    new Vector2(0.92, 0.0),
+    new Vector2(0.86, 0.9),
+    new Vector2(0.52, 1.55),
+    new Vector2(0.05, 2.05),
+  ]
+  const geo = new LatheGeometry(pts, 16)
+  geo.rotateX(Math.PI / 2)
+  geo.scale(1.0, 0.72, 1.0)
+  return geo
+}
+
 export function DirigibleAirship() {
   const { camera, gl, size } = useThree()
   const rideMode = useSkyForgeStore((s) => s.rideMode)
+  const reducedMotion = usePrefersReducedMotion()
+  const prevRideModeRef = useRef<'broom' | 'airship'>(rideMode)
+  const userZoomedRef = useRef(false)
   const shipRef = useRef<Group>(null)
-  const propRef = useRef<Mesh>(null)
+  const propRef = useRef<Group>(null)
   const dockRingRef = useRef<Mesh>(null)
   const trailRef = useRef<Group>(null)
   const scarfRef = useRef<Group>(null)
@@ -79,6 +132,9 @@ export function DirigibleAirship() {
 
   const envelopeGeo = useMemo(() => createDirigibleEnvelope(), [])
   const bristlesGeo = useMemo(() => createBroomBristles(), [])
+  const cloakGeo = useMemo(() => createRiderCloakGeometry(), [])
+  const hatBrimGeo = useMemo(() => createWizardHatBrimGeometry(), [])
+  const gondolaGeo = useMemo(() => createGondolaHullGeometry(), [])
   const canvasTex = useMemo(() => getCanvasEnvelopeTexture(), [])
   const puffTex = useMemo(() => getSoftPuffTexture(), [])
   const glowTex = useMemo(() => getGlowSpriteTexture(), [])
@@ -89,8 +145,11 @@ export function DirigibleAirship() {
     return () => {
       envelopeGeo.dispose()
       bristlesGeo.dispose()
+      cloakGeo.dispose()
+      hatBrimGeo.dispose()
+      gondolaGeo.dispose()
     }
-  }, [envelopeGeo, bristlesGeo])
+  }, [envelopeGeo, bristlesGeo, cloakGeo, hatBrimGeo, gondolaGeo])
 
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
@@ -152,6 +211,7 @@ export function DirigibleAirship() {
       draggingRef.current = false
     }
     const onWheel = (e: WheelEvent) => {
+      userZoomedRef.current = true
       skyCameraState.orbitDistance = Math.max(11, Math.min(148, skyCameraState.orbitDistance + e.deltaY * 0.025))
     }
 
@@ -183,32 +243,53 @@ export function DirigibleAirship() {
     tickSkyTour(dt)
 
     const isBroomMode = sf.rideMode === 'broom'
+    if (prevRideModeRef.current !== sf.rideMode) {
+      prevRideModeRef.current = sf.rideMode
+      if (!userZoomedRef.current) {
+        skyCameraState.orbitDistance = getDefaultOrbitDistance(sf.rideMode)
+      } else {
+        // Ensure toggling to airship always clears the balloon hull
+        const minDist = getDefaultOrbitDistance(sf.rideMode)
+        if (sf.rideMode === 'airship' && skyCameraState.orbitDistance < minDist) {
+          skyCameraState.orbitDistance = minDist
+        }
+      }
+      skyCameraState.orbitPitch = getDefaultOrbitPitch(sf.rideMode)
+    }
+
     const boostActive =
       Boolean(keysRef.current.ShiftLeft || keysRef.current.ShiftRight || flightInput.boost) ||
       performance.now() < sf.speedBoostUntil
-    const crystalBoost = sf.collectedCrystals.length >= AETHER_CRYSTALS.length ? 1.2 : 1.0
-    const maxSpeed = (isBroomMode ? (boostActive ? 42.0 : 24.0) : boostActive ? 29.0 : 17.5) * crystalBoost
-    const turnSpeed = isBroomMode ? 2.25 : 1.65
+    const crystalBoost = sf.collectedCrystals.length >= AETHER_CRYSTALS.length ? 1.25 : 1.0
+    const maxSpeed = (isBroomMode ? (boostActive ? 42.0 : 24.0) : boostActive ? 29.0 : 18.0) * crystalBoost
     const climbSpeed = isBroomMode ? (boostActive ? 24.0 : 17.5) : boostActive ? 17.0 : 11.5
 
-    let throttle = 0
-    let steer = 0
+    let moveForward = 0
+    let moveRight = 0
     let climb = 0
+    let bankInput = 0
 
     if (game.controlsEnabled && !game.openSectionId && !sf.portalOpen && !sf.reelActive) {
       const k = keysRef.current
-      if (k.KeyW || k.ArrowUp) throttle += 1
-      if (k.KeyS || k.ArrowDown) throttle -= 0.72
-      if (k.KeyA || k.ArrowLeft) steer += 1
-      if (k.KeyD || k.ArrowRight) steer -= 1
+      if (k.KeyW || k.ArrowUp) moveForward += 1
+      if (k.KeyS || k.ArrowDown) moveForward -= 1
+      if (k.KeyA || k.ArrowLeft) moveRight -= 1
+      if (k.KeyD || k.ArrowRight) moveRight += 1
       if (k.Space || k.PageUp) climb += 1
       if (k.ControlLeft || k.ControlRight || k.KeyC || k.KeyZ || k.PageDown) climb -= 1
       if (flightInput.climb !== 0) climb += flightInput.climb
 
-      // Touch joystick integration
-      if (Math.abs(touchInput.throttle) > 0.04) throttle += touchInput.throttle
-      if (Math.abs(touchInput.steer) > 0.04) steer += touchInput.steer
+      // Camera-relative touch joystick integration (touchInput.steer is +left / -right)
+      if (Math.abs(touchInput.throttle) > 0.04) moveForward += touchInput.throttle
+      if (Math.abs(touchInput.steer) > 0.04) moveRight -= touchInput.steer
     }
+
+    let desiredVx = 0
+    let desiredVz = 0
+    let desiredVy = climb * climbSpeed
+    let targetYaw = airshipState.yaw
+    let hasMoveTarget = false
+    let turnRate = isBroomMode ? 6.5 : 4.2
 
     // Autopilot to clicked landmark / tour stop
     if (airshipState.target) {
@@ -218,39 +299,64 @@ export function DirigibleAirship() {
       const dist = Math.hypot(dx, dz)
       if (dist < 1.6 && Math.abs(dy) < 1.2) {
         if (airshipState.target.yaw !== undefined) {
-          let diff = airshipState.target.yaw - airshipState.yaw
+          targetYaw = airshipState.target.yaw
+          let diff = targetYaw - airshipState.yaw
           while (diff > Math.PI) diff -= Math.PI * 2
           while (diff < -Math.PI) diff += Math.PI * 2
-          airshipState.yaw += diff * Math.min(1, dt * 3.5)
+          hasMoveTarget = true
+          turnRate = 3.5
           if (Math.abs(diff) < 0.08) airshipState.target = null
         } else {
           airshipState.target = null
         }
       } else {
-        const desiredYaw = Math.atan2(dx, dz)
-        let yawDiff = desiredYaw - airshipState.yaw
-        while (yawDiff > Math.PI) yawDiff -= Math.PI * 2
-        while (yawDiff < -Math.PI) yawDiff += Math.PI * 2
-        steer = Math.max(-1, Math.min(1, yawDiff * 1.8))
-        throttle = Math.min(1, dist / 10)
-        climb = Math.max(-1, Math.min(1, dy * 0.45))
+        targetYaw = Math.atan2(dx, dz)
+        hasMoveTarget = true
+        const spd = Math.min(1, dist / 10) * maxSpeed
+        desiredVx = (dx / dist) * spd
+        desiredVz = (dz / dist) * spd
+        desiredVy = Math.max(-1, Math.min(1, dy * 0.45)) * climbSpeed
+      }
+    } else {
+      const inputMag = Math.hypot(moveForward, moveRight)
+      if (inputMag > 0.04) {
+        const normMag = Math.min(1, inputMag)
+        const f = moveForward / inputMag
+        const r = moveRight / inputMag
+        const camYaw = skyCameraState.orbitYaw
+        const camFwdX = Math.sin(camYaw)
+        const camFwdZ = Math.cos(camYaw)
+        const camRightX = -Math.cos(camYaw)
+        const camRightZ = Math.sin(camYaw)
+        const wishX = camFwdX * f + camRightX * r
+        const wishZ = camFwdZ * f + camRightZ * r
+        const wishLen = Math.hypot(wishX, wishZ) || 1
+        const ux = wishX / wishLen
+        const uz = wishZ / wishLen
+        desiredVx = ux * normMag * maxSpeed
+        desiredVz = uz * normMag * maxSpeed
+        targetYaw = Math.atan2(ux, uz)
+        hasMoveTarget = true
       }
     }
 
-    // Intuitive steering: reversing + right swings tail right (matches car/broom expectations!)
-    const effectiveSteer = throttle < -0.05 ? -steer : steer
-    const targetYawVel = effectiveSteer * turnSpeed
-    airshipState.yawVelocity += (targetYawVel - airshipState.yawVelocity) * (1 - Math.exp(-5.0 * dt))
-    airshipState.yaw += airshipState.yawVelocity * dt
+    if (hasMoveTarget) {
+      let yawDiff = targetYaw - airshipState.yaw
+      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2
+      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2
+      const prevYaw = airshipState.yaw
+      airshipState.yaw += yawDiff * (1 - Math.exp(-turnRate * dt))
+      airshipState.yawVelocity = (airshipState.yaw - prevYaw) / Math.max(0.001, dt)
+      bankInput = Math.max(-1, Math.min(1, yawDiff * 1.4))
+    } else {
+      airshipState.yawVelocity *= Math.exp(-6.0 * dt)
+    }
 
     _forward.set(Math.sin(airshipState.yaw), 0, Math.cos(airshipState.yaw))
-    const desiredVx = _forward.x * throttle * maxSpeed
-    const desiredVz = _forward.z * throttle * maxSpeed
-    const desiredVy = climb * climbSpeed
-    const damp = 1 - Math.exp(-3.1 * dt)
+    const damp = 1 - Math.exp(-4.2 * dt)
     airshipState.velocity.x += (desiredVx - airshipState.velocity.x) * damp
     airshipState.velocity.z += (desiredVz - airshipState.velocity.z) * damp
-    airshipState.velocity.y += (desiredVy - airshipState.velocity.y) * (1 - Math.exp(-4.0 * dt))
+    airshipState.velocity.y += (desiredVy - airshipState.velocity.y) * (1 - Math.exp(-4.5 * dt))
 
     airshipState.position.addScaledVector(airshipState.velocity, dt)
 
@@ -279,16 +385,16 @@ export function DirigibleAirship() {
 
     // Visual banking, expressive diving pitch, and gentle idle bobbing
     airshipState.speed = Math.hypot(airshipState.velocity.x, airshipState.velocity.z)
-    const maxBank = isBroomMode ? 0.58 : 0.16
-    const targetRoll = -steer * maxBank * (0.45 + Math.min(1, airshipState.speed / 16) * 0.55)
-    const targetPitch = -climb * (isBroomMode ? 0.42 : 0.12) + Math.min(isBroomMode ? 0.16 : 0.06, airshipState.speed * 0.0045)
+    const maxBank = isBroomMode ? 0.52 : 0.14
+    const targetRoll = -bankInput * maxBank * (0.35 + Math.min(1, airshipState.speed / 16) * 0.65)
+    const targetPitch = -climb * (isBroomMode ? 0.36 : 0.1) + Math.min(isBroomMode ? 0.14 : 0.05, airshipState.speed * 0.004)
     airshipState.roll += (targetRoll - airshipState.roll) * (1 - Math.exp(-5.8 * dt))
     airshipState.pitch += (targetPitch - airshipState.pitch) * (1 - Math.exp(-5.2 * dt))
     airshipState.propAngle += dt * (4.8 + airshipState.speed * 0.9)
     airshipState.bobPhase = clock.elapsedTime
 
     if (shipRef.current) {
-      const bob = Math.sin(airshipState.bobPhase * 1.45) * 0.22
+      const bob = reducedMotion ? 0 : Math.sin(airshipState.bobPhase * 1.45) * 0.2
       shipRef.current.position.set(
         airshipState.position.x,
         airshipState.position.y + bob,
@@ -298,12 +404,16 @@ export function DirigibleAirship() {
       const inner = shipRef.current.children[0]
       if (inner) {
         inner.rotation.x = airshipState.pitch
-        inner.rotation.z = airshipState.roll + barrelAngleRef.current
+        inner.rotation.z = airshipState.roll + (reducedMotion ? 0 : barrelAngleRef.current)
       }
     }
-    // Dynamic cinema FOV surge when swooping fast on the broom!
+    // Dynamic cinema FOV surge when swooping fast (disabled under reduced motion)
     if (camera instanceof PerspectiveCamera) {
-      const targetFov = boostActive && airshipState.speed > 10 ? 64 : 52 + Math.min(6, airshipState.speed * 0.18)
+      const targetFov = reducedMotion
+        ? 52
+        : boostActive && airshipState.speed > 10
+          ? 62
+          : 52 + Math.min(5, airshipState.speed * 0.16)
       if (Math.abs(camera.fov - targetFov) > 0.08) {
         camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-4.2 * dt))
         camera.updateProjectionMatrix()
@@ -413,46 +523,49 @@ export function DirigibleAirship() {
       _desiredCam.set(0, 96 * Math.max(1, portraitScale * 0.78), 152 * Math.max(1, portraitScale * 0.78))
       _lookTarget.set(0, 8, -16)
     } else {
-      // Gentle yaw catch-up behind the ship when flying forward and not dragging camera
-      if (!draggingRef.current && airshipState.speed > 1.2) {
+      // Gentle yaw catch-up behind the craft only when flying forward relative to camera (never fights strafing/reversing!)
+      if (!draggingRef.current && airshipState.speed > 2.5 && moveForward > 0.45 && Math.abs(moveRight) < 0.35) {
         let diff = airshipState.yaw - skyCameraState.orbitYaw
         while (diff > Math.PI) diff -= Math.PI * 2
         while (diff < -Math.PI) diff += Math.PI * 2
-        skyCameraState.orbitYaw += diff * (1 - Math.exp(-2.2 * dt))
+        skyCameraState.orbitYaw += diff * (1 - Math.exp(-1.1 * dt))
       }
 
       if (skyCameraState.introActive) {
         skyCameraState.introElapsed += dt
         const p = Math.min(1, skyCameraState.introElapsed / skyCameraState.introDuration)
-        const ease = 1 - Math.pow(1 - p, 3.2)
-        const dist = (24.5 - ease * 12.0) * portraitScale
-        const pitch = 0.24 - ease * 0.16
+        const ease = 1 - Math.pow(1 - p, 3.0)
+        const endDist = getDefaultOrbitDistance(sf.rideMode)
+        const dist = (34.0 - ease * (34.0 - endDist)) * portraitScale
+        const pitch = 0.06 + ease * (getDefaultOrbitPitch(sf.rideMode) - 0.06)
         const yawOffset = (1 - ease) * 0.34
         const y = skyCameraState.orbitYaw + yawOffset
         _desiredCam.set(
           airshipState.position.x - Math.sin(y) * Math.cos(pitch) * dist,
-          airshipState.position.y + 1.8 + Math.sin(pitch) * dist,
+          airshipState.position.y + 0.8 + ease * 1.4 + Math.sin(pitch) * dist,
           airshipState.position.z - Math.cos(y) * Math.cos(pitch) * dist,
         )
         _lookTarget.set(
-          airshipState.position.x + _forward.x * (12.0 + ease * 2.0),
-          airshipState.position.y + 3.8 - ease * 1.2,
-          airshipState.position.z + _forward.z * (12.0 + ease * 2.0),
+          airshipState.position.x + Math.sin(skyCameraState.orbitYaw) * (18.0 - ease * 4.0),
+          airshipState.position.y + 4.8 - ease * 2.2,
+          airshipState.position.z + Math.cos(skyCameraState.orbitYaw) * (18.0 - ease * 4.0),
         )
         if (p >= 1) skyCameraState.introActive = false
       } else {
         const d = skyCameraState.orbitDistance * portraitScale
-        const p = skyCameraState.orbitPitch + 0.04
+        const p = skyCameraState.orbitPitch + (isBroomMode ? 0.04 : 0.08)
         const y = skyCameraState.orbitYaw
+        const camForwardX = Math.sin(y)
+        const camForwardZ = Math.cos(y)
         _desiredCam.set(
-          airshipState.position.x - Math.sin(y) * Math.cos(p) * d,
-          airshipState.position.y + 2.1 + Math.sin(p) * d,
-          airshipState.position.z - Math.cos(y) * Math.cos(p) * d,
+          airshipState.position.x - camForwardX * Math.cos(p) * d,
+          airshipState.position.y + (isBroomMode ? 2.2 : 4.2) + Math.sin(p) * d,
+          airshipState.position.z - camForwardZ * Math.cos(p) * d,
         )
         _lookTarget.set(
-          airshipState.position.x + _forward.x * 14.0,
-          airshipState.position.y + 2.4,
-          airshipState.position.z + _forward.z * 14.0,
+          airshipState.position.x + camForwardX * 14.0,
+          airshipState.position.y + (isBroomMode ? 2.4 : 3.2),
+          airshipState.position.z + camForwardZ * 14.0,
         )
       }
     }
@@ -588,20 +701,19 @@ export function DirigibleAirship() {
               </group>
             ))}
 
-            {/* Deep teal-indigo hooded academy robe & flowing flared skirt */}
-            <mesh position={[0, 0.28, -0.04]} castShadow>
-              <cylinderGeometry args={[0.2, 0.34, 0.68, 10]} />
-              <meshStandardMaterial color="#1e4b5f" roughness={0.72} />
+            {/* Deep teal-indigo hooded academy robe & smooth Lathe flared cloak */}
+            <mesh geometry={cloakGeo} position={[0, -0.04, -0.04]} castShadow>
+              <meshStandardMaterial color="#1e4b5f" roughness={0.7} />
             </mesh>
-            {/* Cloak hem trailing gracefully back */}
-            <mesh position={[0, 0.14, -0.44]} rotation={[-0.95, 0, 0]}>
-              <coneGeometry args={[0.42, 0.92, 10]} />
-              <meshStandardMaterial color="#173d4e" roughness={0.78} />
+            {/* Rounded trailing riding cape billowing aft */}
+            <mesh position={[0, 0.18, -0.46]} rotation={[-1.02, 0, 0]} scale={[1.1, 1.0, 0.42]}>
+              <coneGeometry args={[0.42, 0.96, 12]} />
+              <meshStandardMaterial color="#173d4e" roughness={0.76} />
             </mesh>
             {/* Gold shoulder mantle trim */}
-            <mesh position={[0, 0.56, -0.02]}>
-              <cylinderGeometry args={[0.24, 0.29, 0.14, 10]} />
-              <meshStandardMaterial color="#275c73" roughness={0.65} />
+            <mesh position={[0, 0.56, -0.02]} scale={[1.08, 0.65, 1.02]}>
+              <sphereGeometry args={[0.26, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
+              <meshStandardMaterial color="#275c73" roughness={0.62} />
             </mesh>
             <mesh position={[0, 0.51, -0.02]} rotation={[Math.PI / 2, 0, 0]}>
               <torusGeometry args={[0.27, 0.022, 6, 16]} />
@@ -654,10 +766,9 @@ export function DirigibleAirship() {
 
             {/* Classic wide-brimmed pointed Academy Wizard Hat */}
             <group position={[0, 1.02, 0.01]} rotation={[-0.14, 0, 0.04]}>
-              {/* Brim */}
-              <mesh>
-                <cylinderGeometry args={[0.56, 0.59, 0.045, 18]} />
-                <meshStandardMaterial color="#183847" roughness={0.74} />
+              {/* Curved sculpted Lathe brim */}
+              <mesh geometry={hatBrimGeo} castShadow>
+                <meshStandardMaterial color="#183847" roughness={0.72} />
               </mesh>
               {/* Brass band & buckle */}
               <mesh position={[0, 0.06, 0]}>
@@ -698,11 +809,24 @@ export function DirigibleAirship() {
             <meshStandardMaterial color={skyPalette.brass} metalness={0.86} roughness={0.22} />
           </mesh>
 
-          {/* Tail stabilizer fins (cruciform) */}
+          {/* Sleek swept tail stabilizer fins with brass edge spars (cruciform) */}
           {[0, Math.PI / 2, Math.PI, -Math.PI / 2].map((rz, i) => (
-            <mesh key={i} position={[Math.sin(rz) * 1.15, 3.05 + Math.cos(rz) * 1.15, -2.35]} rotation={[0, 0, -rz]}>
-              <boxGeometry args={[0.12, 1.35, 1.65]} />
-              <meshStandardMaterial color={i % 2 === 0 ? skyPalette.verdigris : skyPalette.brass} roughness={0.44} metalness={0.45} />
+            <group key={i} position={[Math.sin(rz) * 0.92, 3.05 + Math.cos(rz) * 0.92, -2.35]} rotation={[0, 0, -rz]}>
+              <mesh position={[0, 0.35, -0.1]} rotation={[0.24, 0, 0]}>
+                <boxGeometry args={[0.09, 1.15, 1.38]} />
+                <meshStandardMaterial color={i % 2 === 0 ? skyPalette.verdigris : '#335c75'} roughness={0.44} metalness={0.36} />
+              </mesh>
+              <mesh position={[0, 0.92, -0.24]} rotation={[0.24, 0, 0]}>
+                <boxGeometry args={[0.11, 0.08, 1.46]} />
+                <meshStandardMaterial color={skyPalette.brassBright} roughness={0.22} metalness={0.88} />
+              </mesh>
+            </group>
+          ))}
+          {/* Brass equatorial rib rings around the envelope */}
+          {[-1.5, 0, 1.45].map((rz, idx) => (
+            <mesh key={`rib-${idx}`} position={[0, 3.05, rz]}>
+              <torusGeometry args={[idx === 1 ? 1.66 : 1.38, 0.045, 6, 24]} />
+              <meshStandardMaterial color={skyPalette.brass} metalness={0.86} roughness={0.24} />
             </mesh>
           ))}
 
@@ -719,18 +843,30 @@ export function DirigibleAirship() {
             </mesh>
           ))}
 
-          {/* Oak gondola hull */}
-          <mesh position={[0, 0.35, 0]} castShadow>
-            <boxGeometry args={[1.65, 1.05, 3.2]} />
-            <meshStandardMaterial color={skyPalette.woodDeck} roughness={0.68} />
+          {/* Tapered Lathe oak boat gondola hull with brass gunwale & porthole lamps */}
+          <mesh geometry={gondolaGeo} position={[0, 0.42, 0]} castShadow>
+            <meshStandardMaterial color={skyPalette.woodDeck} roughness={0.66} />
           </mesh>
-          <mesh position={[0, 0.88, 0]}>
-            <boxGeometry args={[1.78, 0.16, 3.32]} />
-            <meshStandardMaterial color={skyPalette.brass} metalness={0.84} roughness={0.26} />
+          <mesh position={[0, 0.56, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.92, 1.98, 1]}>
+            <torusGeometry args={[1.0, 0.055, 6, 24]} />
+            <meshStandardMaterial color={skyPalette.brass} metalness={0.86} roughness={0.24} />
           </mesh>
+          {/* Brass keel fin & glowing cabin portholes */}
+          <mesh position={[0, -0.24, 0]}>
+            <boxGeometry args={[0.14, 0.22, 2.75]} />
+            <meshStandardMaterial color={skyPalette.brassDark} metalness={0.82} roughness={0.32} />
+          </mesh>
+          {[-0.85, 0, 0.85].map((pz, idx) =>
+            [-0.88, 0.88].map((px) => (
+              <mesh key={`ph-${idx}-${px}`} position={[px, 0.38, pz]} rotation={[0, px > 0 ? Math.PI / 2 : -Math.PI / 2, 0]}>
+                <circleGeometry args={[0.14, 10]} />
+                <meshStandardMaterial color="#fff3c4" emissive="#ffc44f" emissiveIntensity={1.6} />
+              </mesh>
+            )),
+          )}
           {/* Prow bowsprit */}
-          <mesh position={[0, 0.65, 2.25]} rotation={[Math.PI / 2 - 0.18, 0, 0]}>
-            <cylinderGeometry args={[0.05, 0.11, 1.6, 8]} />
+          <mesh position={[0, 0.65, 2.45]} rotation={[Math.PI / 2 - 0.2, 0, 0]}>
+            <cylinderGeometry args={[0.045, 0.11, 1.75, 8]} />
             <meshStandardMaterial color={skyPalette.brassBright} metalness={0.88} roughness={0.2} />
           </mesh>
 
@@ -742,11 +878,25 @@ export function DirigibleAirship() {
             </mesh>
           ))}
 
-          {/* Spinning aft brass propeller */}
-          <mesh ref={propRef} position={[0, 0.35, -1.78]}>
-            <boxGeometry args={[1.75, 0.24, 0.08]} />
-            <meshStandardMaterial color={skyPalette.brassBright} metalness={0.9} roughness={0.18} />
+          {/* Spinning 4-blade aft brass propeller with central spinner hub & shroud ring */}
+          <mesh position={[0, 0.35, -1.78]}>
+            <torusGeometry args={[0.92, 0.05, 8, 22]} />
+            <meshStandardMaterial color={skyPalette.brassDark} metalness={0.86} roughness={0.28} />
           </mesh>
+          <group ref={propRef} position={[0, 0.35, -1.8]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <coneGeometry args={[0.16, 0.38, 10]} />
+              <meshStandardMaterial color={skyPalette.brassBright} metalness={0.92} roughness={0.18} />
+            </mesh>
+            <mesh>
+              <boxGeometry args={[1.66, 0.16, 0.06]} />
+              <meshStandardMaterial color={skyPalette.brassBright} metalness={0.9} roughness={0.18} />
+            </mesh>
+            <mesh rotation={[0, 0, Math.PI / 2]}>
+              <boxGeometry args={[1.66, 0.16, 0.06]} />
+              <meshStandardMaterial color={skyPalette.brassBright} metalness={0.9} roughness={0.18} />
+            </mesh>
+          </group>
 
           {/* Tiny stylized captain silhouette */}
           <group position={[0, 1.1, 0.45]}>

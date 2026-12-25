@@ -6,6 +6,7 @@ import { DirigibleAirship } from './DirigibleAirship'
 import { EnchantedHorizon } from './EnchantedHorizon'
 import { EtherealMagicLayer } from './EtherealMagicLayer'
 import { FloatingCitadel } from './FloatingCitadel'
+import { GrandMagicLayer } from './GrandMagicLayer'
 import { HogwartsExpansion } from './HogwartsExpansion'
 import { Lighting } from './Lighting'
 import { LivingWorldLayer } from './LivingWorldLayer'
@@ -46,6 +47,7 @@ export function Experience({ isEco }: { isEco: boolean }) {
       <EtherealMagicLayer />
       <LivingWorldLayer />
       <MagicInteractions />
+      <GrandMagicLayer />
       <DirigibleAirship />
       {!isEco && <SkyForgeBloomEffect />}
       <ReadySignal

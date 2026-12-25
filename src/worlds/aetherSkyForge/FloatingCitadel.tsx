@@ -4,9 +4,11 @@ import {
   AdditiveBlending,
   CatmullRomCurve3,
   Color,
+  Euler,
   ExtrudeGeometry,
   MeshStandardMaterial,
   Path,
+  Quaternion,
   Shape,
   SpriteMaterial,
   Vector3,
@@ -206,11 +208,11 @@ function CragRockIslet({
           </mesh>
         )
       })}
-      {/* Lush deep emerald mossy stone edge lip tufts + cascading hanging vines */}
+      {/* Lush deep emerald mossy stone edge lip tufts + draping ivy curtains */}
       {Array.from({ length: Math.round(radius * 0.95) }).map((_, i) => {
         const a = (i / Math.round(radius * 0.95)) * Math.PI * 2 + 0.12
         const mr = radius * 0.96
-        const vineLen = 2.4 + (i % 4) * 1.4
+        const vineLen = 2.8 + (i % 4) * 1.8
         return (
           <group key={`moss-${i}`}>
             <mesh
@@ -221,13 +223,16 @@ function CragRockIslet({
               <meshStandardMaterial color={i % 2 === 0 ? '#276b3b' : '#3e8c45'} roughness={0.92} flatShading />
             </mesh>
             {i % 2 === 0 && (
-              <mesh
-                position={[Math.cos(a) * (radius * 1.03), -vineLen * 0.5 - 0.3, Math.sin(a) * (radius * 1.03)]}
-                rotation={[0, -a, Math.sin(i) * 0.12]}
-              >
-                <cylinderGeometry args={[0.16, 0.04, vineLen, 5]} />
-                <meshStandardMaterial color={i % 4 === 0 ? '#2f7a44' : '#47944a'} roughness={0.92} />
-              </mesh>
+              <group position={[Math.cos(a) * (radius * 1.03), -0.35, Math.sin(a) * (radius * 1.03)]} rotation={[0, -a + Math.PI / 2, 0]}>
+                <mesh position={[0, -vineLen * 0.5, 0]} rotation={[0.04, 0, Math.sin(i) * 0.08]}>
+                  <boxGeometry args={[0.72 + (i % 3) * 0.34, vineLen, 0.12]} />
+                  <meshStandardMaterial color={i % 4 === 0 ? '#2a7542' : '#43964d'} roughness={0.9} />
+                </mesh>
+                <mesh position={[0, -vineLen - 0.55, 0.05]} rotation={[Math.PI, 0, 0]}>
+                  <coneGeometry args={[0.36 + (i % 3) * 0.12, 1.15, 4]} />
+                  <meshStandardMaterial color="#236438" roughness={0.92} />
+                </mesh>
+              </group>
             )}
           </group>
         )
@@ -260,35 +265,37 @@ function CragRockIslet({
         )
       })}
 
-      {/* Sculpted rugged multi-tiered floating crag boulders underneath */}
-      <mesh position={[0, -rockDepth * 0.25 - 1.5, 0]} scale={[radius * 0.93, rockDepth * 0.34, radius * 0.9]}>
+      {/* Sculpted terraced multi-tier crag clusters & hanging basalt spurs underneath */}
+      <mesh position={[0, -rockDepth * 0.22 - 1.5, 0]} scale={[radius * 0.95, rockDepth * 0.3, radius * 0.92]}>
         <dodecahedronGeometry args={[1, 0]} />
         <meshStandardMaterial color="#675d52" roughness={0.97} flatShading />
       </mesh>
-      <mesh position={[0, -rockDepth * 0.52 - 1.5, 0]} scale={[radius * 0.62, rockDepth * 0.3, radius * 0.58]}>
+      <mesh position={[0, -rockDepth * 0.46 - 1.5, 0]} scale={[radius * 0.68, rockDepth * 0.28, radius * 0.64]}>
         <dodecahedronGeometry args={[1, 0]} />
         <meshStandardMaterial color="#514940" roughness={0.97} flatShading />
       </mesh>
-      <mesh position={[0, -rockDepth * 0.78 - 1.2, 0]} scale={[radius * 0.3, rockDepth * 0.22, radius * 0.28]}>
+      <mesh position={[0, -rockDepth * 0.72 - 1.3, 0]} scale={[radius * 0.36, rockDepth * 0.25, radius * 0.34]}>
         <dodecahedronGeometry args={[1, 0]} />
         <meshStandardMaterial color="#3f3831" roughness={0.97} flatShading />
       </mesh>
-      {[
-        [radius * 0.56, -4.6, radius * 0.32, radius * 0.38, 3.8, 0.14, '#706558'],
-        [-radius * 0.54, -4.8, radius * 0.3, radius * 0.36, 4.1, -0.16, '#574e44'],
-        [radius * 0.22, -5.2, -radius * 0.52, radius * 0.44, 4.3, 0.1, '#645a4f'],
-        [-radius * 0.34, -5.1, -radius * 0.46, radius * 0.37, 3.9, -0.12, '#4d453d'],
-      ].map(([bx, by, bz, br, bh, rot, col], i) => (
-        <mesh
-          key={`crag-${i}`}
-          position={[bx as number, by as number, bz as number]}
-          rotation={[(rot as number) * 0.5, i * 1.1, (rot as number) * 0.4]}
-          scale={[br as number, (bh as number) * 0.6, (br as number) * 0.92]}
-        >
-          <dodecahedronGeometry args={[1, 0]} />
-          <meshStandardMaterial color={col as string} roughness={0.97} flatShading />
-        </mesh>
-      ))}
+      {/* Terraced radial shelf crags + tapered rock stalactite fins */}
+      {Array.from({ length: isCentral ? 8 : 5 }).map((_, i) => {
+        const a = (i / (isCentral ? 8 : 5)) * Math.PI * 2 + 0.22
+        const rr = radius * (0.6 + (i % 2) * 0.16)
+        const h = rockDepth * (0.34 + (i % 3) * 0.14)
+        return (
+          <group key={`tcrag-${i}`} position={[Math.cos(a) * rr, -h * 0.38 - 1.4, Math.sin(a) * rr]} rotation={[0, -a, 0]}>
+            <mesh scale={[radius * 0.24, h * 0.46, radius * 0.28]} castShadow>
+              <dodecahedronGeometry args={[1, 0]} />
+              <meshStandardMaterial color={i % 2 === 0 ? '#6e6356' : '#574e44'} roughness={0.97} flatShading />
+            </mesh>
+            <mesh position={[0, -h * 0.56, 0]} rotation={[Math.PI, i * 0.6, 0]}>
+              <coneGeometry args={[radius * 0.14, h * 0.55, 6]} />
+              <meshStandardMaterial color="#423b33" roughness={0.97} flatShading />
+            </mesh>
+          </group>
+        )
+      })}
 
       {/* Central Citadel monumental antique-brass turbine belly & huge interlocking clockwork gears */}
       {isCentral && gearBigGeo && gearMedGeo && gearSmallGeo && (
@@ -515,24 +522,61 @@ function GrandCurvedViaduct({
   )
 }
 
-/** Dramatic catenary iron chains looping beneath the central citadel to flanking crags */
+/** Articulated linked iron anchor chains looping beneath the central citadel to flanking crags */
 function HangingUnderChains() {
-  const chains = useMemo(
-    () => [
+  const chainData = useMemo(() => {
+    const curves = [
       new CatmullRomCurve3([new Vector3(-28.0, -6.2, 5.8), new Vector3(-36.5, -14.2, 6.4), new Vector3(-45.5, -5.2, 6.8)]),
       new CatmullRomCurve3([new Vector3(-27.2, -8.4, 2.2), new Vector3(-36.5, -17.2, 3.2), new Vector3(-46.2, -7.0, 4.4)]),
       new CatmullRomCurve3([new Vector3(28.0, -6.2, 3.8), new Vector3(36.5, -13.8, 3.9), new Vector3(45.5, -5.2, 3.6)]),
       new CatmullRomCurve3([new Vector3(27.2, -8.4, 1.2), new Vector3(36.5, -16.6, 1.6), new Vector3(46.2, -6.8, 1.9)]),
-    ],
-    [],
-  )
+    ]
+    const upAxis = new Vector3(0, 1, 0)
+    const tmpQ = new Quaternion()
+    const twistQ = new Quaternion()
+    const tmpEuler = new Euler()
+    return curves.map((c) => {
+      const length = c.getLength()
+      const linkCount = Math.max(26, Math.round(length / 0.68))
+      const links: Array<{ pos: [number, number, number]; rot: [number, number, number] }> = []
+      for (let i = 0; i <= linkCount; i++) {
+        const u = i / linkCount
+        const pt = c.getPointAt(u)
+        const tan = c.getTangentAt(u).normalize()
+        tmpQ.setFromUnitVectors(upAxis, tan)
+        twistQ.setFromAxisAngle(upAxis, i % 2 === 0 ? 0 : Math.PI / 2)
+        tmpQ.multiply(twistQ)
+        tmpEuler.setFromQuaternion(tmpQ)
+        links.push({
+          pos: [pt.x, pt.y, pt.z],
+          rot: [tmpEuler.x, tmpEuler.y, tmpEuler.z],
+        })
+      }
+      return {
+        links,
+        start: c.getPoint(0).toArray() as [number, number, number],
+        end: c.getPoint(1).toArray() as [number, number, number],
+      }
+    })
+  }, [])
+
   return (
     <group>
-      {chains.map((c, i) => (
-        <mesh key={i}>
-          <tubeGeometry args={[c, 18, 0.14, 6, false]} />
-          <meshStandardMaterial color="#3c2f24" metalness={0.82} roughness={0.4} />
-        </mesh>
+      {chainData.map((ch, ci) => (
+        <group key={`uch-${ci}`}>
+          {ch.links.map((lk, li) => (
+            <mesh key={`lk-${li}`} position={lk.pos} rotation={lk.rot} scale={[0.78, 1.22, 1.0]}>
+              <torusGeometry args={[0.42, 0.13, 6, 12]} />
+              <meshStandardMaterial color={li % 4 === 0 ? '#574636' : '#352a22'} metalness={0.84} roughness={0.38} />
+            </mesh>
+          ))}
+          {[ch.start, ch.end].map((ep, ei) => (
+            <mesh key={`shk-${ei}`} position={ep}>
+              <octahedronGeometry args={[0.62, 0]} />
+              <meshStandardMaterial color={skyPalette.brassDark} metalness={0.86} roughness={0.28} />
+            </mesh>
+          ))}
+        </group>
       ))}
     </group>
   )

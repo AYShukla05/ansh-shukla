@@ -1,6 +1,17 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  initAudio,
+  isMusicMuted,
+  isMuted,
+  setMusicMuted,
+  setMuted,
+  subscribeAudioState,
+} from '../../../audio/audioEngine'
+import { sections } from '../../../content/sections'
+import { useGameStore } from '../../../store/useGameStore'
 import { useGraphicsStore } from '../../../store/useGraphicsStore'
-import { cancelSkyArrivalIntro, skyCameraState } from '../cameraMode'
+import { airshipState } from '../airshipState'
+import { cancelSkyArrivalIntro, resetSkyCameraBehindShip, skyCameraState } from '../cameraMode'
 import { AETHER_CRYSTALS, SKY_VISTAS } from '../islandLayout'
 import { SKYFORGE_MOOD_LABELS } from '../palette'
 import { playAirshipHorn } from '../skyForgeAudio'
@@ -21,7 +32,19 @@ export function SkyForgeTopBar() {
   const ringsClearedCount = useSkyForgeStore((s) => s.ringsCleared.length)
   const quality = useGraphicsStore((s) => s.quality)
   const toggleQuality = useGraphicsStore((s) => s.toggleQuality)
+  const visitedCount = useGameStore((s) => s.visitedSectionIds.length)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const [muted, setMutedState] = useState(isMuted)
+  const [musicOff, setMusicOff] = useState(isMusicMuted)
+
+  useEffect(() => {
+    const sync = () => {
+      setMutedState(isMuted())
+      setMusicOff(isMusicMuted())
+    }
+    sync()
+    return subscribeAudioState(sync)
+  }, [])
 
   useEffect(() => {
     if (!moreOpen) return
@@ -132,6 +155,17 @@ export function SkyForgeTopBar() {
               className="skyforge-mini-btn"
               onClick={() => {
                 cancelSkyArrivalIntro()
+                resetSkyCameraBehindShip(rideMode, airshipState.yaw)
+                useSkyForgeStore.getState().setMoreOpen(false)
+              }}
+            >
+              Recenter (R)
+            </button>
+            <button
+              type="button"
+              className="skyforge-mini-btn"
+              onClick={() => {
+                cancelSkyArrivalIntro()
                 skyCameraState.vistaPos = null
                 skyCameraState.vistaLookAt = null
                 skyCameraState.mode = skyCameraState.mode === 'overview' ? 'follow' : 'overview'
@@ -146,6 +180,33 @@ export function SkyForgeTopBar() {
               onClick={toggleQuality}
             >
               {quality === 'eco' ? 'Graphics: Eco' : 'Graphics: High'}
+            </button>
+            <button
+              type="button"
+              className={`skyforge-mini-btn${!muted ? ' is-active' : ''}`}
+              onClick={() => {
+                const next = !muted
+                if (!next) initAudio()
+                setMuted(next)
+              }}
+              aria-pressed={muted}
+            >
+              {muted ? 'Sound: Off' : 'Sound: On'}
+            </button>
+            <button
+              type="button"
+              className={`skyforge-mini-btn${!musicOff && !muted ? ' is-active' : ''}`}
+              onClick={() => {
+                const next = !musicOff
+                if (!next) {
+                  initAudio()
+                  if (muted) setMuted(false)
+                }
+                setMusicMuted(next)
+              }}
+              aria-pressed={musicOff}
+            >
+              {musicOff ? 'Music: Off' : 'Music: On'}
             </button>
             <span
               className={`skyforge-crystal-count${allCrystals ? ' is-complete' : ''}`}
@@ -184,7 +245,7 @@ export function SkyForgeTopBar() {
             title="Open Sky-City Map (M)"
             aria-pressed={mapExpanded}
           >
-            Map
+            Map · {visitedCount}/{sections.length}
           </button>
           <button
             type="button"

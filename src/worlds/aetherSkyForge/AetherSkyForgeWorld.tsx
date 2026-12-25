@@ -4,7 +4,6 @@ import type { WorldComponentProps } from '../../config/worldRegistry'
 import { getSection } from '../../content/sections'
 import { useInteractionKeys } from '../../interaction/useInteractionKeys'
 import { useGameStore } from '../../store/useGameStore'
-import { AudioControl } from '../../ui/AudioControl'
 import { HtmlPortalContext } from '../../ui/htmlPortalContext'
 import { LoadingScreen } from '../../ui/LoadingScreen'
 import { CompletionToast } from '../../ui/shared/CompletionToast'
@@ -12,13 +11,12 @@ import { OnboardingHint } from '../../ui/shared/OnboardingHint'
 import { ProximityPrompt } from '../../ui/shared/ProximityPrompt'
 import { TouchControls } from '../../ui/TouchControls'
 import { airshipState, resetAirshipSpawn } from './airshipState'
-import { cancelSkyArrivalIntro, skyCameraState, startSkyArrivalIntro } from './cameraMode'
+import { cancelSkyArrivalIntro, resetSkyCameraBehindShip, skyCameraState, startSkyArrivalIntro } from './cameraMode'
 import { getSkyZoneLabel, SKY_DISTRICTS } from './islandLayout'
 import { SKYFORGE_MOOD_SUBTITLES } from './palette'
 import { Scene } from './Scene'
 import {
   disposeSkyForgeAudio,
-  getSkyForgeNowPlaying,
   playAirshipHorn,
   playSkyDiscoverySound,
   startSkyForgeAmbience,
@@ -58,6 +56,7 @@ export function AetherSkyForgeWorld({ onEnterWorld, onExitWorld }: WorldComponen
   const magicToast = useSkyForgeStore((s) => s.magicToast)
   const magicToastId = useSkyForgeStore((s) => s.magicToastId)
   const rideMode = useSkyForgeStore((s) => s.rideMode)
+  const hoveredDistrict = useSkyForgeStore((s) => s.hoveredDistrict)
   const [zoneLabel, setZoneLabel] = useState(() => getSkyZoneLabel(airshipState.position.x, airshipState.position.z))
   const lastZoneRef = useRef(zoneLabel)
 
@@ -101,7 +100,7 @@ export function AetherSkyForgeWorld({ onEnterWorld, onExitWorld }: WorldComponen
       sf.setNearPortal(false)
       sf.setReelActive(false)
       sf.setActiveVista(null)
-      sf.resetCrystals()
+      sf.setHoveredDistrict(null)
     }
   }, [])
 
@@ -163,6 +162,11 @@ export function AetherSkyForgeWorld({ onEnterWorld, onExitWorld }: WorldComponen
       } else if (e.code === 'KeyR') {
         stopSkyTour()
         cancelSkyArrivalIntro()
+        sf.setReelActive(false)
+        resetSkyCameraBehindShip(sf.rideMode, airshipState.yaw)
+      } else if (e.code === 'KeyV') {
+        stopSkyTour()
+        cancelSkyArrivalIntro()
         const next = !sf.reelActive
         sf.setReelActive(next)
         if (!next) {
@@ -211,10 +215,10 @@ export function AetherSkyForgeWorld({ onEnterWorld, onExitWorld }: WorldComponen
             <OnboardingHint
               desktopHint={
                 rideMode === 'broom'
-                  ? 'WASD fly · Space/C/Z up & down · Shift boost · Q roll · F spell · T mood · R reel · E enter'
-                  : 'WASD fly · Space/Shift up & down · Drag orbit · T mood · F horn · R reel · E enter'
+                  ? 'WASD fly · Space/Ctrl up & down · Shift boost · Q roll · F spell · T mood · R recenter · V reel · E enter'
+                  : 'WASD fly · Space/Ctrl up & down · Shift boost · Drag orbit · T mood · F horn · R recenter · V reel · E enter'
               }
-              touchHint="Joystick to steer · Right pad ▲/▼ to climb & dive · Map to visit landmarks"
+              touchHint="Drag joystick any direction to glide · Right pad ▲/▼ climb & dive · Map to visit landmarks"
             />
           )}
           {!anyModalOpen && !activeVista && (
@@ -222,6 +226,16 @@ export function AetherSkyForgeWorld({ onEnterWorld, onExitWorld }: WorldComponen
               <span>{zoneLabel}</span>
               <span aria-hidden="true">·</span>
               <span className="skyforge-zone-mood">{SKYFORGE_MOOD_SUBTITLES[mood]}</span>
+            </div>
+          )}
+          {hoveredDistrict && !anyModalOpen && (
+            <div
+              className="skyforge-hover-label"
+              style={{ left: Math.min(window.innerWidth - 220, Math.max(12, hoveredDistrict.x + 14)), top: Math.max(12, hoveredDistrict.y - 36) }}
+              aria-hidden="true"
+            >
+              <strong>{hoveredDistrict.landmark}</strong>
+              <span> · {hoveredDistrict.label}</span>
             </div>
           )}
           {activeVista && !anyModalOpen && (
@@ -245,11 +259,6 @@ export function AetherSkyForgeWorld({ onEnterWorld, onExitWorld }: WorldComponen
               <p>{activeVista.note}</p>
             </div>
           )}
-          <AudioControl
-            soundscapeName="Celesta & Brass Horn"
-            nowPlaying={getSkyForgeNowPlaying(mood)}
-            showMusicToggle
-          />
           <CompletionToast sectionIds={SKY_DISTRICTS.filter((d) => getSection(d.id)).map((d) => d.id)} />
           <div className={`completion-toast skyforge-toast${crystalToastVisible ? '' : ' completion-toast-hidden'}`}>
             <div className="completion-toast-title">All 5 Aether Crystals Collected</div>

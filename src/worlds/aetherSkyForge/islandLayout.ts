@@ -48,12 +48,27 @@ export interface CrystalCollectible {
   color: string
 }
 
+export interface FlightRingSpec {
+  id: string
+  pos: [number, number, number]
+  rotY: number
+  label: string
+}
+
+export const FLIGHT_COURSE_RINGS: FlightRingSpec[] = [
+  { id: 'r1', pos: [0, 26.0, 54.0], rotY: 0, label: 'Gateway Arc' },
+  { id: 'r2', pos: [-62.0, 30.0, 9.0], rotY: 0.55, label: 'Foundry Pass' },
+  { id: 'r3', pos: [0, 52.0, -68.0], rotY: 0, label: 'Spire Crown' },
+  { id: 'r4', pos: [65.0, 36.0, -30.0], rotY: -0.55, label: 'Owlery Dive' },
+  { id: 'r5', pos: [52.0, 34.0, 34.0], rotY: 0.85, label: 'Orrery Sweep' },
+]
+
 export const WORLD_RADIUS = 136
 export const MIN_ALTITUDE = 4
 export const MAX_ALTITUDE = 84
-/** Grand sweeping 3/4 arrival framing the rider in open sky with the Clocktower & Great Hall centerpiece, Conservatory left, and Orrery right */
-export const SPAWN_POS: [number, number, number] = [-16, 25, 92]
-export const SPAWN_YAW = Math.PI - 0.16
+/** Grand sweeping 3/4 arrival framing the rider in open sky with clear separation between Clocktower, Great Hall spires, Conservatory left, and Orrery right */
+export const SPAWN_POS: [number, number, number] = [-28, 28, 96]
+export const SPAWN_YAW = Math.PI - 0.28
 export const CENTRAL_ROCK_RADIUS = 31.5
 export const CENTRAL_ROCK_DEPTH = 34.0
 export const VIADUCT_RING_RADIUS = 74.0

@@ -2,6 +2,46 @@ import { create } from 'zustand'
 import { SKYFORGE_MOOD_ORDER, type SkyForgeMood } from './palette'
 import { AETHER_CRYSTALS, type SkyVista } from './islandLayout'
 
+const PROGRESS_STORAGE_KEY = 'aether-skyforge-progress-v1'
+
+interface SavedProgress {
+  collectedCrystals: string[]
+  ringsCleared: string[]
+  housePoints: number
+  snitchCaughtCount: number
+}
+
+function loadSavedProgress(): SavedProgress {
+  try {
+    if (typeof window === 'undefined') {
+      return { collectedCrystals: [], ringsCleared: [], housePoints: 0, snitchCaughtCount: 0 }
+    }
+    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY)
+    if (!raw) return { collectedCrystals: [], ringsCleared: [], housePoints: 0, snitchCaughtCount: 0 }
+    const parsed = JSON.parse(raw) as Partial<SavedProgress>
+    return {
+      collectedCrystals: Array.isArray(parsed.collectedCrystals) ? parsed.collectedCrystals : [],
+      ringsCleared: Array.isArray(parsed.ringsCleared) ? parsed.ringsCleared : [],
+      housePoints: typeof parsed.housePoints === 'number' ? parsed.housePoints : 0,
+      snitchCaughtCount: typeof parsed.snitchCaughtCount === 'number' ? parsed.snitchCaughtCount : 0,
+    }
+  } catch {
+    return { collectedCrystals: [], ringsCleared: [], housePoints: 0, snitchCaughtCount: 0 }
+  }
+}
+
+function saveProgress(p: SavedProgress): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(p))
+    }
+  } catch {
+    // ignore storage quota / privacy errors
+  }
+}
+
+const initialProgress = loadSavedProgress()
+
 interface SkyForgeState {
   mood: SkyForgeMood
   setMood: (mood: SkyForgeMood) => void
@@ -59,6 +99,8 @@ interface SkyForgeState {
   magicToast: string | null
   magicToastId: number
   setMagicToast: (msg: string | null) => void
+  hoveredDistrict: { id: string; landmark: string; label: string; x: number; y: number } | null
+  setHoveredDistrict: (d: { id: string; landmark: string; label: string; x: number; y: number } | null) => void
 }
 
 export const useSkyForgeStore = create<SkyForgeState>((set) => ({
@@ -96,16 +138,23 @@ export const useSkyForgeStore = create<SkyForgeState>((set) => ({
   setReelActive: (active) => set({ reelActive: active }),
   activeVista: null,
   setActiveVista: (vista) => set({ activeVista: vista }),
-  collectedCrystals: [],
+  collectedCrystals: initialProgress.collectedCrystals,
   collectCrystal: (id) =>
     set((s) => {
       if (s.collectedCrystals.includes(id)) return s
       const next = [...s.collectedCrystals, id]
       const done = next.length >= AETHER_CRYSTALS.length
+      const nextPoints = s.housePoints + 25
+      saveProgress({
+        collectedCrystals: next,
+        ringsCleared: s.ringsCleared,
+        housePoints: nextPoints,
+        snitchCaughtCount: s.snitchCaughtCount,
+      })
       return {
         collectedCrystals: next,
         crystalToastVisible: done ? true : s.crystalToastVisible,
-        housePoints: s.housePoints + 25,
+        housePoints: nextPoints,
         magicToast: done ? 'All Aether Crystals Awakened! +25 pts' : 'Aether Crystal Collected! +25 pts',
         magicToastId: s.magicToastId + 1,
       }
@@ -115,15 +164,22 @@ export const useSkyForgeStore = create<SkyForgeState>((set) => ({
   resetCrystals: () => set({ collectedCrystals: [], crystalToastVisible: false }),
   hornPulse: 0,
   triggerHorn: () => set((s) => ({ hornPulse: s.hornPulse + 1 })),
-  housePoints: 0,
-  ringsCleared: [],
+  housePoints: initialProgress.housePoints,
+  ringsCleared: initialProgress.ringsCleared,
   clearRing: (id) =>
     set((s) => {
       if (s.ringsCleared.includes(id)) return s
       const next = [...s.ringsCleared, id]
+      const nextPoints = s.housePoints + 20
+      saveProgress({
+        collectedCrystals: s.collectedCrystals,
+        ringsCleared: next,
+        housePoints: nextPoints,
+        snitchCaughtCount: s.snitchCaughtCount,
+      })
       return {
         ringsCleared: next,
-        housePoints: s.housePoints + 20,
+        housePoints: nextPoints,
         speedBoostUntil: performance.now() + 2800,
         magicToast: next.length >= 5 ? 'All 5 Sky-Course Rings Cleared! +20 pts' : `Rune Ring ${next.length}/5 Cleared! Speed Surge`,
         magicToastId: s.magicToastId + 1,
@@ -131,24 +187,43 @@ export const useSkyForgeStore = create<SkyForgeState>((set) => ({
     }),
   hoopScorePulse: 0,
   addHoopPoints: (pts, label) =>
-    set((s) => ({
-      housePoints: s.housePoints + pts,
-      hoopScorePulse: s.hoopScorePulse + 1,
-      speedBoostUntil: performance.now() + 2200,
-      magicToast: `${label} +${pts} pts`,
-      magicToastId: s.magicToastId + 1,
-    })),
-  snitchCaughtCount: 0,
+    set((s) => {
+      const nextPoints = s.housePoints + pts
+      saveProgress({
+        collectedCrystals: s.collectedCrystals,
+        ringsCleared: s.ringsCleared,
+        housePoints: nextPoints,
+        snitchCaughtCount: s.snitchCaughtCount,
+      })
+      return {
+        housePoints: nextPoints,
+        hoopScorePulse: s.hoopScorePulse + 1,
+        speedBoostUntil: performance.now() + 2200,
+        magicToast: `${label} +${pts} pts`,
+        magicToastId: s.magicToastId + 1,
+      }
+    }),
+  snitchCaughtCount: initialProgress.snitchCaughtCount,
   snitchRespawnAt: 0,
   catchSnitch: () =>
-    set((s) => ({
-      snitchCaughtCount: s.snitchCaughtCount + 1,
-      snitchRespawnAt: performance.now() + 9000,
-      housePoints: s.housePoints + 150,
-      speedBoostUntil: performance.now() + 4000,
-      magicToast: 'Caught the Golden Snitch! +150 pts',
-      magicToastId: s.magicToastId + 1,
-    })),
+    set((s) => {
+      const nextSnitch = s.snitchCaughtCount + 1
+      const nextPoints = s.housePoints + 150
+      saveProgress({
+        collectedCrystals: s.collectedCrystals,
+        ringsCleared: s.ringsCleared,
+        housePoints: nextPoints,
+        snitchCaughtCount: nextSnitch,
+      })
+      return {
+        snitchCaughtCount: nextSnitch,
+        snitchRespawnAt: performance.now() + 9000,
+        housePoints: nextPoints,
+        speedBoostUntil: performance.now() + 4000,
+        magicToast: 'Caught the Golden Snitch! +150 pts',
+        magicToastId: s.magicToastId + 1,
+      }
+    }),
   spellPulse: 0,
   castSpell: () => set((s) => ({ spellPulse: s.spellPulse + 1 })),
   bellRingPulse: 0,
@@ -165,4 +240,6 @@ export const useSkyForgeStore = create<SkyForgeState>((set) => ({
   magicToast: null,
   magicToastId: 0,
   setMagicToast: (magicToast) => set({ magicToast }),
+  hoveredDistrict: null,
+  setHoveredDistrict: (hoveredDistrict) => set({ hoveredDistrict }),
 }))

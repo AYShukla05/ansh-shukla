@@ -292,7 +292,7 @@ function QuidditchHoops({ pos, rotY }: { pos: [number, number, number]; rotY: nu
   )
 }
 
-/** Tiered house-banner spectator tower around the Quidditch pitch */
+/** Tiered house-banner spectator tower with timber cross-bracing, cantilevered wooden balcony & waving pennant */
 function HouseTower({
   pos,
   rotY,
@@ -306,48 +306,115 @@ function HouseTower({
   trim: string
   stoneMap: ReturnType<typeof getLimestoneTexture>
 }) {
-  const pennantRef = useRef<Group>(null)
+  const pennantARef = useRef<Group>(null)
+  const pennantBRef = useRef<Group>(null)
   useFrame(({ clock }) => {
-    if (pennantRef.current) {
-      pennantRef.current.rotation.y = Math.sin(clock.elapsedTime * 2.6 + pos[0]) * 0.22
+    const t = clock.elapsedTime
+    if (pennantARef.current) {
+      pennantARef.current.rotation.y = Math.sin(t * 2.8 + pos[0]) * 0.22
+    }
+    if (pennantBRef.current) {
+      pennantBRef.current.rotation.y = Math.sin(t * 2.8 + pos[0] - 0.9) * 0.32
     }
   })
   return (
     <group position={pos} rotation={[0, rotY, 0]}>
-      {/* Timber & stone stilt frame */}
-      <mesh position={[0, 2.2, 0]}>
-        <boxGeometry args={[2.3, 4.4, 2.3]} />
+      {/* Low dressed stone foundation plinth */}
+      <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.65, 1.88, 0.9, 8]} />
         <meshStandardMaterial map={stoneMap} color="#7d705c" roughness={0.9} />
       </mesh>
+      {/* 4 Timber stilt corner posts + X cross-bracing struts */}
+      {[
+        [-1.02, -1.02],
+        [1.02, -1.02],
+        [-1.02, 1.02],
+        [1.02, 1.02],
+      ].map(([px, pz], idx) => (
+        <mesh key={`stilt-${idx}`} position={[px, 2.55, pz]} castShadow>
+          <cylinderGeometry args={[0.14, 0.17, 4.1, 6]} />
+          <meshStandardMaterial color="#593c26" roughness={0.88} />
+        </mesh>
+      ))}
+      {[0, Math.PI / 2, Math.PI, -Math.PI / 2].map((ry, idx) => (
+        <group key={`brace-${idx}`} rotation={[0, ry, 0]} position={[0, 2.55, 0]}>
+          <mesh position={[0, 0, 1.02]} rotation={[0, 0, 0.62]}>
+            <boxGeometry args={[0.11, 3.6, 0.11]} />
+            <meshStandardMaterial color="#4a311e" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0, 1.02]} rotation={[0, 0, -0.62]}>
+            <boxGeometry args={[0.11, 3.6, 0.11]} />
+            <meshStandardMaterial color="#4a311e" roughness={0.9} />
+          </mesh>
+        </group>
+      ))}
+      {/* Curved cantilevered wooden viewing balcony deck + brass balustrade ring */}
+      <mesh position={[0, 4.65, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[2.18, 1.82, 0.42, 14]} />
+        <meshStandardMaterial color={skyPalette.woodDeck} roughness={0.8} />
+      </mesh>
+      {/* Angled timber corbel brackets under the balcony */}
+      {Array.from({ length: 6 }).map((_, idx) => {
+        const a = (idx / 6) * Math.PI * 2
+        return (
+          <mesh
+            key={`corb-${idx}`}
+            position={[Math.cos(a) * 1.48, 4.12, Math.sin(a) * 1.48]}
+            rotation={[0, -a, -0.58]}
+          >
+            <boxGeometry args={[0.92, 0.16, 0.16]} />
+            <meshStandardMaterial color="#4a311e" roughness={0.9} />
+          </mesh>
+        )
+      })}
+      <mesh position={[0, 5.38, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.12, 0.08, 6, 20]} />
+        <meshStandardMaterial color={skyPalette.brass} metalness={0.84} roughness={0.28} />
+      </mesh>
+      {Array.from({ length: 8 }).map((_, idx) => {
+        const a = (idx / 8) * Math.PI * 2
+        return (
+          <mesh key={`bal-${idx}`} position={[Math.cos(a) * 2.12, 5.1, Math.sin(a) * 2.12]}>
+            <cylinderGeometry args={[0.06, 0.07, 0.62, 5]} />
+            <meshStandardMaterial color="#4a311e" roughness={0.88} />
+          </mesh>
+        )
+      })}
       {/* Draped house banner body */}
-      <mesh position={[0, 6.2, 0]} castShadow>
-        <boxGeometry args={[2.7, 3.8, 2.7]} />
+      <mesh position={[0, 6.95, 0]} castShadow>
+        <cylinderGeometry args={[1.48, 1.54, 3.6, 8]} />
         <meshStandardMaterial color={primary} roughness={0.72} />
       </mesh>
-      {/* Trim stripe bands */}
-      <mesh position={[0, 5.1, 0]}>
-        <boxGeometry args={[2.78, 0.45, 2.78]} />
-        <meshStandardMaterial color={trim} roughness={0.5} metalness={0.35} />
+      {/* Trim brass-and-house stripe bands */}
+      <mesh position={[0, 5.95, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.54, 0.14, 6, 16]} />
+        <meshStandardMaterial color={trim} roughness={0.44} metalness={0.45} />
       </mesh>
-      <mesh position={[0, 7.6, 0]}>
-        <boxGeometry args={[2.86, 0.4, 2.86]} />
-        <meshStandardMaterial color={trim} roughness={0.46} metalness={0.42} />
+      <mesh position={[0, 8.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.52, 0.14, 6, 16]} />
+        <meshStandardMaterial color={trim} roughness={0.44} metalness={0.48} />
       </mesh>
       {/* Pointed house canopy roof */}
-      <mesh position={[0, 10.1, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-        <coneGeometry args={[2.45, 3.8, 4]} />
-        <meshStandardMaterial color={primary} roughness={0.62} />
+      <mesh position={[0, 10.65, 0]} castShadow>
+        <coneGeometry args={[2.28, 3.9, 8]} />
+        <meshStandardMaterial color={primary} roughness={0.6} />
       </mesh>
-      {/* Flagpole + animated pennant */}
-      <mesh position={[0, 12.8, 0]}>
-        <cylinderGeometry args={[0.05, 0.08, 2.0, 6]} />
+      {/* Flagpole + multi-segment waving tapered pennant */}
+      <mesh position={[0, 13.3, 0]}>
+        <cylinderGeometry args={[0.05, 0.08, 2.2, 6]} />
         <meshStandardMaterial color={skyPalette.brassBright} metalness={0.9} roughness={0.2} />
       </mesh>
-      <group ref={pennantRef} position={[0, 13.5, 0]}>
-        <mesh position={[0.75, 0, 0]}>
-          <boxGeometry args={[1.5, 0.46, 0.05]} />
+      <group ref={pennantARef} position={[0, 14.05, 0]}>
+        <mesh position={[0.52, 0, 0]}>
+          <boxGeometry args={[1.04, 0.5, 0.05]} />
           <meshStandardMaterial color={trim} roughness={0.55} />
         </mesh>
+        <group ref={pennantBRef} position={[1.04, 0, 0]}>
+          <mesh position={[0.52, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
+            <coneGeometry args={[0.25, 1.08, 4]} />
+            <meshStandardMaterial color={primary} roughness={0.58} />
+          </mesh>
+        </group>
       </group>
     </group>
   )

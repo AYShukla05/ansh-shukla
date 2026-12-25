@@ -7,9 +7,11 @@ import {
   CatmullRomCurve3,
   Color,
   DoubleSide,
+  LatheGeometry,
   Points,
   PointsMaterial,
   ShaderMaterial,
+  Vector2,
   Vector3,
   type Group,
   type Mesh,
@@ -19,6 +21,7 @@ import { useGameStore } from '../../store/useGameStore'
 import { airshipState, flightInput } from './airshipState'
 import {
   AETHER_CRYSTALS,
+  FLIGHT_COURSE_RINGS,
   GREAT_HALL_DECK_Y,
   GREAT_HALL_POS,
   OWLERY_DECK_Y,
@@ -30,7 +33,6 @@ import {
   VIADUCT_RING_RADIUS,
   getSkyDistrict,
 } from './islandLayout'
-import { FLIGHT_COURSE_RINGS } from './MagicInteractions'
 import { getCrispStarGlowTexture, getGlowSpriteTexture, getSoftPuffTexture } from './proceduralTextures'
 import { playCelebrationFanfare } from './skyForgeAudio'
 import { useSkyForgeStore } from './skyForgeStore'
@@ -97,12 +99,29 @@ const BEAM_FRAG = `
   }
 `
 
+function createCruisingSkiffHull(): LatheGeometry {
+  const pts: Vector2[] = [
+    new Vector2(0.02, -1.75),
+    new Vector2(0.3, -1.4),
+    new Vector2(0.62, -0.8),
+    new Vector2(0.76, 0.0),
+    new Vector2(0.68, 0.85),
+    new Vector2(0.36, 1.45),
+    new Vector2(0.05, 1.95),
+  ]
+  const geo = new LatheGeometry(pts, 12)
+  geo.rotateZ(Math.PI / 2)
+  geo.scale(1.0, 0.62, 1.08)
+  return geo
+}
+
 /** Living enchanted world details: soaring castle owls, cruising viaduct lantern skiffs, lantern procession arcs, outer waterfalls, guiding stardust tether, pollen burst, bell shockwave & speed-boost slipstream */
 export function LivingWorldLayer() {
   const mood = useSkyForgeStore((s) => s.mood)
   const starTex = useMemo(() => getCrispStarGlowTexture(), [])
   const glowTex = useMemo(() => getGlowSpriteTexture(), [])
   const puffTex = useMemo(() => getSoftPuffTexture(), [])
+  const skiffHullGeo = useMemo(() => createCruisingSkiffHull(), [])
 
   // 1. Soaring flock of snowy owls gliding between Clocktower, Great Hall & Owlery
   const owlGroupRef = useRef<Group>(null)
@@ -368,8 +387,9 @@ export function LivingWorldLayer() {
       rainbowMat.dispose()
       beamMat.dispose()
       moodAirGeo.dispose()
+      skiffHullGeo.dispose()
     }
-  }, [fallMat, guideGeo, rainbowMat, beamMat, moodAirGeo])
+  }, [fallMat, guideGeo, rainbowMat, beamMat, moodAirGeo, skiffHullGeo])
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05)
@@ -789,7 +809,7 @@ export function LivingWorldLayer() {
         ))}
       </group>
 
-      {/* 2. Cruising golden lantern skiffs along the grand viaduct arc */}
+      {/* 2. Cruising golden lantern skiffs with tapered hulls, masts, sails & rigging */}
       {skiffSpecs.map((_, i) => (
         <group
           key={`skiff-${i}`}
@@ -798,19 +818,38 @@ export function LivingWorldLayer() {
           }}
           scale={1.15}
         >
-          <mesh scale={[1.6, 0.55, 0.72]}>
-            <sphereGeometry args={[1.2, 10, 6, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55]} />
-            <meshStandardMaterial color="#6e472c" roughness={0.82} />
+          <mesh geometry={skiffHullGeo} castShadow>
+            <meshStandardMaterial color="#684126" roughness={0.8} />
           </mesh>
-          <mesh position={[0, 0.9, 0]}>
-            <boxGeometry args={[1.2, 0.1, 0.9]} />
-            <meshStandardMaterial color="#efe3c9" roughness={0.88} />
+          <mesh position={[0, 0.06, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.78, 0.85, 1]}>
+            <torusGeometry args={[1.0, 0.045, 6, 18]} />
+            <meshStandardMaterial color="#d4a24c" metalness={0.86} roughness={0.26} />
           </mesh>
-          <mesh position={[-1.7, 0.42, 0]}>
+          {/* Slender mast, yardarm & billowing glowing sail */}
+          <mesh position={[0.1, 1.15, 0]}>
+            <cylinderGeometry args={[0.04, 0.06, 2.2, 6]} />
+            <meshStandardMaterial color="#462d1b" roughness={0.88} />
+          </mesh>
+          <mesh position={[0.24, 1.32, 0]} rotation={[0, Math.PI / 2, 0]} scale={[0.84, 0.65, 0.34]}>
+            <sphereGeometry args={[1.0, 10, 8, 0, Math.PI]} />
+            <meshStandardMaterial color="#efe3c9" emissive="#ffd98a" emissiveIntensity={0.26} side={DoubleSide} roughness={0.86} />
+          </mesh>
+          {/* Prow bowsprit & rigging lines */}
+          <mesh position={[2.0, 0.34, 0]} rotation={[0, 0, -1.06]}>
+            <cylinderGeometry args={[0.035, 0.07, 1.15, 5]} />
+            <meshStandardMaterial color="#e0b35c" metalness={0.88} roughness={0.22} />
+          </mesh>
+          {[-0.65, 0.65].map((rz, rIdx) => (
+            <mesh key={`skrig-${rIdx}`} position={[-0.45, 1.05, rz * 0.48]} rotation={[rz * 0.25, 0, -0.52]}>
+              <cylinderGeometry args={[0.014, 0.014, 2.0, 4]} />
+              <meshStandardMaterial color="#c9b48a" roughness={0.9} />
+            </mesh>
+          ))}
+          <mesh position={[-1.92, 0.44, 0]}>
             <sphereGeometry args={[0.24, 8, 8]} />
             <meshStandardMaterial color="#fff3c4" emissive="#ffc44f" emissiveIntensity={2.2} toneMapped={false} />
           </mesh>
-          <sprite position={[-1.7, 0.42, 0]} scale={[2.6, 2.6, 1]}>
+          <sprite position={[-1.92, 0.44, 0]} scale={[2.6, 2.6, 1]}>
             <spriteMaterial map={glowTex} color="#ffcf75" transparent opacity={0.62} blending={AdditiveBlending} depthWrite={false} />
           </sprite>
         </group>

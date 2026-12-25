@@ -19,6 +19,7 @@ import {
 } from '../../config/worldRegistry'
 import { DEFAULT_THEME_ID } from '../../config/siteConfig'
 import { useInView } from '../../hooks/useInView'
+import { skyForgePreviewState } from '../../worlds/aetherSkyForge/preview/skyForgePreviewState'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 import { detectWebGLSupport } from '../../scene/webglUtils'
 
@@ -293,14 +294,22 @@ function WorldCard({
       onClick={onEnter}
       onPointerEnter={() => {
         setIsHovered(true)
+        if (world.id === 'aether-sky-forge') skyForgePreviewState.hovered = true
         triggerHoverLoad()
       }}
-      onPointerLeave={() => setIsHovered(false)}
+      onPointerLeave={() => {
+        setIsHovered(false)
+        if (world.id === 'aether-sky-forge') skyForgePreviewState.hovered = false
+      }}
       onFocus={() => {
         setIsFocused(true)
+        if (world.id === 'aether-sky-forge') skyForgePreviewState.hovered = true
         triggerHoverLoad()
       }}
-      onBlur={() => setIsFocused(false)}
+      onBlur={() => {
+        setIsFocused(false)
+        if (world.id === 'aether-sky-forge') skyForgePreviewState.hovered = false
+      }}
       onTouchStart={() => triggerHoverLoad()}
       aria-label={`Enter ${world.name}: ${world.tagline}`}
     >

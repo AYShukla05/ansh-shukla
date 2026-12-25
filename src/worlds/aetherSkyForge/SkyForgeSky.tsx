@@ -134,6 +134,7 @@ export function SkyForgeSky() {
   const starMatRef = useRef<PointsMaterial>(null)
   const trafficRefs = useRef<(Group | null)[]>([])
   const wispGroupRef = useRef<Group>(null)
+  const midCloudGroupRef = useRef<Group>(null)
 
   // Painterly layered billowing cloud bank sprites wrapping the sky basin & lower mountain skirts
   const paintedBanks = useMemo(() => {
@@ -195,7 +196,31 @@ export function SkyForgeSky() {
     return arr
   }, [])
 
-  // Under-cloud base bed (soft, subtle so painted billowing banks dominate)
+  // Wispy mid-altitude cloud ribbons drifting gently between foreground islands and rear peaks
+  const midWisps = useMemo(() => {
+    const arr: Array<{ x: number; y: number; z: number; sx: number; sy: number; op: number; phase: number }> = []
+    let seed = 919
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296
+      return seed / 4294967296
+    }
+    for (let i = 0; i < 14; i++) {
+      const ang = (i / 14) * Math.PI * 2 + (rand() - 0.5) * 0.22
+      const dist = 88 + rand() * 44
+      arr.push({
+        x: Math.cos(ang) * dist,
+        y: 12 + rand() * 22,
+        z: Math.sin(ang) * dist - 18,
+        sx: 44 + rand() * 34,
+        sy: 11 + rand() * 8,
+        op: 0.14 + rand() * 0.1,
+        phase: rand() * Math.PI * 2,
+      })
+    }
+    return arr
+  }, [])
+
+  // Layered fluffy billowing cumulus clusters underneath (replaces flat oval discs)
   const cloudData = useMemo(() => {
     const arr: Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number; speed: number; tilt: number }> = []
     let seed = 42
@@ -203,25 +228,30 @@ export function SkyForgeSky() {
       seed = (seed * 1664525 + 1013904223) % 4294967296
       return seed / 4294967296
     }
-    for (let i = 0; i < 32; i++) {
-      const ang = (i / 32) * Math.PI * 2 + (rand() - 0.5) * 0.25
-      const ring = 42 + rand() * 195
+    for (let i = 0; i < 28; i++) {
+      const ang = (i / 28) * Math.PI * 2 + (rand() - 0.5) * 0.28
+      const ring = 48 + rand() * 190
       const cx = Math.cos(ang) * ring
-      const cy = -44 - rand() * 14
+      const cy = -42 - rand() * 14
       const cz = Math.sin(ang) * ring
-      const speed = 0.18 + rand() * 0.35
-      const mainR = 20 + rand() * 22
-      arr.push({ x: cx, y: cy, z: cz, sx: mainR, sy: 6.5 + rand() * 4.0, sz: mainR * 0.85, speed, tilt: (rand() - 0.5) * 0.2 })
-      arr.push({
-        x: cx + (rand() - 0.5) * mainR * 0.75,
-        y: cy + 3.8 + rand() * 2.5,
-        z: cz + (rand() - 0.5) * mainR * 0.65,
-        sx: mainR * 0.62,
-        sy: 6.2 + rand() * 3.0,
-        sz: mainR * 0.56,
-        speed,
-        tilt: (rand() - 0.5) * 0.24,
-      })
+      const speed = 0.16 + rand() * 0.3
+      const baseR = 11 + rand() * 10
+      // 4 overlapping rounder puffs forming a sculptural cumulus cloud
+      arr.push({ x: cx, y: cy + 2.2, z: cz, sx: baseR * 1.15, sy: baseR * 0.56, sz: baseR * 1.0, speed, tilt: (rand() - 0.5) * 0.16 })
+      for (let p = 0; p < 3; p++) {
+        const pa = (p / 3) * Math.PI * 2 + rand() * 0.9
+        const pr = baseR * (0.52 + rand() * 0.28)
+        arr.push({
+          x: cx + Math.cos(pa) * baseR * 0.72,
+          y: cy + (p === 0 ? 4.4 : 0.6) + rand() * 1.8,
+          z: cz + Math.sin(pa) * baseR * 0.64,
+          sx: pr * 1.08,
+          sy: pr * (0.55 + rand() * 0.18),
+          sz: pr * 0.96,
+          speed,
+          tilt: (rand() - 0.5) * 0.22,
+        })
+      }
     }
     return arr
   }, [])
@@ -335,6 +365,15 @@ export function SkyForgeSky() {
         sp.position.y = w.y + Math.sin(t * 0.25 + i * 1.1) * 1.8
       })
     }
+    // Gentle mid-altitude cloud drift between foreground islands and horizon peaks
+    if (midCloudGroupRef.current) {
+      midCloudGroupRef.current.rotation.y = t * 0.008
+      midCloudGroupRef.current.children.forEach((sp, i) => {
+        const mw = midWisps[i]
+        if (!mw) return
+        sp.position.y = mw.y + Math.sin(t * 0.22 + mw.phase) * 1.4
+      })
+    }
   })
 
   const cloudBankColor = mood === 'night' ? '#363d7a' : mood === 'sunset' ? '#ffd5a8' : '#ffffff'
@@ -385,11 +424,11 @@ export function SkyForgeSky() {
           ref={cloudMatRef}
           color={MOOD_CONFIG.day.cloudTop}
           emissive={MOOD_CONFIG.day.cloudBottom}
-          emissiveIntensity={0.48}
+          emissiveIntensity={0.34}
           roughness={1.0}
           metalness={0.0}
           transparent
-          opacity={0.72}
+          opacity={0.5}
         />
       </instancedMesh>
 
@@ -417,6 +456,21 @@ export function SkyForgeSky() {
               opacity={w.op * wispOpacityScale}
               depthWrite={false}
               blending={mood === 'night' ? AdditiveBlending : undefined}
+            />
+          </sprite>
+        ))}
+      </group>
+
+      {/* Wispy mid-altitude cloud ribbons weaving between foreground islands & rear peaks */}
+      <group ref={midCloudGroupRef}>
+        {midWisps.map((mw, i) => (
+          <sprite key={`mwisp-${i}`} position={[mw.x, mw.y, mw.z]} scale={[mw.sx, mw.sy, 1]}>
+            <spriteMaterial
+              map={cloudTex}
+              color={mood === 'night' ? '#46529a' : mood === 'sunset' ? '#ffd9be' : '#fffaf2'}
+              transparent
+              opacity={mw.op * (mood === 'night' ? 0.4 : mood === 'sunset' ? 0.8 : 0.72)}
+              depthWrite={false}
             />
           </sprite>
         ))}

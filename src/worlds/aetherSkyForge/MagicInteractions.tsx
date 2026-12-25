@@ -17,6 +17,7 @@ import {
 } from 'three'
 import { airshipState } from './airshipState'
 import {
+  FLIGHT_COURSE_RINGS,
   GREAT_HALL_DECK_Y,
   GREAT_HALL_POS,
   OWLERY_DECK_Y,
@@ -31,21 +32,6 @@ import { playBellTollSound, playHoopScoreSound, playSnitchCatchSound, playSpellC
 import { useSkyForgeStore } from './skyForgeStore'
 
 const _obj = new Object3D()
-
-interface FlightRingSpec {
-  id: string
-  pos: [number, number, number]
-  rotY: number
-  label: string
-}
-
-export const FLIGHT_COURSE_RINGS: FlightRingSpec[] = [
-  { id: 'r1', pos: [0, 26.0, 54.0], rotY: 0, label: 'Gateway Arc' },
-  { id: 'r2', pos: [-62.0, 30.0, 9.0], rotY: 0.55, label: 'Foundry Pass' },
-  { id: 'r3', pos: [0, 52.0, -68.0], rotY: 0, label: 'Spire Crown' },
-  { id: 'r4', pos: [65.0, 36.0, -30.0], rotY: -0.55, label: 'Owlery Dive' },
-  { id: 'r5', pos: [52.0, 34.0, 34.0], rotY: 0.85, label: 'Orrery Sweep' },
-]
 
 const QUIDDITCH_HOOP_WORLD_POSITIONS: Array<{ pos: [number, number, number]; name: string }> = [
   // North trio (matched to QuidditchHoops scale 1.35)
@@ -433,24 +419,24 @@ export function MagicInteractions() {
 
   return (
     <group>
-      {/* Graceful Celestial Astrolabe Crown perched high behind the Great Hall spires (clean Clocktower sightline) */}
-      <group position={[0, 59.0, -52.0]}>
+      {/* Graceful Celestial Astrolabe Crown perched high behind the Great Hall spires (clear Clocktower sightline) */}
+      <group position={[0, 72.0, -64.0]}>
         <group ref={astrolabeARef} rotation={[0.42, 0, 0.12]}>
           <mesh>
-            <torusGeometry args={[19, 0.2, 8, 72]} />
-            <meshStandardMaterial color={skyPalette.brassBright} emissive="#e5a83c" emissiveIntensity={0.28} metalness={0.92} roughness={0.18} />
+            <torusGeometry args={[17.5, 0.14, 8, 72]} />
+            <meshStandardMaterial color={skyPalette.brassBright} emissive="#e5a83c" emissiveIntensity={0.2} metalness={0.92} roughness={0.2} transparent opacity={0.58} />
           </mesh>
         </group>
         <group ref={astrolabeBRef} rotation={[-0.38, 0.26, -0.18]}>
           <mesh>
-            <torusGeometry args={[24.5, 0.14, 8, 80]} />
-            <meshStandardMaterial color="#8ae8ff" emissive="#38bdf8" emissiveIntensity={0.45} transparent opacity={0.38} />
+            <torusGeometry args={[22.5, 0.1, 8, 80]} />
+            <meshStandardMaterial color="#8ae8ff" emissive="#38bdf8" emissiveIntensity={0.36} transparent opacity={0.26} />
           </mesh>
         </group>
         <group ref={astrolabeCRef} rotation={[0.16, 0, 0]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[29.5, 0.14, 6, 96]} />
-            <meshStandardMaterial color={skyPalette.brass} emissive="#d99f3f" emissiveIntensity={0.22} metalness={0.88} roughness={0.24} />
+            <torusGeometry args={[26.5, 0.1, 6, 96]} />
+            <meshStandardMaterial color={skyPalette.brass} emissive="#d99f3f" emissiveIntensity={0.18} metalness={0.88} roughness={0.24} transparent opacity={0.45} />
           </mesh>
         </group>
       </group>

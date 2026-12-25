@@ -43,7 +43,7 @@ export function SkyForgeMinimap() {
   const setMapExpanded = useSkyForgeStore((s) => s.setMapExpanded)
   const portalOpen = useSkyForgeStore((s) => s.portalOpen)
   const [activeTab, setActiveTab] = useState<'landmarks' | 'vistas'>('landmarks')
-  const [collapsed, setCollapsed] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false))
+  const [collapsed, setCollapsed] = useState(true)
 
   const isCollapsedView = collapsed && !mapExpanded
 
@@ -81,15 +81,7 @@ export function SkyForgeMinimap() {
   }, [isCollapsedView])
 
   if (isCollapsedView) {
-    return (
-      <button
-        type="button"
-        className="skyforge-minimap-pill"
-        onClick={() => setCollapsed(false)}
-      >
-        Map · {visited.length}/{sections.length}
-      </button>
-    )
+    return null
   }
 
   const near = SKY_DISTRICTS.find((d) => d.id === nearId)

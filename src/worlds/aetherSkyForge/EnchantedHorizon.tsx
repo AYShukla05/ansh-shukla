@@ -38,10 +38,10 @@ interface CitadelSpec {
 }
 
 const CITADELS: CitadelSpec[] = [
-  { pos: [-194, 4, -182], rotY: 0.72, scale: 1.98 },
-  { pos: [204, 10, -172], rotY: -0.68, scale: 1.9 },
-  { pos: [-208, -6, 136], rotY: 2.2, scale: 1.62 },
-  { pos: [212, -4, 146], rotY: -2.15, scale: 1.68 },
+  { pos: [-228, -2, -206], rotY: 0.72, scale: 1.55 },
+  { pos: [236, 4, -198], rotY: -0.68, scale: 1.48 },
+  { pos: [-234, -10, 152], rotY: 2.2, scale: 1.38 },
+  { pos: [238, -8, 162], rotY: -2.15, scale: 1.42 },
 ]
 
 /** Builds a sculpted jagged multi-spur alpine mountain massif with craggy ridgelines, directional sunlit/shadow facets, and smooth base-mist -> rock -> snow gradient */
@@ -110,7 +110,75 @@ function createAlpineMassifGeometry(
   return geo
 }
 
-/** Distant multi-tiered gothic cathedral/castle silhouette with stepped keeps, slender spires, flying arches & delicate pinpoint lantern strips */
+/** Helper to paint smooth vertical atmospheric gradient colors on citadel towers/keeps (mist base -> sunlit top) */
+function createGradientCylinderGeometry(
+  topR: number,
+  botR: number,
+  height: number,
+  segs: number,
+  bottomHex: string,
+  topHex: string,
+): BufferGeometry {
+  const geo = new CylinderGeometry(topR, botR, height, segs, 4)
+  const pos = geo.attributes.position as BufferAttribute
+  const colors = new Float32Array(pos.count * 3)
+  const cBot = new Color(bottomHex)
+  const cTop = new Color(topHex)
+  const c = new Color()
+  for (let i = 0; i < pos.count; i++) {
+    const h = Math.max(0, Math.min(1, pos.getY(i) / Math.max(0.001, height) + 0.5))
+    c.copy(cBot).lerp(cTop, Math.pow(h, 0.78))
+    colors[i * 3] = c.r
+    colors[i * 3 + 1] = c.g
+    colors[i * 3 + 2] = c.b
+  }
+  geo.setAttribute('color', new BufferAttribute(colors, 3))
+  return geo
+}
+
+/** Tapered sculpted rocky ridge pinnacle supporting a distant gothic citadel */
+function createCitadelRidgeGeometry(bottomHex: string, topHex: string): BufferGeometry {
+  const geo = new CylinderGeometry(1.0, 0.08, 1.0, 14, 5)
+  const pos = geo.attributes.position as BufferAttribute
+  const colors = new Float32Array(pos.count * 3)
+  const cBot = new Color(bottomHex)
+  const cTop = new Color(topHex)
+  const c = new Color()
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i)
+    const y = pos.getY(i)
+    let z = pos.getZ(i)
+    const h = Math.max(0, Math.min(1, y + 0.5))
+    const ang = Math.atan2(z, x)
+    const spur = 0.84 + Math.abs(Math.sin(ang * 3.0 + 0.5)) * 0.28 + Math.cos(ang * 5.0) * 0.12
+    const taper = Math.pow(h, 0.55)
+    x *= spur * (0.4 + taper * 0.72)
+    z *= spur * (0.4 + taper * 0.62)
+    pos.setXYZ(i, x, y, z)
+    c.copy(cBot).lerp(cTop, Math.pow(h, 0.85))
+    colors[i * 3] = c.r
+    colors[i * 3 + 1] = c.g
+    colors[i * 3 + 2] = c.b
+  }
+  geo.setAttribute('color', new BufferAttribute(colors, 3))
+  geo.computeVertexNormals()
+  return geo
+}
+
+const CITADEL_TOWERS: Array<[number, number, number, number, number]> = [
+  // [x, z, height, radius, roofH]
+  [0, -1, 30, 4.2, 19],
+  [-6.8, 1.5, 22, 3.0, 14],
+  [6.6, -1.2, 25, 3.2, 16],
+  [-12.2, -0.5, 17, 2.5, 11],
+  [12.0, 1.2, 18.5, 2.6, 12],
+  [-3.4, 3.6, 14, 2.2, 9.5],
+  [3.8, 3.2, 15, 2.3, 10],
+  [-16.4, 2.2, 12, 2.1, 8.2],
+  [16.2, -2.0, 13, 2.1, 8.5],
+]
+
+/** Distant multi-tiered gothic cathedral/castle silhouette with stepped keeps, flying buttresses, vertical gradient shading & tapered ridge cliff */
 function DistantCastleCitadel({
   pos,
   rotY,
@@ -132,29 +200,50 @@ function DistantCastleCitadel({
   mistColor: string
   cloudTex: ReturnType<typeof getCloudBankTexture>
 }) {
-  const towers: Array<[number, number, number, number, number]> = [
-    // [x, z, height, radius, roofH]
-    [0, -1, 30, 4.2, 19],
-    [-6.8, 1.5, 22, 3.0, 14],
-    [6.6, -1.2, 25, 3.2, 16],
-    [-12.2, -0.5, 17, 2.5, 11],
-    [12.0, 1.2, 18.5, 2.6, 12],
-    [-3.4, 3.6, 14, 2.2, 9.5],
-    [3.8, 3.2, 15, 2.3, 10],
-    [-16.4, 2.2, 12, 2.1, 8.2],
-    [16.2, -2.0, 13, 2.1, 8.5],
-  ]
+  const towers = CITADEL_TOWERS
+
+  const ridgeGeo = useMemo(
+    () => createCitadelRidgeGeometry(mistColor, wallShadow),
+    [mistColor, wallShadow],
+  )
+  const towerGeos = useMemo(
+    () =>
+      CITADEL_TOWERS.map(([, , sh, sr], i) =>
+        createGradientCylinderGeometry(
+          sr * 0.78,
+          sr * 1.02,
+          sh,
+          8,
+          mistColor,
+          i % 2 === 0 ? wallColor : wallShadow,
+        ),
+      ),
+    [mistColor, wallColor, wallShadow],
+  )
+  const spireGeos = useMemo(
+    () => CITADEL_TOWERS.map(([, , , sr, rh]) => createGradientCylinderGeometry(0.08, sr * 1.15, rh, 8, roofColor, wallColor)),
+    [roofColor, wallColor],
+  )
+
+  useEffect(() => {
+    return () => {
+      ridgeGeo.dispose()
+      towerGeos.forEach((g) => g.dispose())
+      spireGeos.forEach((g) => g.dispose())
+    }
+  }, [ridgeGeo, towerGeos, spireGeos])
 
   return (
     <group position={pos} rotation={[0, rotY, 0]} scale={scale}>
-      {/* Tapered floating rocky cliff pinnacle */}
-      <mesh position={[0, -14, 0]} scale={[21, 16, 13]}>
-        <dodecahedronGeometry args={[1, 1]} />
-        <meshBasicMaterial color={wallShadow} />
+      {/* Tapered sculpted multi-spur floating rocky ridge silhouette */}
+      <mesh geometry={ridgeGeo} position={[0, -14, 0]} scale={[23, 30, 14]}>
+        <meshBasicMaterial vertexColors />
       </mesh>
-      <mesh position={[0, -25, 0]} scale={[10, 11, 7]}>
-        <dodecahedronGeometry args={[1, 0]} />
-        <meshBasicMaterial color={wallShadow} />
+      <mesh geometry={ridgeGeo} position={[-11, -10, 2]} rotation={[0, 0.8, 0]} scale={[11, 20, 8]}>
+        <meshBasicMaterial vertexColors />
+      </mesh>
+      <mesh geometry={ridgeGeo} position={[11, -11, -1.5]} rotation={[0, -0.9, 0]} scale={[10, 22, 8]}>
+        <meshBasicMaterial vertexColors />
       </mesh>
 
       {/* Stepped curtain walls & vaulted Great Hall ridge */}
@@ -166,28 +255,43 @@ function DistantCastleCitadel({
         <boxGeometry args={[20, 7.2, 9.5]} />
         <meshBasicMaterial color={wallColor} />
       </mesh>
+      {/* Stepped gothic flying buttresses along nave & curtain wall */}
+      {[-12, -8, -4, 4, 8, 12].map((bx, i) => (
+        <group key={`cbut-${i}`} position={[bx, 0, 0]}>
+          <mesh position={[0, 3.6, 6.7]}>
+            <boxGeometry args={[1.35, 8.2, 2.1]} />
+            <meshBasicMaterial color={wallShadow} />
+          </mesh>
+          <mesh position={[0, 8.6, 5.6]} rotation={[0.48, 0, 0]}>
+            <boxGeometry args={[1.05, 5.2, 1.3]} />
+            <meshBasicMaterial color={wallColor} />
+          </mesh>
+          <mesh position={[0, 3.6, -6.7]}>
+            <boxGeometry args={[1.35, 8.2, 2.1]} />
+            <meshBasicMaterial color={wallShadow} />
+          </mesh>
+        </group>
+      ))}
       {/* Pitched gothic cathedral nave roof */}
       <mesh position={[0, 16.0, -0.5]} rotation={[0, Math.PI / 2, 0]}>
         <cylinderGeometry args={[0.1, 6.2, 20.5, 3]} />
         <meshBasicMaterial color={roofColor} />
       </mesh>
 
-      {/* Tiered slender Gothic spires & corner turrets */}
+      {/* Tiered slender Gothic spires & corner turrets with vertical mist-to-ridge gradient */}
       {towers.map(([sx, sz, sh, sr, rh], i) => (
         <group key={i} position={[sx, sh * 0.5 + 3.6, sz]}>
-          <mesh>
-            <cylinderGeometry args={[sr * 0.78, sr * 1.0, sh, 8]} />
-            <meshBasicMaterial color={i % 2 === 0 ? wallColor : wallShadow} />
+          <mesh geometry={towerGeos[i]}>
+            <meshBasicMaterial vertexColors />
           </mesh>
           {/* Corbelled overhanging upper gallery */}
           <mesh position={[0, sh * 0.44, 0]}>
-            <cylinderGeometry args={[sr * 0.98, sr * 0.82, 1.4, 8]} />
+            <cylinderGeometry args={[sr * 1.0, sr * 0.82, 1.5, 8]} />
             <meshBasicMaterial color={wallColor} />
           </mesh>
-          {/* Steep slender slate spire */}
-          <mesh position={[0, sh * 0.5 + rh * 0.5, 0]}>
-            <coneGeometry args={[sr * 1.15, rh, 8]} />
-            <meshBasicMaterial color={roofColor} />
+          {/* Steep slender gradient slate spire */}
+          <mesh geometry={spireGeos[i]} position={[0, sh * 0.5 + rh * 0.5, 0]}>
+            <meshBasicMaterial vertexColors />
           </mesh>
           {/* Spire finial needle */}
           <mesh position={[0, sh * 0.5 + rh + 1.6, 0]}>
@@ -282,15 +386,15 @@ export function EnchantedHorizon() {
 
   // 4 sculpted craggy massif geometries per mood (rich blue-violet shadow vs sunlit cream ridge separation!)
   const peakGeos = useMemo(() => {
-    const bn = new Color(mood === 'night' ? '#1c2352' : mood === 'sunset' ? '#d49a87' : '#b8d0ea')
-    const mn = new Color(mood === 'night' ? '#25316b' : mood === 'sunset' ? '#8c5b75' : '#6c8eb8')
-    const snN = new Color(mood === 'night' ? '#111638' : mood === 'sunset' ? '#4a3560' : '#405f8c')
-    const sn = new Color(mood === 'night' ? '#6378c7' : mood === 'sunset' ? '#ffdfba' : '#fff8ed')
+    const bn = new Color(mood === 'night' ? '#1c2352' : mood === 'sunset' ? '#dba18d' : '#a8c2dc')
+    const mn = new Color(mood === 'night' ? '#25316b' : mood === 'sunset' ? '#91637e' : '#7493b5')
+    const snN = new Color(mood === 'night' ? '#111638' : mood === 'sunset' ? '#58416e' : '#58759b')
+    const sn = new Color(mood === 'night' ? '#6378c7' : mood === 'sunset' ? '#f5d4b0' : '#dce8f2')
 
-    const bf = new Color(mood === 'night' ? '#171d45' : mood === 'sunset' ? '#dfa88a' : '#cbe0f2')
-    const mf = new Color(mood === 'night' ? '#1e285c' : mood === 'sunset' ? '#a66b78' : '#85a5c9')
-    const snF = new Color(mood === 'night' ? '#0f1330' : mood === 'sunset' ? '#60456e' : '#5878a3')
-    const sf = new Color(mood === 'night' ? '#5163a8' : mood === 'sunset' ? '#ffe2c2' : '#fcf8f2')
+    const bf = new Color(mood === 'night' ? '#171d45' : mood === 'sunset' ? '#e3b095' : '#bdd3e6')
+    const mf = new Color(mood === 'night' ? '#1e285c' : mood === 'sunset' ? '#ab7785' : '#8ea8c6')
+    const snF = new Color(mood === 'night' ? '#0f1330' : mood === 'sunset' ? '#6d537a' : '#718fb2')
+    const sf = new Color(mood === 'night' ? '#5163a8' : mood === 'sunset' ? '#f6d8b9' : '#e4edf5')
 
     return {
       near: [0, 1, 2, 3].map((k) => createAlpineMassifGeometry(k * 2.1 + 0.4, bn, mn, snN, sn)),
@@ -429,12 +533,12 @@ export function EnchantedHorizon() {
     })
   })
 
-  // Atmospheric distant citadel & mist colors tuned per mood
-  const citadelWall = mood === 'night' ? '#1c2454' : mood === 'sunset' ? '#7a526e' : '#85a2c2'
-  const citadelShadow = mood === 'night' ? '#13183b' : mood === 'sunset' ? '#563c5e' : '#6583a8'
-  const citadelRoof = mood === 'night' ? '#283975' : mood === 'sunset' ? '#49426e' : '#4a6b91'
-  const mistColor = mood === 'night' ? '#2e3470' : mood === 'sunset' ? '#f0c49b' : '#e6eff8'
-  const windowAlpha = mood === 'night' ? 0.94 : mood === 'sunset' ? 0.78 : 0.28
+  // Atmospheric distant citadel & mist colors tuned per mood (softer aerial perspective)
+  const citadelWall = mood === 'night' ? '#20295c' : mood === 'sunset' ? '#916a82' : '#9ab2cb'
+  const citadelShadow = mood === 'night' ? '#161c42' : mood === 'sunset' ? '#6f5273' : '#819cb8'
+  const citadelRoof = mood === 'night' ? '#2b3c75' : mood === 'sunset' ? '#635982' : '#6f8ba8'
+  const mistColor = mood === 'night' ? '#2e3470' : mood === 'sunset' ? '#f0c49b' : '#dfebf6'
+  const windowAlpha = mood === 'night' ? 0.92 : mood === 'sunset' ? 0.72 : 0.22
 
   return (
     <group>

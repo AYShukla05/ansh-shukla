@@ -1824,6 +1824,10 @@ canvas {
   padding: 4px 10px;
   font-size: 11px;
   color: #f5e6cc;
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 11px;
+  gap: 5px;
 }
 
 .world-shell--royal-india .audio-control + .audio-control {

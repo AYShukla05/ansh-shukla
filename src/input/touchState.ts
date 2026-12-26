@@ -12,6 +12,8 @@ export const touchInput = {
   /** -1 (full right) .. 1 (full left) — matches keyboard's left-positive convention */
   steer: 0,
   drift: false,
+  /** True while the user is actively holding/dragging the touch joystick */
+  active: false,
 }
 
 export function isTouchDevice(): boolean {

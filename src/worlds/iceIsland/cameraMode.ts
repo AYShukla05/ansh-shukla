@@ -13,6 +13,19 @@ const DRAG_THRESHOLD = 5
 const DOUBLE_TAP_MS = 350
 const DOUBLE_TAP_DIST = 24
 
+const modeListeners = new Set<(mode: CameraMode) => void>()
+
+function emitCameraMode() {
+  for (const cb of modeListeners) cb(cameraModeState.mode)
+}
+
+export function subscribeCameraMode(cb: (mode: CameraMode) => void): () => void {
+  modeListeners.add(cb)
+  return () => {
+    modeListeners.delete(cb)
+  }
+}
+
 export const cameraModeState = {
   mode: 'chase' as CameraMode,
   previousMode: 'chase' as CameraMode,
@@ -41,6 +54,7 @@ function clampPitch(pitch: number) {
 
 export function startArrivalIntro(): void {
   cameraModeState.mode = 'chase'
+  emitCameraMode()
   cameraModeState.previousMode = 'chase'
   cameraModeState.chaseYaw = penguinState.yaw
   cameraModeState.orbitYaw = penguinState.yaw
@@ -60,6 +74,7 @@ export function cancelArrivalIntro(): void {
 export function resetCameraMode(): void {
   cameraModeState.introActive = false
   cameraModeState.mode = 'chase'
+  emitCameraMode()
   cameraModeState.previousMode = 'chase'
   cameraModeState.chaseYaw = penguinState.yaw
   cameraModeState.orbitYaw = penguinState.yaw
@@ -74,9 +89,11 @@ export function toggleTopDown(): void {
   cameraModeState.introActive = false
   if (cameraModeState.mode === 'topdown') {
     cameraModeState.mode = cameraModeState.previousMode
+  emitCameraMode()
   } else {
     cameraModeState.previousMode = cameraModeState.mode
     cameraModeState.mode = 'topdown'
+  emitCameraMode()
   }
   cameraModeState.snapPending = true
 }
@@ -85,9 +102,11 @@ export function toggleAuroraGaze(): void {
   cameraModeState.introActive = false
   if (cameraModeState.mode === 'aurora') {
     cameraModeState.mode = 'chase'
+  emitCameraMode()
   } else {
     cameraModeState.previousMode = cameraModeState.mode
     cameraModeState.mode = 'aurora'
+  emitCameraMode()
   }
 }
 
@@ -115,6 +134,7 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
     }
     if (cameraModeState.mode !== 'topdown') {
       cameraModeState.mode = 'orbit'
+  emitCameraMode()
     }
   }
 
@@ -174,7 +194,7 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
 
   function handleKeyDown(e: KeyboardEvent) {
     if (!controlsEnabled()) return
-    if (e.code === 'KeyT') toggleTopDown()
+    if (e.code === 'KeyB') toggleTopDown()
     else if (e.code === 'KeyR') resetCameraMode()
   }
 

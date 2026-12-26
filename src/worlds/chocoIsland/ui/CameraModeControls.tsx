@@ -25,9 +25,9 @@ export function CameraModeControls() {
           useChocoStore.getState().showToast(`Sky: ${LIGHTING_LABELS[next]}`)
         }}
         aria-pressed={lightingMode !== 'morning'}
-        title="Cycle Morning, Golden Hour, and Starlight Twilight lighting (G)"
+        title="Cycle Morning, Golden Hour, and Starlight Twilight lighting (T)"
       >
-        {LIGHTING_SHORT_LABELS[lightingMode]} <kbd>G</kbd>
+        {LIGHTING_SHORT_LABELS[lightingMode]} <kbd>T</kbd>
       </button>
       <button
         type="button"
@@ -43,9 +43,9 @@ export function CameraModeControls() {
         className={mode === 'topdown' ? 'is-active' : undefined}
         onClick={toggleTopDown}
         aria-pressed={mode === 'topdown'}
-        title="Toggle Bird's-Eye View (T) — drag to orbit & tilt, scroll to zoom"
+        title="Toggle Bird's-Eye View (B) — drag to orbit & tilt, scroll to zoom"
       >
-        {mode === 'topdown' ? 'Walk View' : "Bird's Eye"} <kbd>T</kbd>
+        {mode === 'topdown' ? 'Walk View' : "Bird's Eye"} <kbd>B</kbd>
       </button>
       <button
         type="button"

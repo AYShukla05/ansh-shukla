@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   cameraModeState,
   cancelArrivalIntro,
   resetCameraMode,
+  subscribeCameraMode,
   toggleAuroraGaze,
   toggleTopDown,
   type CameraMode,
@@ -11,13 +12,12 @@ import { resetPenguinSpawn } from '../penguinState'
 import { useIceShowcaseStore } from '../iceShowcaseState'
 
 export function CameraModeControls() {
-  const [, forceRender] = useState(0)
+  const [mode, setMode] = useState<CameraMode>(() => cameraModeState.mode)
 
-  function refresh() {
-    forceRender((n) => n + 1)
-  }
-
-  const mode: CameraMode = cameraModeState.mode
+  useEffect(() => {
+    setMode(cameraModeState.mode)
+    return subscribeCameraMode(setMode)
+  }, [])
 
   return (
     <div className="ice-camera-controls">
@@ -27,19 +27,15 @@ export function CameraModeControls() {
           cancelArrivalIntro()
           resetPenguinSpawn()
           resetCameraMode()
-          refresh()
         }}
-        title="Return to Basecamp overlook"
+        title="Return to Basecamp overlook (R to recenter camera)"
       >
         Basecamp
       </button>
       <button
         type="button"
         className={mode === 'aurora' ? 'is-active' : undefined}
-        onClick={() => {
-          toggleAuroraGaze()
-          refresh()
-        }}
+        onClick={toggleAuroraGaze}
         title="Tilt upward to frame the Aurora Australis"
       >
         {mode === 'aurora' ? 'Chase View' : 'Aurora Gaze'}
@@ -47,10 +43,8 @@ export function CameraModeControls() {
       <button
         type="button"
         className={mode === 'topdown' ? 'is-active' : undefined}
-        onClick={() => {
-          toggleTopDown()
-          refresh()
-        }}
+        onClick={toggleTopDown}
+        title="Toggle Bird's-Eye View (B)"
       >
         {mode === 'topdown' ? 'Waddle View' : "Bird's Eye"}
       </button>

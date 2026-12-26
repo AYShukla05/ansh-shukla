@@ -16,7 +16,7 @@ import { projects } from '../../content/projects'
 import { districts, type SectionId } from './districtLayout'
 import { LAGOON_CENTER } from './islandConfig'
 import { glideToLandmark, glideToSummit, resetPenguinSpawn, triggerPenguinHop } from './penguinState'
-import { cameraModeState, cancelArrivalIntro, startArrivalIntro } from './cameraMode'
+import { cameraModeState, cancelArrivalIntro, resetCameraMode, startArrivalIntro } from './cameraMode'
 import { disposePolarAudio, playIceDiscoverySound } from './polarAudio'
 import { useIceShowcaseStore, type SkyMood } from './iceShowcaseState'
 import { useCompanionStore } from '../../store/useCompanionStore'
@@ -358,6 +358,7 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
         if (showcase.telescopeOpen) showcase.setTelescopeOpen(false)
         else if (showcase.logbookOpen) showcase.setLogbookOpen(false)
         else if (showcase.portalOpen) showcase.setPortalOpen(false)
+        else if (cameraModeState.mode === 'topdown' || cameraModeState.mode === 'aurora') resetCameraMode()
         return
       }
       const { controlsEnabled, openSectionId: activeSection } = useGameStore.getState()
@@ -428,7 +429,7 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
           )}
           {!anyModalOpen && (
             <OnboardingHint
-              desktopHint="WASD or click ground · Space slide · F hop · L logbook · T sky · E enter · H photo"
+              desktopHint="WASD / Arrows · Space slide · F hop · B bird's-eye · R recenter · T sky · M map · E enter"
               touchHint="Drag joystick any direction · Belly Slide · Hop"
             />
           )}

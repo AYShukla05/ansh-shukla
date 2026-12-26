@@ -167,7 +167,7 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
 
   function handleKeyDown(e: KeyboardEvent) {
     if (!controlsEnabled()) return
-    if (e.code === 'KeyT') toggleTopDown()
+    if (e.code === 'KeyB') toggleTopDown()
     else if (e.code === 'KeyR') resetCameraMode()
   }
 

@@ -241,13 +241,13 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
       return
     }
     if (!controlsEnabled()) return
-    if (e.code === 'KeyT') {
+    if (e.code === 'KeyB') {
       toggleTopDown()
     } else if (e.code === 'KeyV') {
       toggleFirstPerson()
     } else if (e.code === 'KeyR') {
       resetCameraMode()
-    } else if (e.code === 'KeyG') {
+    } else if (e.code === 'KeyT') {
       choco.toggleLightingMode()
       choco.showToast(`Sky: ${LIGHTING_LABELS[useChocoStore.getState().lightingMode]}`)
     } else if (e.code === 'KeyC') {

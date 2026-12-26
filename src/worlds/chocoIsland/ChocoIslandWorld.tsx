@@ -32,7 +32,7 @@ import {
   triggerDustBurst,
 } from './navigation'
 import { characterState, resetCharacterSpawn } from './characterState'
-import { armCameraIntro, cancelCameraIntro, resetCameraMode } from './cameraMode'
+import { armCameraIntro, cameraModeState, cancelCameraIntro, resetCameraMode } from './cameraMode'
 import { resetRaftState } from './raftState'
 import { useChocoStore, type LightingMode } from './chocoStore'
 import { useCompanionStore } from '../../store/useCompanionStore'
@@ -348,6 +348,8 @@ export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentPr
         else if (choco.postcardMode) {
           clearPostcardCamera()
           choco.setPostcardMode(false)
+        } else if (cameraModeState.mode === 'topdown' || cameraModeState.mode === 'firstperson') {
+          resetCameraMode()
         }
         return
       }
@@ -457,7 +459,7 @@ export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentPr
       <WaferRaftPrompt />
       <SummitActionPrompt />
       <OnboardingHint
-        desktopHint="WASD move · Shift sprint · Space hop · Click ground to walk · M map · G portal · E enter"
+        desktopHint="WASD / Arrows · Drag orbit · B bird's-eye · R recenter · T sky · M map · G portal · E enter"
         touchHint="Drag joystick any direction · tap ENTER to open"
       />
       <AudioControl

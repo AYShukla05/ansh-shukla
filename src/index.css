@@ -1097,45 +1097,80 @@ canvas {
   text-shadow: 0 0 10px rgba(139, 124, 246, 0.65);
 }
 
-/* Replaced the old D-pad + separate drift button with a single drag
-   surface (TouchControls.tsx) — a dynamic-origin joystick: touch down
-   anywhere in this circle and the nub jumps to that point and tracks the
-   drag from there, rather than needing to hit one of four small fixed
-   button hitboxes. Drift was dropped for touch entirely (it's a
-   style/cornering-boost mechanic, not required to get around — desktop
-   keyboard still has it via its own key), so this corner only needs one
-   control now instead of two stacked ones. */
+/* Minimal, decluttered 360° dynamic-origin joystick (TouchControls.tsx).
+   Touch anywhere inside the ring and drag straight toward where you want to go. */
 .touch-joystick-base {
   position: fixed;
-  left: calc(env(safe-area-inset-left, 0px) + 24px);
+  left: calc(env(safe-area-inset-left, 0px) + 20px);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
   z-index: 60;
-  width: 120px;
-  height: 120px;
+  width: 108px;
+  height: 108px;
   border-radius: 50%;
-  background: rgba(6, 9, 17, 0.45);
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  background: rgba(10, 14, 24, 0.3);
+  border: 1.5px solid rgba(226, 232, 255, 0.34);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.touch-joystick-base.is-dragging {
+  background: rgba(10, 14, 24, 0.42);
+  border-color: rgba(165, 180, 252, 0.72);
+}
+
+.touch-joystick-arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.42);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.touch-joystick-base.is-dragging .touch-joystick-arrows {
+  stroke: rgba(255, 255, 255, 0.65);
 }
 
 .touch-joystick-nub {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: rgba(59, 130, 246, 0.45);
-  border: 1px solid rgba(139, 124, 246, 0.65);
+  background: rgba(226, 232, 255, 0.32);
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
   transform: translate(-50%, -50%);
-  /* Short and linear, not eased — long enough to smooth out jitter, short
-     enough not to read as lag while actively dragging, and doubles as the
-     snap-back animation on release without needing separate JS-driven
-     timing for the two cases. */
-  transition: transform 0.08s linear;
+  /* Spring smoothly back to center on release; disabled while actively dragging for zero lag */
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background 120ms ease;
   pointer-events: none;
+}
+
+.touch-joystick-base.is-dragging .touch-joystick-nub {
+  transition: none;
+  background: rgba(165, 180, 252, 0.56);
+}
+
+@media (max-width: 640px) {
+  .touch-joystick-base {
+    left: calc(env(safe-area-inset-left, 0px) + 16px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+    width: 92px;
+    height: 92px;
+  }
+  .touch-joystick-nub {
+    width: 38px;
+    height: 38px;
+  }
+  .onboarding-hint {
+    display: none;
+  }
 }
 
 .onboarding-hint {
@@ -1890,15 +1925,24 @@ canvas {
 @media (max-width: 760px) {
   .choco-camera-controls {
     right: 12px;
+    left: auto;
     bottom: 74px;
     gap: 5px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100vw - 128px);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .choco-camera-controls::-webkit-scrollbar {
+    display: none;
   }
   .choco-camera-controls button {
     padding: 6px 10px;
-    min-height: 36px;
-    font-size: 11.5px;
+    min-height: 34px;
+    font-size: 11px;
     gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 }
 
@@ -2485,17 +2529,78 @@ canvas {
 }
 
 .world-shell--choco-island .touch-joystick-base {
-  background: rgba(255, 248, 238, 0.72);
-  border: 2px solid rgba(190, 24, 93, 0.65);
-  box-shadow:
-    inset 0 0 0 3px rgba(255, 255, 255, 0.55),
-    0 8px 20px rgba(74, 31, 10, 0.22);
+  background: rgba(255, 250, 242, 0.34);
+  border: 1.5px solid rgba(190, 24, 93, 0.48);
+  box-shadow: none;
+}
+
+.world-shell--choco-island .touch-joystick-base.is-dragging {
+  background: rgba(255, 250, 242, 0.5);
+  border-color: rgba(190, 24, 93, 0.8);
+}
+
+.world-shell--choco-island .touch-joystick-arrows {
+  stroke: rgba(116, 42, 24, 0.48);
 }
 
 .world-shell--choco-island .touch-joystick-nub {
-  background: linear-gradient(145deg, #d94682, #b86a28);
-  border: 2px solid #fffaf2;
-  box-shadow: 0 4px 12px rgba(74, 31, 10, 0.34);
+  background: rgba(217, 70, 130, 0.52);
+  border: 1.5px solid rgba(255, 250, 242, 0.9);
+  box-shadow: none;
+}
+
+.world-shell--choco-island .touch-joystick-base.is-dragging .touch-joystick-nub {
+  background: rgba(190, 24, 93, 0.72);
+}
+
+/* Minimal translucent joystick themes for Aurora Isle, Origami Grove & Royal India */
+.world-shell--ice-island .touch-joystick-base {
+  background: rgba(7, 22, 46, 0.34);
+  border: 1.5px solid rgba(94, 234, 212, 0.44);
+}
+
+.world-shell--ice-island .touch-joystick-base.is-dragging {
+  background: rgba(7, 22, 46, 0.5);
+  border-color: rgba(94, 234, 212, 0.8);
+}
+
+.world-shell--ice-island .touch-joystick-nub {
+  background: rgba(56, 189, 248, 0.42);
+  border: 1.5px solid rgba(224, 242, 254, 0.86);
+}
+
+.world-shell--origami-grove .touch-joystick-base {
+  background: rgba(255, 250, 240, 0.34);
+  border: 1.5px solid rgba(180, 83, 9, 0.42);
+}
+
+.world-shell--origami-grove .touch-joystick-base.is-dragging {
+  background: rgba(255, 250, 240, 0.52);
+  border-color: rgba(180, 83, 9, 0.78);
+}
+
+.world-shell--origami-grove .touch-joystick-arrows {
+  stroke: rgba(92, 54, 24, 0.5);
+}
+
+.world-shell--origami-grove .touch-joystick-nub {
+  background: rgba(217, 119, 6, 0.46);
+  border: 1.5px solid rgba(255, 252, 245, 0.9);
+}
+
+.world-shell--royal-india .touch-joystick-base {
+  background: rgba(24, 15, 11, 0.36);
+  border: 1.5px solid rgba(244, 199, 92, 0.5);
+}
+
+.world-shell--royal-india .touch-joystick-base.is-dragging {
+  background: rgba(24, 15, 11, 0.52);
+  border-color: rgba(244, 199, 92, 0.85);
+}
+
+.world-shell--royal-india .touch-joystick-nub {
+  background: rgba(224, 165, 52, 0.5);
+  border: 1.5px solid rgba(255, 248, 235, 0.88);
 }
 
 .world-shell--choco-island .completion-toast {
@@ -3644,15 +3749,7 @@ body.choco-telescope-mode .choco-postcard-frame {
 
 @media (max-width: 640px) {
   .ice-camera-controls {
-    right: calc(env(safe-area-inset-right, 0px) + 12px);
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
-    gap: 6px;
-  }
-
-  .ice-camera-controls button {
-    padding: 7px 11px;
-    min-height: 36px;
-    font-size: 11.5px;
+    display: none;
   }
 }
 
@@ -3670,14 +3767,26 @@ body.choco-telescope-mode .choco-postcard-frame {
   min-height: 40px;
   border-radius: 999px;
   border: 1px solid rgba(52, 245, 197, 0.55);
-  background: rgba(7, 20, 41, 0.82);
+  background: rgba(7, 20, 41, 0.88);
   color: #e0f2fe;
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  backdrop-filter: blur(8px);
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+@media (max-width: 640px) {
+  .ice-touch-actions {
+    right: calc(env(safe-area-inset-right, 0px) + 14px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+    gap: 6px;
+  }
+  .ice-touch-btn {
+    padding: 7px 12px;
+    min-height: 36px;
+    font-size: 11.5px;
+  }
 }
 
 .ice-touch-btn.is-active {
@@ -5609,13 +5718,18 @@ body.choco-telescope-mode .choco-postcard-frame {
 }
 
 .world-shell--aether-sky-forge .touch-joystick-base {
-  background: rgba(19, 25, 36, 0.58);
-  border: 1px solid rgba(201, 146, 56, 0.62);
+  background: rgba(19, 25, 36, 0.36);
+  border: 1.5px solid rgba(201, 146, 56, 0.5);
+}
+
+.world-shell--aether-sky-forge .touch-joystick-base.is-dragging {
+  background: rgba(19, 25, 36, 0.52);
+  border-color: rgba(236, 193, 101, 0.82);
 }
 
 .world-shell--aether-sky-forge .touch-joystick-nub {
-  background: rgba(46, 139, 130, 0.68);
-  border: 1px solid rgba(236, 193, 101, 0.85);
+  background: rgba(46, 139, 130, 0.54);
+  border: 1.5px solid rgba(236, 193, 101, 0.88);
 }
 
 .skyforge-zone-line {
@@ -6133,13 +6247,13 @@ body.choco-telescope-mode .choco-postcard-frame {
   }
   .world-shell--aether-sky-forge .touch-joystick-base {
     left: calc(env(safe-area-inset-left, 0px) + 16px);
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
-    width: 96px;
-    height: 96px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+    width: 92px;
+    height: 92px;
   }
   .world-shell--aether-sky-forge .touch-joystick-nub {
-    width: 46px;
-    height: 46px;
+    width: 38px;
+    height: 38px;
   }
   .skyforge-minimap-pill {
     right: calc(env(safe-area-inset-right, 0px) + 16px);

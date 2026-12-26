@@ -523,12 +523,12 @@ export function DirigibleAirship() {
       _desiredCam.set(0, 96 * Math.max(1, portraitScale * 0.78), 152 * Math.max(1, portraitScale * 0.78))
       _lookTarget.set(0, 8, -16)
     } else {
-      // Gentle yaw catch-up behind the craft only when flying forward relative to camera (never fights strafing/reversing!)
-      if (!draggingRef.current && airshipState.speed > 2.5 && moveForward > 0.45 && Math.abs(moveRight) < 0.35) {
+      // Gentle yaw catch-up only when flying nearly straight forward (never curves diagonals!)
+      if (!draggingRef.current && airshipState.speed > 2.5 && moveForward > 0.65 && Math.abs(moveRight) < 0.14) {
         let diff = airshipState.yaw - skyCameraState.orbitYaw
         while (diff > Math.PI) diff -= Math.PI * 2
         while (diff < -Math.PI) diff += Math.PI * 2
-        skyCameraState.orbitYaw += diff * (1 - Math.exp(-1.1 * dt))
+        skyCameraState.orbitYaw += diff * (1 - Math.exp(-0.9 * dt))
       }
 
       if (skyCameraState.introActive) {

@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useKeyboardControls } from '@react-three/drei'
 import { Group, MathUtils, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import type { Controls } from '../../input/controls'
@@ -12,7 +12,6 @@ import {
   JUMP_SPEED,
   SUMMIT_POS,
   TRAVELER_SPEED,
-  TURN_SPEED,
   WORLD_PLAY_HALF_X,
   WORLD_PLAY_HALF_Z,
 } from './islandConfig'
@@ -35,10 +34,13 @@ import {
   updateOrigamiAmbience,
 } from './origamiAudio'
 import { stopOrigamiTour } from './tour'
+import { GLIDE_RINGS, THERMAL_SPOTS, glideRingRuntime } from './glideRings'
 
 const tmpWakePos = new Vector3()
+const tmpCamDir = new Vector3()
 
 export function OrigamiTraveler() {
+  const { camera } = useThree()
   const rootRef = useRef<Group>(null)
   const humanRef = useRef<Group>(null)
   const boatRef = useRef<Group>(null)
@@ -49,9 +51,15 @@ export function OrigamiTraveler() {
   const wakeRef = useRef<Group>(null)
   const [, getKeys] = useKeyboardControls<Controls>()
 
-  const wakeIndices = useMemo(() => [0, 1, 2], [])
+  const wakeIndices = useMemo(() => [0, 1, 2, 3, 4], [])
   const prevWaterRef = useRef(false)
   const stepAccumRef = useRef(0)
+  const toriiChimeAtRef = useRef(-10)
+  const bowSprayRef = useRef<Group>(null)
+  const ringComboRef = useRef(0)
+  const lastRingTimeRef = useRef(-10)
+  const trailLeftRef = useRef<Mesh>(null)
+  const trailRightRef = useRef<Mesh>(null)
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05)
@@ -59,43 +67,33 @@ export function OrigamiTraveler() {
     const controlsEnabled = useGameStore.getState().controlsEnabled
     const store = useOrigamiStore.getState()
 
-    let throttle = 0
-    let steer = 0 // +1 = turn left (CCW), -1 = turn right (CW)
+    let rawFwd = 0
+    let rawRight = 0 // +1 = screen right, -1 = screen left
     let driftHeld = false
 
     if (controlsEnabled) {
       const keys = getKeys()
-      if (keys.forward) throttle += 1
-      if (keys.back) throttle -= 0.72
-      if (keys.left) steer += 1
-      if (keys.right) steer -= 1
+      if (keys.forward) rawFwd += 1
+      if (keys.back) rawFwd -= 1
+      if (keys.right) rawRight += 1
+      if (keys.left) rawRight -= 1
       driftHeld = Boolean(keys.drift)
 
-      // Merge touch joystick seamlessly (steer is left-positive)
-      if (Math.hypot(touchInput.steer, touchInput.throttle) > 0.08) {
-        steer += touchInput.steer
-        throttle += touchInput.throttle
+      // Merge touch joystick seamlessly (touchInput.steer is left-positive)
+      if (Math.hypot(touchInput.steer, touchInput.throttle) > 0.06) {
+        rawFwd += touchInput.throttle
+        rawRight -= touchInput.steer
       }
       if (touchInput.drift) driftHeld = true
     }
 
-    const hasManualInput = Math.abs(throttle) > 0.06 || Math.abs(steer) > 0.06
+    const inputMag = Math.hypot(rawFwd, rawRight)
+    const hasManualInput = inputMag > 0.08
     if (hasManualInput) {
       cancelArrivalIntro()
       travelerState.targetX = null
       travelerState.targetZ = null
       if (store.tourActive) stopOrigamiTour(true)
-    }
-
-    // HEADING-RELATIVE STEERING:
-    // A/D rotate the character's facing direction smoothly; W/S walk forward/back along heading!
-    if (Math.abs(steer) > 0.04) {
-      const turnMult = travelerState.onWater ? 0.92 : 1.0
-      travelerState.yaw += Math.max(-1, Math.min(1, steer)) * TURN_SPEED * turnMult * dt
-      // Gently relax any temporary mouse free-look offset back behind character shoulder
-      travelerState.orbitYawOffset = MathUtils.damp(travelerState.orbitYawOffset, 0, 3.2, dt)
-    } else if (Math.abs(throttle) > 0.08) {
-      travelerState.orbitYawOffset = MathUtils.damp(travelerState.orbitYawOffset, 0, 2.4, dt)
     }
 
     const boostMult = store.speedBoostActive ? GLIDE_BOOST_MULT : 1
@@ -105,27 +103,62 @@ export function OrigamiTraveler() {
     let desiredVZ = 0
 
     if (hasManualInput) {
-      // Exact forward direction the character is pointing: (sin(yaw), cos(yaw))
-      const fwdX = Math.sin(travelerState.yaw)
-      const fwdZ = Math.cos(travelerState.yaw)
-      const moveAmt = Math.max(-0.75, Math.min(1, throttle))
-      desiredVX = fwdX * moveAmt * baseSpeed
-      desiredVZ = fwdZ * moveAmt * baseSpeed
-    } else if (controlsEnabled && travelerState.targetX !== null && travelerState.targetZ !== null) {
-      // Click-to-walk smoothly turns character toward target & walks straight there!
-      const dx = travelerState.targetX - travelerState.x
-      const dz = travelerState.targetZ - travelerState.z
-      const dist = Math.hypot(dx, dz)
-      if (dist > 1.0) {
-        const targetYaw = Math.atan2(dx, dz)
-        travelerState.yaw += shortestAngleDiff(travelerState.yaw, targetYaw) * Math.min(1, dt * 7.5)
-        const moveScale = Math.min(1, dist / 3.8)
-        desiredVX = (dx / dist) * baseSpeed * moveScale
-        desiredVZ = (dz / dist) * baseSpeed * moveScale
-        travelerState.orbitYawOffset = MathUtils.damp(travelerState.orbitYawOffset, 0, 1.8, dt)
-      } else {
-        travelerState.targetX = null
-        travelerState.targetZ = null
+      // Lock camera-relative basis yaw when movement starts (refreshing when idle or dragging camera)
+      // so pushing joystick top-right always glides dead-straight diagonally with zero spinning!
+      if (!travelerState.manualMoveActive || travelerState.userDragging) {
+        camera.getWorldDirection(tmpCamDir)
+        if (Math.hypot(tmpCamDir.x, tmpCamDir.z) > 1e-4) {
+          travelerState.moveRefYaw = Math.atan2(tmpCamDir.x, tmpCamDir.z)
+        }
+      }
+      travelerState.manualMoveActive = true
+      travelerState.lockChaseYaw = Math.abs(rawRight) > 0.14 || rawFwd < 0.25
+
+      const refYaw = travelerState.moveRefYaw
+      const camFwdX = Math.sin(refYaw)
+      const camFwdZ = Math.cos(refYaw)
+      const camRightX = -Math.cos(refYaw)
+      const camRightZ = Math.sin(refYaw)
+
+      const nf = rawFwd / inputMag
+      const nr = rawRight / inputMag
+      const wishX = camFwdX * nf + camRightX * nr
+      const wishZ = camFwdZ * nf + camRightZ * nr
+      const wLen = Math.hypot(wishX, wishZ) || 1
+      const ux = wishX / wLen
+      const uz = wishZ / wLen
+      const speedAmt = Math.min(1, inputMag)
+
+      const targetYaw = Math.atan2(ux, uz)
+      const turnSmooth = travelerState.onWater ? 7.6 : 10.5
+      travelerState.yaw += shortestAngleDiff(travelerState.yaw, targetYaw) * Math.min(1, dt * turnSmooth)
+
+      desiredVX = ux * speedAmt * baseSpeed
+      desiredVZ = uz * speedAmt * baseSpeed
+
+      // Gently relax temporary free-look offset only when walking straight forward
+      if (!travelerState.lockChaseYaw && !travelerState.userDragging) {
+        travelerState.orbitYawOffset = MathUtils.damp(travelerState.orbitYawOffset, 0, 2.0, dt)
+      }
+    } else {
+      travelerState.manualMoveActive = false
+      travelerState.lockChaseYaw = false
+      if (controlsEnabled && travelerState.targetX !== null && travelerState.targetZ !== null) {
+        // Click-to-walk smoothly turns character toward target & walks straight there!
+        const dx = travelerState.targetX - travelerState.x
+        const dz = travelerState.targetZ - travelerState.z
+        const dist = Math.hypot(dx, dz)
+        if (dist > 1.0) {
+          const targetYaw = Math.atan2(dx, dz)
+          travelerState.yaw += shortestAngleDiff(travelerState.yaw, targetYaw) * Math.min(1, dt * 7.5)
+          const moveScale = Math.min(1, dist / 3.8)
+          desiredVX = (dx / dist) * baseSpeed * moveScale
+          desiredVZ = (dz / dist) * baseSpeed * moveScale
+          travelerState.orbitYawOffset = MathUtils.damp(travelerState.orbitYawOffset, 0, 1.8, dt)
+        } else {
+          travelerState.targetX = null
+          travelerState.targetZ = null
+        }
       }
     }
 
@@ -182,25 +215,75 @@ export function OrigamiTraveler() {
 
     const spd = Math.hypot(travelerState.vx, travelerState.vz)
     travelerState.speed = spd
-    if (spd > 0.35 || Math.abs(steer) > 0.08) {
+    if (spd > 0.35) {
       travelerState.walkCycle += dt * (travelerState.onWater ? 4 : Math.max(4, spd * 0.72))
-      if (spd > 0.35) {
-        stepAccumRef.current += dt * spd
-        if (stepAccumRef.current > 4.8) {
-          stepAccumRef.current = 0
-          playPaperStepSound(travelerState.onWater)
-        }
+      stepAccumRef.current += dt * spd
+      if (stepAccumRef.current > 4.8) {
+        stepAccumRef.current = 0
+        playPaperStepSound(travelerState.onWater)
       }
     }
 
-    updateOrigamiAmbience(travelerState.onWater, spd)
+    updateOrigamiAmbience(travelerState.onWater, spd, travelerState.x, travelerState.z)
 
-    // Check Waterfall Bell Summit arrival
+    // Check golden wind-gates for thermal lift, forward surge & ascending combo koto chord!
+    for (let i = 0; i < GLIDE_RINGS.length; i++) {
+      const r = GLIDE_RINGS[i]
+      if (t - glideRingRuntime.lastHitAt[i] < 1.2) continue
+      const dr = Math.hypot(
+        travelerState.x - r.position[0],
+        travelerState.y + 1.2 - r.position[1],
+        travelerState.z - r.position[2],
+      )
+      if (dr < r.radius + 1.4) {
+        glideRingRuntime.lastHitAt[i] = t
+        glideRingRuntime.pulseEnergy = 1
+        if (t - lastRingTimeRef.current < 8.5) {
+          ringComboRef.current = Math.min(6, ringComboRef.current + 1)
+        } else {
+          ringComboRef.current = 0
+        }
+        lastRingTimeRef.current = t
+        travelerState.grounded = false
+        travelerState.vy = Math.max(travelerState.vy, 7.6)
+        const fwdBoost = 19.5 + ringComboRef.current * 0.85
+        travelerState.vx = Math.sin(travelerState.yaw) * fwdBoost
+        travelerState.vz = Math.cos(travelerState.yaw) * fwdBoost
+        playKotoChime((r.noteIdx + ringComboRef.current) % 8, true)
+      }
+    }
+
+    // Gentle rising air inside thermal updraft columns when airborne / gliding
+    if (!travelerState.grounded) {
+      for (const spot of THERMAL_SPOTS) {
+        const dtH = Math.hypot(travelerState.x - spot[0], travelerState.z - spot[2])
+        if (dtH < 4.5 && travelerState.y >= spot[1] - 1 && travelerState.y <= spot[1] + 15) {
+          travelerState.vy = Math.max(travelerState.vy, 5.2)
+          break
+        }
+      }
+    }
+    glideRingRuntime.pulseEnergy = MathUtils.damp(glideRingRuntime.pulseEnergy, 0, 3.8, dt)
+
+    // Soft wind-bell koto chime when breezing past the Senbon Torii Ridge
+    if (spd > 2.2 && t - toriiChimeAtRef.current > 7.5) {
+      const dTorii = Math.hypot(travelerState.x - -27, travelerState.z - -31)
+      if (dTorii < 9.5) {
+        toriiChimeAtRef.current = t
+        playKotoChime(3, false)
+      }
+    }
+
+    // Check Waterfall Bell Summit arrival & interactive Bell Shrine proximity
     const dSummit = Math.hypot(travelerState.x - SUMMIT_POS[0], travelerState.z - SUMMIT_POS[1])
     if (dSummit < 10.5 && travelerState.y > 18 && !travelerState.summitReachedOnce) {
       travelerState.summitReachedOnce = true
       store.showSummitToast()
       playKotoChime(6, true)
+    }
+    const nearBell = dSummit < 9.5 && travelerState.y > 16
+    if (store.nearBellShrine !== nearBell) {
+      store.setNearBellShrine(nearBell)
     }
 
     // Collectible Golden Paper Cranes
@@ -275,13 +358,13 @@ export function OrigamiTraveler() {
         rootRef.current.rotation.z,
         travelerState.onWater
           ? Math.sin(t * 2.1) * 0.05
-          : -steer * 0.14 + Math.sin(travelerState.walkCycle) * 0.035 * Math.min(1, spd / 6),
+          : -MathUtils.clamp(rawRight, -1, 1) * 0.12 + Math.sin(travelerState.walkCycle) * 0.035 * Math.min(1, spd / 6),
         8,
         dt,
       )
       rootRef.current.rotation.x = MathUtils.damp(
         rootRef.current.rotation.x,
-        glidingNow ? 0.26 : Math.min(0.12, throttle * 0.08),
+        glidingNow ? 0.26 : Math.min(0.12, (spd / Math.max(1, baseSpeed)) * 0.08),
         8,
         dt,
       )
@@ -309,6 +392,19 @@ export function OrigamiTraveler() {
       wingLeftRef.current.visible = gm > 0.05
       wingRightRef.current.visible = gm > 0.05
     }
+    if (trailLeftRef.current && trailRightRef.current) {
+      const showTrail = gm > 0.45 && spd > 2.0
+      trailLeftRef.current.visible = showTrail
+      trailRightRef.current.visible = showTrail
+      if (showTrail) {
+        const stretch = Math.min(1.6, 0.75 + spd * 0.05 + glideRingRuntime.pulseEnergy * 0.45)
+        const pulse = 0.36 + Math.sin(t * 15) * 0.08 + glideRingRuntime.pulseEnergy * 0.25
+        trailLeftRef.current.scale.set(1, 1, stretch)
+        trailRightRef.current.scale.set(1, 1, stretch)
+        ;(trailLeftRef.current.material as { opacity: number }).opacity = Math.min(0.85, pulse)
+        ;(trailRightRef.current.material as { opacity: number }).opacity = Math.min(0.85, pulse)
+      }
+    }
 
     if (capeRef.current) {
       capeRef.current.rotation.x = 0.22 + Math.min(0.65, spd * 0.036) + Math.sin(t * 5.2) * 0.07
@@ -325,16 +421,30 @@ export function OrigamiTraveler() {
     }
 
     if (wakeRef.current) {
-      wakeRef.current.visible = bm > 0.3 && spd > 0.5
-      if (wakeRef.current.visible) {
+      const showWake = bm > 0.3 && spd > 0.45
+      wakeRef.current.visible = showWake
+      if (showWake) {
+        const speedRatio = Math.min(1.4, spd / 11)
         wakeRef.current.children.forEach((w, idx) => {
-          const cycle = (t * 1.9 + idx * 0.33) % 1
-          tmpWakePos.set(0, 0.08, -1.4 - cycle * 2.8)
+          const cycle = (t * (1.55 + speedRatio * 0.4) + idx * (1 / wakeIndices.length)) % 1
+          tmpWakePos.set(0, 0.08, -1.25 - cycle * (4.6 + speedRatio * 1.4))
           w.position.copy(tmpWakePos)
-          const sc = (0.45 + cycle * 1.4) * (1 - cycle * 0.45)
-          w.scale.set(sc, 0.08, sc * 0.55)
+          const sc = (0.55 + cycle * 2.15) * (1 - cycle * 0.18)
+          w.scale.set(sc, 0.08, sc * 0.48)
           w.rotation.y = Math.PI
+          const mat = (w as Mesh).material as { opacity?: number } | undefined
+          if (mat && typeof mat.opacity === 'number') {
+            mat.opacity = (1 - cycle) * 0.62
+          }
         })
+      }
+    }
+    if (bowSprayRef.current) {
+      const showSpray = bm > 0.35 && spd > 1.2
+      bowSprayRef.current.visible = showSpray
+      if (showSpray) {
+        const flutter = 0.88 + Math.sin(t * 14) * 0.14
+        bowSprayRef.current.scale.set(flutter, 1, Math.min(1.35, 0.75 + spd * 0.04))
       }
     }
   })
@@ -417,6 +527,10 @@ export function OrigamiTraveler() {
             <boxGeometry args={[1, 1, 1]} />
             <meshStandardMaterial color={orig.vermilion} roughness={0.58} />
           </mesh>
+          <mesh ref={trailLeftRef} position={[-2.55, 0.02, -1.65]} rotation={[-Math.PI / 2, 0, -0.06]} visible={false}>
+            <planeGeometry args={[0.18, 3.0]} />
+            <meshBasicMaterial color={orig.goldBright} transparent opacity={0.42} depthWrite={false} side={2} />
+          </mesh>
         </group>
         <group ref={wingRightRef} position={[0.65, 1.68, -0.1]} visible={false}>
           <mesh position={[1.4, 0, -0.1]} rotation={[0, 0, -Math.PI / 2]} scale={[0.18, 2.8, 1.4]} castShadow>
@@ -426,6 +540,10 @@ export function OrigamiTraveler() {
           <mesh position={[0.95, 0.04, 0.32]} scale={[1.8, 0.08, 0.18]}>
             <boxGeometry args={[1, 1, 1]} />
             <meshStandardMaterial color={orig.vermilion} roughness={0.58} />
+          </mesh>
+          <mesh ref={trailRightRef} position={[2.55, 0.02, -1.65]} rotation={[-Math.PI / 2, 0, 0.06]} visible={false}>
+            <planeGeometry args={[0.18, 3.0]} />
+            <meshBasicMaterial color={orig.goldBright} transparent opacity={0.42} depthWrite={false} side={2} />
           </mesh>
         </group>
       </group>
@@ -458,14 +576,24 @@ export function OrigamiTraveler() {
         </mesh>
       </group>
 
-      {/* Trailing folded wake chevrons */}
+      {/* Trailing expanding curved wake arcs & angled bow-spray foam ribbons */}
       <group ref={wakeRef} visible={false}>
         {wakeIndices.map((idx) => (
           <mesh key={idx} rotation={[Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.58, 0.78, 3]} />
-            <meshStandardMaterial color="#f4e6c8" roughness={0.58} transparent opacity={0.65} flatShading />
+            <torusGeometry args={[0.92, 0.12, 4, 12, Math.PI]} />
+            <meshBasicMaterial color="#eef6fa" transparent opacity={0.55} depthWrite={false} />
           </mesh>
         ))}
+      </group>
+      <group ref={bowSprayRef} visible={false} position={[0, 0.1, 0.7]}>
+        <mesh position={[-0.95, 0, -0.9]} rotation={[-Math.PI / 2, 0, 0.44]}>
+          <planeGeometry args={[0.26, 2.7]} />
+          <meshBasicMaterial color="#f5f9fc" transparent opacity={0.55} depthWrite={false} />
+        </mesh>
+        <mesh position={[0.95, 0, -0.9]} rotation={[-Math.PI / 2, 0, -0.44]}>
+          <planeGeometry args={[0.26, 2.7]} />
+          <meshBasicMaterial color="#f5f9fc" transparent opacity={0.55} depthWrite={false} />
+        </mesh>
       </group>
     </group>
   )

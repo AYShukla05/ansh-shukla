@@ -25,6 +25,10 @@ export interface TravelerRuntimeState {
   cameraYaw: number
   cameraPitch: number
   cameraDistance: number
+  manualMoveActive: boolean
+  lockChaseYaw: boolean
+  moveRefYaw: number
+  userDragging: boolean
   snapCameraPending: boolean
   arrivalIntroActive: boolean
   arrivalIntroT: number
@@ -53,6 +57,10 @@ export const travelerState: TravelerRuntimeState = {
   cameraYaw: SPAWN_YAW + Math.PI,
   cameraPitch: 0.28,
   cameraDistance: 21,
+  manualMoveActive: false,
+  lockChaseYaw: false,
+  moveRefYaw: SPAWN_YAW,
+  userDragging: false,
   snapCameraPending: true,
   arrivalIntroActive: false,
   arrivalIntroT: 0,
@@ -80,6 +88,10 @@ export function resetTravelerSpawn(): void {
   travelerState.cameraYaw = SPAWN_YAW + Math.PI
   travelerState.cameraPitch = 0.28
   travelerState.cameraDistance = 21
+  travelerState.manualMoveActive = false
+  travelerState.lockChaseYaw = false
+  travelerState.moveRefYaw = SPAWN_YAW
+  travelerState.userDragging = false
   travelerState.snapCameraPending = true
   travelerState.summitReachedOnce = false
 }
@@ -122,10 +134,10 @@ export function teleportToSpot(x: number, z: number, lookAtX = 0, lookAtZ = 0): 
 }
 
 export function teleportToSummit(): void {
-  const sx = SUMMIT_POS[0]
-  const sz = SUMMIT_POS[1] + 2.5
-  // Face south-west right across the waterfall drop, Grand Pagoda, lagoon & floating barges!
-  const lookYaw = Math.atan2(-26, 72)
+  const sx = SUMMIT_POS[0] - 8.2
+  const sz = SUMMIT_POS[1] + 5.2
+  // Camera sits west of the Bell Shrine overlooking both the shrine, Grand Pagoda & lagoon!
+  const lookYaw = Math.atan2(10, 52)
   travelerState.x = sx
   travelerState.z = sz
   travelerState.y = getWalkSurfaceHeight(sx, sz)
@@ -142,8 +154,8 @@ export function teleportToSummit(): void {
   travelerState.targetZ = null
   travelerState.orbitYawOffset = 0
   travelerState.cameraYaw = lookYaw + Math.PI
-  travelerState.cameraPitch = 0.25
-  travelerState.cameraDistance = 24
+  travelerState.cameraPitch = 0.28
+  travelerState.cameraDistance = 17.5
   travelerState.snapCameraPending = true
 }
 

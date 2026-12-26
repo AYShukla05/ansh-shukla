@@ -28,8 +28,14 @@ import {
   triggerTravelerHop,
 } from './travelerState'
 import { useOrigamiStore } from './origamiStore'
-import { disposeOrigamiAudio, playKotoChime, playOrigamiDiscoverySound } from './origamiAudio'
+import {
+  disposeOrigamiAudio,
+  playKotoChime,
+  playOrigamiDiscoverySound,
+  playTempleBell,
+} from './origamiAudio'
 import { startOrigamiTour, stopOrigamiTour } from './tour'
+import { glideRingRuntime } from './glideRings'
 import type { WorldComponentProps } from '../../config/worldRegistry'
 import './ui/origami.css'
 
@@ -56,6 +62,7 @@ export function OrigamiGroveWorld({ onEnterWorld, onExitWorld }: WorldComponentP
   const hudHidden = useOrigamiStore((s) => s.hudHidden)
   const portalOpen = useOrigamiStore((s) => s.portalOpen)
   const nearPortal = useOrigamiStore((s) => s.nearPortal)
+  const nearBellShrine = useOrigamiStore((s) => s.nearBellShrine)
   const isBoatMode = useOrigamiStore((s) => s.isBoatMode)
   const isGliding = useOrigamiStore((s) => s.isGliding)
   const cranesToastVisible = useOrigamiStore((s) => s.cranesToastVisible)
@@ -83,6 +90,7 @@ export function OrigamiGroveWorld({ onEnterWorld, onExitWorld }: WorldComponentP
 
   useEffect(() => {
     resetTravelerSpawn()
+    glideRingRuntime.reset()
     useOrigamiStore.getState().resetTransientState()
 
     let handledDeepLink = false
@@ -135,6 +143,7 @@ export function OrigamiGroveWorld({ onEnterWorld, onExitWorld }: WorldComponentP
 
     return () => {
       stopOrigamiTour(false)
+      glideRingRuntime.reset()
       disposeOrigamiAudio()
       useOrigamiStore.getState().resetTransientState()
     }
@@ -251,6 +260,9 @@ export function OrigamiGroveWorld({ onEnterWorld, onExitWorld }: WorldComponentP
       } else if (e.code === 'KeyT') {
         store.cycleMood()
         playKotoChime(2, false)
+      } else if (e.code === 'KeyR' && store.nearBellShrine) {
+        store.ringBell()
+        playTempleBell()
       } else if (e.code === 'Space' || e.code === 'KeyF') {
         triggerTravelerHop()
       } else if (e.code === 'KeyG' || ((e.code === 'KeyE' || e.code === 'Enter') && store.nearPortal && !nearBuildingId)) {
@@ -302,10 +314,23 @@ export function OrigamiGroveWorld({ onEnterWorld, onExitWorld }: WorldComponentP
               <strong>Press E or Tap</strong>
             </button>
           )}
+          {!anyModalOpen && nearBellShrine && !nearPortal && (
+            <button
+              type="button"
+              className="orig-bell-prompt"
+              onClick={() => {
+                useOrigamiStore.getState().ringBell()
+                playTempleBell()
+              }}
+            >
+              <span>Waterfall Bell</span>
+              <strong>Press R or Tap to Ring</strong>
+            </button>
+          )}
           {!anyModalOpen && (
             <OnboardingHint
-              desktopHint="W/S forward-back · A/D turn · Drag to look · Space glide · T lighting · E enter · G worlds"
-              touchHint="Joystick to steer & sail · tap ENTER to unfold & read"
+              desktopHint="WASD move · Drag to look · Space glide through gold rings · T mood · E enter · G worlds"
+              touchHint="Drag joystick any direction · tap ENTER to open"
             />
           )}
           <AudioControl soundscapeName="Washi Breeze & Koto Chimes" />

@@ -54,6 +54,12 @@ export const carState = {
   /** True while the drift key is held, turning, and moving fast enough to
    * matter — read by TireTrails to widen/darken the marks it lays down. */
   drifting: false,
+  /** True while joystick drives diagonally/laterally so chase camera stays rock-steady. */
+  lockChaseYaw: false,
+  /** Chase camera reference yaw kept steady during diagonal joystick holds. */
+  chaseYaw: SPAWN_YAW,
+  /** Locked world-direction yaw captured at start of a joystick drag. */
+  moveRefYaw: SPAWN_YAW,
 }
 
 /** Re-parks the car at the Garage. carState is a module-level singleton
@@ -68,4 +74,7 @@ export function resetCarSpawn() {
   carState.yaw = spawn.yaw
   carState.speed = 0
   carState.drifting = false
+  carState.lockChaseYaw = false
+  carState.chaseYaw = spawn.yaw
+  carState.moveRefYaw = spawn.yaw
 }

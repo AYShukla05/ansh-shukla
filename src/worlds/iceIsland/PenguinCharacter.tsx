@@ -1,7 +1,7 @@
 import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useKeyboardControls } from '@react-three/drei'
-import type { Group } from 'three'
+import { Vector3, type Group } from 'three'
 import { Controls } from '../../input/controls'
 import { touchInput } from '../../input/touchState'
 import { useGameStore } from '../../store/useGameStore'
@@ -11,7 +11,7 @@ import { getIceFactor, getSummitChuteMask, isOnIce, SUMMIT_CHUTE_POINTS } from '
 import { getStructureColliders } from './structureColliders'
 import { isPenguinAtSummit, penguinState, penguinStats, triggerPenguinHop, clearWalkTarget, walkTargetState, type PenguinSurface } from './penguinState'
 import { iceTourGlideState, iceTourSlideState, stopIceTour } from './tour'
-import { cancelArrivalIntro } from './cameraMode'
+import { cameraModeState, cancelArrivalIntro } from './cameraMode'
 import { PenguinModel } from './PenguinModel'
 import { useIceShowcaseStore } from './iceShowcaseState'
 import { playSnowLandSound, playSummitFanfare } from './polarAudio'
@@ -22,11 +22,13 @@ const WALK_ACCEL = 78
 const WALK_FRICTION = 68
 const SLIDE_ACCEL = 54
 const SLIDE_DRAG = 14
-const TURN_RATE = 2.85
-const SLIDE_TURN_RATE = 2.15
+const CAMERA_TURN_SMOOTH = 9.4
+const SLIDE_TURN_SMOOTH = 6.8
 const CHARACTER_RADIUS = 1.45
 const OCEAN_FLOOR_Y = -0.35
 const OCEAN_SURFACE_Y = -0.32
+
+const _camDir = new Vector3()
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v))
@@ -41,6 +43,7 @@ function shortestAngleDiff(from: number, to: number): number {
 const GRAVITY = 26
 
 export function PenguinCharacter() {
+  const { camera } = useThree()
   const groupRef = useRef<Group>(null)
   const [, getKeys] = useKeyboardControls<Controls>()
   const prevGroundYRef = useRef<number>(penguinState.position.y)
@@ -54,22 +57,24 @@ export function PenguinCharacter() {
     const rushScale = auroraRush ? 1.2 : 1.0
     const keys = getKeys()
 
-    let throttle = 0
-    let turn = 0
+    let rawFwd = 0
+    let rawRight = 0
     let slideKey = false
 
     if (controlsEnabled) {
-      if (keys.forward) throttle += 1
-      if (keys.back) throttle -= 1
-      throttle = clamp(throttle + touchInput.throttle, -1, 1)
+      if (keys.forward) rawFwd += 1
+      if (keys.back) rawFwd -= 1
+      rawFwd = clamp(rawFwd + touchInput.throttle, -1, 1)
 
-      if (keys.left) turn += 1
-      if (keys.right) turn -= 1
-      turn = clamp(turn + touchInput.steer, -1, 1)
+      if (keys.right) rawRight += 1
+      if (keys.left) rawRight -= 1
+      // touchInput.steer is left-positive (+left / -right)
+      rawRight = clamp(rawRight - touchInput.steer, -1, 1)
 
       slideKey = Boolean(keys.drift || touchInput.drift)
 
-      if (Math.abs(throttle) > 0.05 || Math.abs(turn) > 0.05 || slideKey) {
+      const hasManualInput = Math.hypot(rawFwd, rawRight) > 0.08
+      if (hasManualInput || slideKey) {
         cancelArrivalIntro()
         clearWalkTarget()
         if (showcaseState.tourActive) {
@@ -84,6 +89,8 @@ export function PenguinCharacter() {
 
     // Smooth Guided Tour aurora flight between Aurora Isle showcase stops
     if (controlsEnabled && iceTourGlideState.active) {
+      cameraModeState.manualMoveActive = false
+      cameraModeState.lockChaseYaw = false
       const rawT = Math.min(
         1,
         (performance.now() - iceTourGlideState.startedAt) / (iceTourGlideState.duration * 1000),
@@ -134,8 +141,17 @@ export function PenguinCharacter() {
       return
     }
 
+    // Track screen-relative desired world direction (manual input) OR autopilot target vector
+    const hasManualInput = controlsEnabled && Math.hypot(rawFwd, rawRight) > 0.08
+    let wishX = 0
+    let wishZ = 0
+    let wishMag = 0
+    let autoSlideThrottle = 0
+
     // Guided Tour Glacier Chute downhill belly-slide autopilot
     if (controlsEnabled && iceTourSlideState.active) {
+      cameraModeState.manualMoveActive = false
+      cameraModeState.lockChaseYaw = false
       const wp = SUMMIT_CHUTE_POINTS[iceTourSlideState.waypointIndex]
       if (!wp || penguinState.position.y < 3.0) {
         iceTourSlideState.active = false
@@ -151,30 +167,59 @@ export function PenguinCharacter() {
         } else {
           const wdx = activeWp[0] - penguinState.position.x
           const wdz = activeWp[1] - penguinState.position.z
-          const targetYaw = Math.atan2(wdx, wdz)
-          const diff = shortestAngleDiff(penguinState.yaw, targetYaw)
-          turn = clamp(diff * 2.5, -1, 1)
-          throttle = 1
+          const len = Math.hypot(wdx, wdz) || 1
+          wishX = wdx / len
+          wishZ = wdz / len
+          wishMag = 1
+          autoSlideThrottle = 1
           slideKey = true
         }
       }
-    }
-
-    // Click-to-walk autopilot toward clicked ground/ice destination when no manual input is active
-    if (controlsEnabled && walkTargetState.active) {
+    } else if (controlsEnabled && walkTargetState.active) {
+      // Click-to-walk autopilot toward clicked ground/ice destination
+      cameraModeState.manualMoveActive = false
+      cameraModeState.lockChaseYaw = false
       const dx = walkTargetState.x - penguinState.position.x
       const dz = walkTargetState.z - penguinState.position.z
       const dist = Math.hypot(dx, dz)
       if (dist < 2.6 || performance.now() - walkTargetState.startedAt > 14000) {
         clearWalkTarget()
       } else {
-        const targetYaw = Math.atan2(dx, dz)
-        let angleDiff = targetYaw - penguinState.yaw
-        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2
-        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2
-        turn = clamp(angleDiff * 2.2, -1, 1)
-        throttle = Math.abs(angleDiff) < 1.15 ? (dist > 14 ? 1 : 0.82) : 0.32
+        wishX = dx / dist
+        wishZ = dz / dist
+        wishMag = dist > 14 ? 1 : 0.82
       }
+    } else if (hasManualInput) {
+      // Screen-relative 360° navigation: lock moveRefYaw when manual move starts (refreshing
+      // when idle or when the user drags the camera) so top-right glides straight diagonally!
+      if (!cameraModeState.manualMoveActive || cameraModeState.userDragging) {
+        camera.getWorldDirection(_camDir)
+        if (Math.hypot(_camDir.x, _camDir.z) > 1e-4) {
+          cameraModeState.moveRefYaw = Math.atan2(_camDir.x, _camDir.z)
+        }
+      }
+      cameraModeState.manualMoveActive = true
+      cameraModeState.lockChaseYaw =
+        cameraModeState.mode === 'chase' && (Math.abs(rawRight) > 0.14 || rawFwd < 0.25)
+
+      const refYaw = cameraModeState.moveRefYaw
+      const camFwdX = Math.sin(refYaw)
+      const camFwdZ = Math.cos(refYaw)
+      const camRightX = -Math.cos(refYaw)
+      const camRightZ = Math.sin(refYaw)
+
+      const rawMag = Math.hypot(rawFwd, rawRight)
+      const nf = rawFwd / rawMag
+      const nr = rawRight / rawMag
+      wishX = camFwdX * nf + camRightX * nr
+      wishZ = camFwdZ * nf + camRightZ * nr
+      const wLen = Math.hypot(wishX, wishZ) || 1
+      wishX /= wLen
+      wishZ /= wLen
+      wishMag = Math.min(1, rawMag)
+    } else {
+      cameraModeState.manualMoveActive = false
+      cameraModeState.lockChaseYaw = false
     }
 
     if (penguinState.emoteTimer > 0) {
@@ -191,30 +236,34 @@ export function PenguinCharacter() {
 
     const wantsSlide =
       !inOceanNow &&
-      (onIceSheet || (slideKey && (Math.abs(throttle) > 0.05 || penguinState.speed > 4)))
+      (onIceSheet || (slideKey && (wishMag > 0.05 || autoSlideThrottle > 0 || penguinState.speed > 4)))
 
-    const turnSpeed = (walkTargetState.active ? 4.4 : wantsSlide ? SLIDE_TURN_RATE : TURN_RATE)
-    penguinState.yaw += turn * turnSpeed * dt
+    if (wishMag > 0.05) {
+      const targetYaw = Math.atan2(wishX, wishZ)
+      const diff = shortestAngleDiff(penguinState.yaw, targetYaw)
+      const smooth = wantsSlide ? SLIDE_TURN_SMOOTH : CAMERA_TURN_SMOOTH
+      penguinState.yaw += diff * Math.min(1, dt * smooth)
+    }
 
     const hx = Math.sin(penguinState.yaw)
     const hz = Math.cos(penguinState.yaw)
 
     if (penguinState.airborne) {
-      // Preserve glide momentum mid-air with gentle steering control
+      // Preserve glide momentum mid-air with gentle directional nudge
       const speedMag = Math.hypot(penguinState.vx, penguinState.vz)
-      const airTurn = Math.min(1, dt * 1.6)
-      if (speedMag > 0.2) {
-        penguinState.vx += (hx * speedMag - penguinState.vx) * airTurn
-        penguinState.vz += (hz * speedMag - penguinState.vz) * airTurn
+      const airTurn = Math.min(1, dt * 2.2)
+      if (speedMag > 0.2 && wishMag > 0.05) {
+        penguinState.vx += (wishX * speedMag - penguinState.vx) * airTurn
+        penguinState.vz += (wishZ * speedMag - penguinState.vz) * airTurn
       }
       penguinState.speed = Math.hypot(penguinState.vx, penguinState.vz)
     } else if (wantsSlide) {
-      // Momentum-driven belly slide: glide carries tangential momentum & speeds up down slopes
+      // Momentum-driven belly slide steered smoothly along the screen-relative wish vector
       const targetMax = (onGlacierChute ? 54 : onIceSheet ? SLIDE_MAX_SPEED : SLIDE_MAX_SPEED * 0.85) * rushScale
-      if (Math.abs(throttle) > 0.05) {
-        const thrust = throttle * SLIDE_ACCEL * rushScale * dt
-        penguinState.vx += hx * thrust
-        penguinState.vz += hz * thrust
+      if (wishMag > 0.05) {
+        const thrust = wishMag * SLIDE_ACCEL * rushScale * dt
+        penguinState.vx += wishX * thrust
+        penguinState.vz += wishZ * thrust
       } else {
         // Gentle ice drag lets you coast smoothly across the lagoon
         const curSpeed = Math.hypot(penguinState.vx, penguinState.vz)
@@ -232,33 +281,48 @@ export function PenguinCharacter() {
       penguinState.vx -= gx * 12 * dt
       penguinState.vz -= gz * 12 * dt
 
-      // Carve velocity gradually toward facing heading so steering still grips cleanly
+      // Carve velocity gradually toward wish direction (or nose heading when coasting)
       const speedMag = Math.hypot(penguinState.vx, penguinState.vz)
-      const steerAlign = Math.min(1, dt * (onIceSheet ? 2.8 : 4.2))
+      const alignX = wishMag > 0.05 ? wishX : hx
+      const alignZ = wishMag > 0.05 ? wishZ : hz
+      const steerAlign = Math.min(1, dt * (onIceSheet ? 3.2 : 4.8))
       if (speedMag > 0.2) {
-        const sign = throttle < -0.1 ? -1 : 1
-        penguinState.vx += (hx * sign * speedMag - penguinState.vx) * steerAlign
-        penguinState.vz += (hz * sign * speedMag - penguinState.vz) * steerAlign
+        penguinState.vx += (alignX * speedMag - penguinState.vx) * steerAlign
+        penguinState.vz += (alignZ * speedMag - penguinState.vz) * steerAlign
       }
 
-      if (speedMag > targetMax) {
-        const scale = targetMax / speedMag
+      const nextSpd = Math.hypot(penguinState.vx, penguinState.vz)
+      if (nextSpd > targetMax) {
+        const scale = targetMax / nextSpd
         penguinState.vx *= scale
         penguinState.vz *= scale
       }
       penguinState.speed = Math.hypot(penguinState.vx, penguinState.vz)
     } else {
-      // Crisp upright snow waddle (or ocean paddle)
+      // Crisp upright 360° snow waddle (or ocean paddle) directly toward wish vector
       const maxSpd = (inOceanNow ? WALK_MAX_SPEED * 0.78 : WALK_MAX_SPEED) * rushScale
-      const targetSpeed = throttle * maxSpd
-      const curForward = penguinState.vx * hx + penguinState.vz * hz
-      const rate = (Math.abs(targetSpeed) > Math.abs(curForward) ? WALK_ACCEL : WALK_FRICTION) * rushScale
-      const diff = targetSpeed - curForward
-      const nextForward = curForward + clamp(diff, -rate * dt, rate * dt)
-      const cleanSpeed = Math.abs(nextForward) < 0.02 && throttle === 0 ? 0 : nextForward
-      penguinState.vx = hx * cleanSpeed
-      penguinState.vz = hz * cleanSpeed
-      penguinState.speed = Math.abs(cleanSpeed)
+      const targetVx = wishX * wishMag * maxSpd
+      const targetVz = wishZ * wishMag * maxSpd
+      const rate = (wishMag > 0.05 ? WALK_ACCEL : WALK_FRICTION) * rushScale
+      const dvx = targetVx - penguinState.vx
+      const dvz = targetVz - penguinState.vz
+      const dvLen = Math.hypot(dvx, dvz)
+      const maxDv = rate * dt
+      if (dvLen > maxDv && dvLen > 1e-5) {
+        penguinState.vx += (dvx / dvLen) * maxDv
+        penguinState.vz += (dvz / dvLen) * maxDv
+      } else {
+        penguinState.vx = targetVx
+        penguinState.vz = targetVz
+      }
+      const spd = Math.hypot(penguinState.vx, penguinState.vz)
+      if (spd < 0.02 && wishMag === 0) {
+        penguinState.vx = 0
+        penguinState.vz = 0
+        penguinState.speed = 0
+      } else {
+        penguinState.speed = spd
+      }
     }
 
     const prevY = penguinState.position.y

@@ -142,7 +142,13 @@ export function CameraRig() {
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 30)
-    forwardVec.set(Math.sin(carState.yaw), 0, Math.cos(carState.yaw))
+    if (!carState.lockChaseYaw) {
+      let diff = carState.yaw - carState.chaseYaw
+      while (diff > Math.PI) diff -= Math.PI * 2
+      while (diff < -Math.PI) diff += Math.PI * 2
+      carState.chaseYaw += diff * Math.min(1, delta * 3.8)
+    }
+    forwardVec.set(Math.sin(carState.chaseYaw), 0, Math.cos(carState.chaseYaw))
 
     const perspectiveCamera = camera as THREE.PerspectiveCamera
     const speedFactor = THREE.MathUtils.clamp(Math.abs(carState.speed) / MAX_SPEED, 0, 1)

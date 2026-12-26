@@ -458,9 +458,19 @@ export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentPr
       <SummitActionPrompt />
       <OnboardingHint
         desktopHint="WASD move · Shift sprint · Space hop · Click ground to walk · M map · G portal · E enter"
-        touchHint="Drag to walk · tap ENTER to open a section"
+        touchHint="Drag joystick any direction · tap ENTER to open"
       />
-      <AudioControl soundscapeName="Candy Chimes & Surf" />
+      <AudioControl
+        soundscapeName="Candy Chimes & Surf"
+        nowPlaying={
+          lightingMode === 'morning'
+            ? 'Morning Patisserie Waltz'
+            : lightingMode === 'golden'
+              ? 'Golden Hour Marimba'
+              : 'Twilight Music Box'
+        }
+        showMusicToggle
+      />
       <CompletionToast sectionIds={districts.filter((d) => getSection(d.id)).map((d) => d.id)} />
       <div ref={htmlPortalRef} className="html-portal-layer" />
     </>

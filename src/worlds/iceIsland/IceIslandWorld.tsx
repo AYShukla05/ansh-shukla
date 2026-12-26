@@ -429,10 +429,14 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
           {!anyModalOpen && (
             <OnboardingHint
               desktopHint="WASD or click ground · Space slide · F hop · L logbook · T sky · E enter · H photo"
-              touchHint="Drag or tap ground · Belly Slide · tap ENTER to open"
+              touchHint="Drag joystick any direction · Belly Slide · Hop"
             />
           )}
-          <AudioControl soundscapeName="Polar Wind & Aurora Synth" />
+          <AudioControl
+            soundscapeName="Polar Wind, Glass Harp & Bowed-Ice Celesta"
+            nowPlaying="Nordic Glass Harp & Celesta"
+            showMusicToggle
+          />
           <CompletionToast sectionIds={districts.filter((d) => getSection(d.id)).map((d) => d.id)} />
           <div className={`completion-toast ice-summit-toast${summitToastVisible ? '' : ' completion-toast-hidden'}`}>
             <div className="completion-toast-title">Southern Alps Summit Reached</div>

@@ -203,6 +203,7 @@ export function Character() {
   const velXRef = useRef(0)
   const velZRef = useRef(0)
   const stuckAccRef = useRef(0)
+  const lastDragRef = useRef(cameraModeState.dragVersion)
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -571,10 +572,11 @@ export function Character() {
     let stepX = 0
     let stepZ = 0
 
-    const useCameraRelative = choco.moveMode === 'camera' && Math.abs(touchInput.steer) < 0.05
+    const useCameraRelative = choco.moveMode === 'camera' || touchInput.active
     const autopilotActive = controlsEnabled && !hasManualMove && walkTargetState.active
 
     if (autopilotActive) {
+      characterState.lockChaseYaw = false
       const dx = walkTargetState.x - prevX
       const dz = walkTargetState.z - prevZ
       const dist = Math.hypot(dx, dz)
@@ -606,15 +608,18 @@ export function Character() {
         velZRef.current = uz * characterState.speed
       }
     } else if (useCameraRelative && controlsEnabled) {
-      let refYaw = characterState.yaw
-      if (mode === 'orbit' || mode === 'firstperson') {
-        refYaw = cameraModeState.orbitYaw
-      } else if (mode === 'topdown') {
-        refYaw = cameraModeState.birdYaw
-      } else {
-        refYaw = cameraModeState.chaseYaw
+      // Lock the screen-relative basis yaw when a manual move starts (refreshing when idle or
+      // when the user orbits the camera) so holding a diagonal (e.g. top-right) walks razor-straight.
+      if (mode === 'firstperson') {
+        characterState.moveRefYaw = cameraModeState.orbitYaw
+      } else if (!hasManualMove || cameraModeState.dragVersion !== lastDragRef.current) {
         camera.getWorldDirection(_camDir)
+        if (Math.hypot(_camDir.x, _camDir.z) > 1e-4) {
+          characterState.moveRefYaw = Math.atan2(_camDir.x, _camDir.z)
+        }
+        lastDragRef.current = cameraModeState.dragVersion
       }
+      const refYaw = characterState.moveRefYaw
 
       const fwdX = Math.sin(refYaw)
       const fwdZ = Math.cos(refYaw)
@@ -653,9 +658,13 @@ export function Character() {
         characterState.yaw += shortestAngleDiff(characterState.yaw, targetYaw) * Math.min(1, dt * CAMERA_TURN_SMOOTH)
       }
 
+      characterState.lockChaseYaw =
+        mode === 'chase' && hasManualMove && (Math.abs(rawLeft) > 0.14 || rawFwd < 0.25)
+
       stepX = velXRef.current * dt
       stepZ = velZRef.current * dt
     } else {
+      characterState.lockChaseYaw = false
       // Classic tank steering (also used while braking when controls are disabled)
       const turn = rawLeft
       const throttle = rawFwd

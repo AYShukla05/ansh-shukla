@@ -81,9 +81,13 @@ export function NightIslandWorld({ onExitWorld, onEnterWorld }: WorldComponentPr
       />
       <OnboardingHint
         desktopHint="WASD / arrows to drive · E to enter a building"
-        touchHint="Drag to drive · tap ENTER to open a section"
+        touchHint="Drag joystick any direction · tap ENTER to open"
       />
-      <AudioControl />
+      <AudioControl
+        soundscapeName="Synthwave Night Drive · Speed-Reactive Pads & Bass"
+        nowPlaying="Synthwave Night Drive"
+        showMusicToggle
+      />
       <CompletionToast sectionIds={buildings.filter((b) => getSection(b.id)).map((b) => b.id)} />
       {/* World-space labels (building names, signpost, achievements plaque)
           portal here instead of into the canvas's own wrapper div, so they

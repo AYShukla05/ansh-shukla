@@ -567,10 +567,10 @@ export function CameraRig() {
       cameraModeState.chaseYaw = cameraModeState.orbitYaw
       lookTarget.set(px, py + LOOK_HEIGHT, pz)
     } else {
-      // Hold chase yaw steady while backing straight out of tight spaces like balconies
-      if (!characterState.backingUp) {
+      // Hold chase yaw steady while backing out or holding diagonal/lateral inputs
+      if (!characterState.backingUp && !characterState.lockChaseYaw) {
         const diff = shortestAngleDiff(cameraModeState.chaseYaw, characterState.yaw)
-        const rate = characterState.speed > 1.5 ? CHASE_YAW_RATE : CHASE_YAW_RATE * 0.45
+        const rate = characterState.speed > 1.5 ? CHASE_YAW_RATE * 0.45 : CHASE_YAW_RATE * 0.25
         cameraModeState.chaseYaw += diff * (1 - Math.exp(-rate * dt))
       }
       forward.set(Math.sin(cameraModeState.chaseYaw), 0, Math.cos(cameraModeState.chaseYaw))

@@ -16,8 +16,13 @@ const DOUBLE_TAP_DIST = 24
 export const cameraModeState = {
   mode: 'chase' as CameraMode,
   previousMode: 'chase' as CameraMode,
+  chaseYaw: 0,
   orbitYaw: 0,
   orbitPitch: 0,
+  moveRefYaw: 0,
+  manualMoveActive: false,
+  lockChaseYaw: false,
+  userDragging: false,
   snapPending: true,
   introActive: false,
   introProgress: 0,
@@ -37,7 +42,11 @@ function clampPitch(pitch: number) {
 export function startArrivalIntro(): void {
   cameraModeState.mode = 'chase'
   cameraModeState.previousMode = 'chase'
+  cameraModeState.chaseYaw = penguinState.yaw
   cameraModeState.orbitYaw = penguinState.yaw
+  cameraModeState.moveRefYaw = penguinState.yaw
+  cameraModeState.manualMoveActive = false
+  cameraModeState.lockChaseYaw = false
   cameraModeState.orbitPitch = defaultPitch
   cameraModeState.snapPending = false
   cameraModeState.introActive = true
@@ -52,7 +61,11 @@ export function resetCameraMode(): void {
   cameraModeState.introActive = false
   cameraModeState.mode = 'chase'
   cameraModeState.previousMode = 'chase'
+  cameraModeState.chaseYaw = penguinState.yaw
   cameraModeState.orbitYaw = penguinState.yaw
+  cameraModeState.moveRefYaw = penguinState.yaw
+  cameraModeState.manualMoveActive = false
+  cameraModeState.lockChaseYaw = false
   cameraModeState.orbitPitch = defaultPitch
   cameraModeState.snapPending = true
 }
@@ -97,7 +110,7 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
   function beginOrbitDrag() {
     cameraModeState.introActive = false
     if (cameraModeState.mode === 'chase' || cameraModeState.mode === 'aurora') {
-      cameraModeState.orbitYaw = penguinState.yaw
+      cameraModeState.orbitYaw = cameraModeState.chaseYaw
       cameraModeState.orbitPitch = isPenguinAtSummit() ? 0.22 : defaultPitch
     }
     if (cameraModeState.mode !== 'topdown') {
@@ -123,11 +136,13 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
       const total = Math.hypot(e.clientX - startX, e.clientY - startY)
       if (total < DRAG_THRESHOLD) return
       committed = true
+      cameraModeState.userDragging = true
     }
 
     if (cameraModeState.mode !== 'topdown') {
       beginOrbitDrag()
       cameraModeState.orbitYaw += dx * YAW_SPEED
+      cameraModeState.moveRefYaw = cameraModeState.orbitYaw
       cameraModeState.orbitPitch = clampPitch(cameraModeState.orbitPitch - dy * PITCH_SPEED)
     }
 
@@ -154,6 +169,7 @@ export function initCameraModeControls(domElement: HTMLElement): () => void {
     dragging = false
     committed = false
     pointerId = null
+    cameraModeState.userDragging = false
   }
 
   function handleKeyDown(e: KeyboardEvent) {

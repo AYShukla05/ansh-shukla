@@ -136,6 +136,7 @@ export function CameraRig() {
           penguinState.position.y + height + (onSummit ? 1.8 : 0),
           penguinState.position.z - Math.cos(cameraModeState.orbitYaw) * horizontal,
         )
+        cameraModeState.chaseYaw = cameraModeState.orbitYaw
         applyCollisionDefense(desired)
         if (onSummit) {
           // 360° sweeping horizon look from the Summit Terrace across island & distant ocean
@@ -148,6 +149,17 @@ export function CameraRig() {
           lookTarget.set(penguinState.position.x, penguinState.position.y + LOOK_HEIGHT, penguinState.position.z)
         }
       } else {
+        // Keep chaseYaw rock-steady during diagonal/lateral/reverse manual movement so
+        // holding top-right glides in a straight diagonal line with zero spinning.
+        if (!cameraModeState.lockChaseYaw) {
+          let diff = penguinState.yaw - cameraModeState.chaseYaw
+          while (diff > Math.PI) diff -= Math.PI * 2
+          while (diff < -Math.PI) diff += Math.PI * 2
+          const alignRate = cameraModeState.manualMoveActive ? 1.6 : 2.6
+          cameraModeState.chaseYaw += diff * Math.min(1, dt * alignRate)
+        }
+        const chaseFwdX = Math.sin(cameraModeState.chaseYaw)
+        const chaseFwdZ = Math.cos(cameraModeState.chaseYaw)
         const climbingSlope =
           !onSummit &&
           penguinState.position.y > 12 &&
@@ -158,23 +170,23 @@ export function CameraRig() {
         const lead = onSummit ? SUMMIT_LOOK_LEAD : LOOK_LEAD + climbBlend * 4.5
         const lh = onSummit ? SUMMIT_LOOK_HEIGHT : LOOK_HEIGHT + climbBlend * 5.2
         desired.set(
-          penguinState.position.x - forward.x * dist,
+          penguinState.position.x - chaseFwdX * dist,
           penguinState.position.y + h,
-          penguinState.position.z - forward.z * dist,
+          penguinState.position.z - chaseFwdZ * dist,
         )
         applyCollisionDefense(desired)
         if (climbingSlope) {
           const sx = SUMMIT_POINT[0] - penguinState.position.x
           const sz = SUMMIT_POINT[1] - penguinState.position.z
           const sd = Math.hypot(sx, sz) || 1
-          const upX = penguinState.position.x + (forward.x * 0.65 + (sx / sd) * 0.35) * lead
-          const upZ = penguinState.position.z + (forward.z * 0.65 + (sz / sd) * 0.35) * lead
+          const upX = penguinState.position.x + (chaseFwdX * 0.65 + (sx / sd) * 0.35) * lead
+          const upZ = penguinState.position.z + (chaseFwdZ * 0.65 + (sz / sd) * 0.35) * lead
           lookTarget.set(upX, penguinState.position.y + lh, upZ)
         } else {
           lookTarget.set(
-            penguinState.position.x + forward.x * lead,
+            penguinState.position.x + chaseFwdX * lead,
             penguinState.position.y + lh,
-            penguinState.position.z + forward.z * lead,
+            penguinState.position.z + chaseFwdZ * lead,
           )
         }
       }

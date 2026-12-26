@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useKeyboardControls, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Mesh, MeshStandardMaterial } from 'three'
@@ -28,8 +28,7 @@ export const MAX_SPEED = 21
 const MAX_REVERSE_SPEED = 4
 // Joystick's full-deflection throttle caps below keyboard's, so touch top
 // speed reads as a notch under desktop's rather than identical.
-const JOYSTICK_MAX_SPEED = 15
-const JOYSTICK_THROTTLE_SCALE = JOYSTICK_MAX_SPEED / MAX_SPEED
+const JOYSTICK_MAX_SPEED = 16
 // "Maximum acceleration," by direct request — reaches MAX_SPEED from a
 // standstill in ~0.3s instead of ~1.75s. Deliberately not literally
 // instantaneous (which would read as a teleport/snap rather than an
@@ -329,7 +328,11 @@ function DriftSmoke({ side }: { side: 1 | -1 }) {
   )
 }
 
+const _joyCamDir = new THREE.Vector3()
+let _joyActivePrev = false
+
 export function Car() {
+  const { camera } = useThree()
   const group = useRef<THREE.Group>(null)
   const wheelSpinRefs = useRef<(THREE.Group | null)[]>([])
   const [, getKeys] = useKeyboardControls<Controls>()
@@ -339,40 +342,66 @@ export function Car() {
     if (!group.current) return
     const delta = Math.min(rawDelta, 1 / 30)
     const keys = getKeys()
-    // Keyboard and autopilot are inherently boolean (a key is either down or
-    // not), so they contribute a full ±1 same as before — only touch is
-    // genuinely analog (see touchState.ts), scaled by how far the joystick
-    // nub is actually dragged. Summing rather than picking one source is
-    // harmless since realistically only one is ever active at a time; the
-    // clamp just guards the (never expected) case of two at once.
     const kbThrottle = keys.forward ? 1 : keys.back ? -1 : 0
     const apThrottle = autopilotInput.forward ? 1 : autopilotInput.back ? -1 : 0
-    const throttle = THREE.MathUtils.clamp(
-      kbThrottle + touchInput.throttle * JOYSTICK_THROTTLE_SCALE + apThrottle,
-      -1,
-      1,
-    )
-
     const kbSteer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0)
     const apSteer = (autopilotInput.left ? 1 : 0) - (autopilotInput.right ? 1 : 0)
-    const steer = THREE.MathUtils.clamp(kbSteer + touchInput.steer + apSteer, -1, 1)
-
+    const hasTouch = touchInput.active && Math.hypot(touchInput.throttle, touchInput.steer) > 0.08
     const driftKey = keys.drift || touchInput.drift
 
     if (!controlsEnabled) {
+      carState.lockChaseYaw = false
       carState.speed = THREE.MathUtils.damp(carState.speed, 0, FRICTION, delta)
       carState.drifting = false
+      _joyActivePrev = false
+    } else if (hasTouch && kbThrottle === 0 && kbSteer === 0 && apThrottle === 0 && apSteer === 0) {
+      // Intuitive 360° screen-relative arcade drive for touch joystick:
+      // push top-right -> car smoothly faces & glides straight top-right (zero donuts/spinning!).
+      if (!_joyActivePrev) {
+        camera.getWorldDirection(_joyCamDir)
+        if (Math.hypot(_joyCamDir.x, _joyCamDir.z) > 1e-4) {
+          carState.moveRefYaw = Math.atan2(_joyCamDir.x, _joyCamDir.z)
+        }
+        _joyActivePrev = true
+      }
+      const rawF = touchInput.throttle
+      const rawR = -touchInput.steer
+      const mag = Math.min(1, Math.hypot(rawF, rawR))
+      const nf = rawF / Math.max(1e-4, Math.hypot(rawF, rawR))
+      const nr = rawR / Math.max(1e-4, Math.hypot(rawF, rawR))
+
+      const refYaw = carState.moveRefYaw
+      const camFwdX = Math.sin(refYaw)
+      const camFwdZ = Math.cos(refYaw)
+      const camRightX = -Math.cos(refYaw)
+      const camRightZ = Math.sin(refYaw)
+      const wishX = camFwdX * nf + camRightX * nr
+      const wishZ = camFwdZ * nf + camRightZ * nr
+
+      const desiredYaw = Math.atan2(wishX, wishZ)
+      let diff = desiredYaw - carState.yaw
+      while (diff > Math.PI) diff -= Math.PI * 2
+      while (diff < -Math.PI) diff += Math.PI * 2
+      const turnRate = 7.2
+      carState.yaw += Math.sign(diff) * Math.min(Math.abs(diff), turnRate * delta)
+
+      const cosDiff = Math.cos(diff)
+      const align = cosDiff > 0 ? 0.55 + 0.45 * cosDiff : Math.max(0.18, 0.55 * (1 + cosDiff))
+      const targetSpeed = JOYSTICK_MAX_SPEED * mag * align
+      carState.speed =
+        carState.speed < targetSpeed
+          ? Math.min(targetSpeed, carState.speed + ACCEL * delta)
+          : Math.max(targetSpeed, carState.speed - BRAKE * delta)
+
+      carState.drifting = false
+      carState.lockChaseYaw = Math.abs(rawR) > 0.14 || rawF < 0.25
     } else {
+      _joyActivePrev = false
+      carState.lockChaseYaw = false
+      const throttle = THREE.MathUtils.clamp(kbThrottle + apThrottle, -1, 1)
+      const steer = THREE.MathUtils.clamp(kbSteer + apSteer, -1, 1)
+
       if (throttle > 0.02 || throttle < -0.02) {
-        // Analog target: partial throttle plateaus at a proportionally
-        // lower top speed, not just a slower climb to the same MAX_SPEED —
-        // otherwise a gentle touch drag held long enough would still creep
-        // all the way up to full speed, defeating the point of analog
-        // control. Comparing against the target (rather than always
-        // adding ACCEL and clamping) avoids an instant snap-down on the
-        // frame the target drops below the current speed — e.g. easing off
-        // a full-throttle drag to a light one decelerates at BRAKE's rate
-        // like a real lift-off, not a teleport.
         const targetSpeed = throttle >= 0 ? MAX_SPEED * throttle : -MAX_REVERSE_SPEED * -throttle
         carState.speed =
           carState.speed < targetSpeed
@@ -389,15 +418,6 @@ export function Car() {
         const speedFactor = THREE.MathUtils.clamp(Math.abs(carState.speed) / MAX_SPEED, 0, 1)
         let turnRate = BASE_TURN_RATE * (1 - speedFactor * TURN_FALLOFF)
         if (carState.drifting) turnRate *= DRIFT_TURN_BOOST
-        // The nose direction (yaw) has to swing opposite ways for forward
-        // vs. reverse to make the car's actual on-screen PATH curve the
-        // same direction for the same key. Position updates by
-        // forward*speed — when speed is negative, the car moves opposite
-        // to where its nose points, so without this flip, holding "left"
-        // while reversing sends the car curving right on screen (nose
-        // swings left, car travels backward = away from where it's
-        // pointing = drifts right). Confirmed by re-deriving both cases
-        // against the chase camera's actual screen-space orientation.
         carState.yaw += steer * turnRate * delta * Math.sign(carState.speed)
       }
 

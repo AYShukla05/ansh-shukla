@@ -21,6 +21,10 @@ export const characterState = {
   /** True while actively pressing backward in camera-relative chase mode so
    *  the chase camera holds its yaw steady instead of spinning the player in circles. */
   backingUp: false,
+  /** True while holding diagonal/lateral/reverse input so chaseYaw stays rock-steady. */
+  lockChaseYaw: false,
+  /** Reference yaw locked when manual movement starts for razor-straight diagonal travel. */
+  moveRefYaw: SPAWN_YAW,
 }
 
 export function resetCharacterSpawn(): void {
@@ -32,4 +36,6 @@ export function resetCharacterSpawn(): void {
   characterState.swim = 0
   characterState.surface = 'ground'
   characterState.backingUp = false
+  characterState.lockChaseYaw = false
+  characterState.moveRefYaw = SPAWN_YAW
 }

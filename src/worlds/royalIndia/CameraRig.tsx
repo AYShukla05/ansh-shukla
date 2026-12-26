@@ -2,7 +2,16 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { useGameStore } from '../../store/useGameStore'
-import { cameraModeState, cancelArrivalIntro } from './cameraMode'
+import {
+  BIRDSEYE_CENTER_X,
+  BIRDSEYE_CENTER_Z,
+  BIRDSEYE_MAX_DIST,
+  BIRDSEYE_MAX_PITCH,
+  BIRDSEYE_MIN_DIST,
+  BIRDSEYE_MIN_PITCH,
+  cameraModeState,
+  cancelArrivalIntro,
+} from './cameraMode'
 import { elephantState } from './elephantState'
 import { toyTrainState } from './GrandIndiaWonders'
 import { useRoyalStore } from './royalStore'
@@ -50,6 +59,14 @@ export function CameraRig() {
         if (st.reelActive) st.setReelActive(false)
         if (st.followTrain) st.setFollowTrain(false)
       }
+      if (cameraModeState.mode === 'birdseye') {
+        cameraModeState.birdYaw -= dx * 0.0052
+        cameraModeState.birdPitch = Math.max(
+          BIRDSEYE_MIN_PITCH,
+          Math.min(BIRDSEYE_MAX_PITCH, cameraModeState.birdPitch + dy * 0.0045),
+        )
+        return
+      }
       cameraModeState.orbitYaw -= dx * 0.0055
       cameraModeState.moveRefYaw = cameraModeState.orbitYaw
       cameraModeState.orbitPitch = Math.max(
@@ -65,6 +82,13 @@ export function CameraRig() {
     }
     const onWheel = (e: WheelEvent) => {
       if (useGameStore.getState().openSectionId) return
+      if (cameraModeState.mode === 'birdseye') {
+        cameraModeState.birdDistance = Math.max(
+          BIRDSEYE_MIN_DIST,
+          Math.min(BIRDSEYE_MAX_DIST, cameraModeState.birdDistance + e.deltaY * 0.14),
+        )
+        return
+      }
       cameraModeState.orbitDistance = Math.max(
         10,
         Math.min(48, cameraModeState.orbitDistance + e.deltaY * 0.018),
@@ -171,21 +195,49 @@ export function CameraRig() {
       }
     }
 
-    // In camera-relative exploration, keep orbitYaw rock-steady during manual movement so
-    // holding a diagonal (e.g. Forward-Right on mobile) or reversing (Back + Right) moves
-    // in a clean straight line with zero spinning. Smoothly swing behind the ride during
-    // click-to-walk, guided tours, or when explicitly toggling back to Follow camera.
+    // 4. Elevated Bird's-Eye View framing the full India subcontinent (orbitable & zoomable)
+    if (cameraModeState.mode === 'birdseye') {
+      const bDist = cameraModeState.birdDistance
+      const bPitch = cameraModeState.birdPitch
+      const bYaw = cameraModeState.birdYaw
+      const bx = BIRDSEYE_CENTER_X - Math.sin(bYaw) * Math.cos(bPitch) * bDist
+      const bz = BIRDSEYE_CENTER_Z - Math.cos(bYaw) * Math.cos(bPitch) * bDist
+      const by = Math.max(46, Math.sin(bPitch) * bDist + 10)
+      tmpDesired.set(bx, by, bz)
+      tmpLook.set(BIRDSEYE_CENTER_X, 2.0, BIRDSEYE_CENTER_Z)
+      if (cameraModeState.snapPending) {
+        camera.position.copy(tmpDesired)
+        smoothedLook.current.copy(tmpLook)
+        cameraModeState.snapPending = false
+      } else {
+        camera.position.lerp(tmpDesired, Math.min(1, dt * 4.2))
+        smoothedLook.current.lerp(tmpLook, Math.min(1, dt * 4.8))
+      }
+      camera.lookAt(smoothedLook.current)
+      return
+    }
+
+    // Smoothly swing follow camera behind the elephant during laptop keyboard steering/driving,
+    // click-to-walk, guided tours, or explicit Follow toggle. On mobile touch joystick drags,
+    // keep orbitYaw steady so holding a diagonal glides cleanly with zero circular spinning.
+    const isKeyboardFollowActive =
+      cameraModeState.manualMoveActive &&
+      cameraModeState.lastInputSource === 'keyboard' &&
+      (cameraModeState.manualForwardInput > 0.05 || Math.abs(cameraModeState.manualTurnInput) > 0.05)
+
     const autoAlignCamera =
       cameraModeState.mode === 'follow' &&
       !draggingRef.current &&
-      !cameraModeState.manualMoveActive &&
-      (elephantState.hasWalkTarget || royalTourWalkState.active || cameraModeState.recenterPending)
+      (isKeyboardFollowActive ||
+        (!cameraModeState.manualMoveActive &&
+          (elephantState.hasWalkTarget || royalTourWalkState.active || cameraModeState.recenterPending)))
 
     if (autoAlignCamera) {
       let diff = elephantState.yaw - cameraModeState.orbitYaw
       while (diff > Math.PI) diff -= Math.PI * 2
       while (diff < -Math.PI) diff += Math.PI * 2
-      cameraModeState.orbitYaw += diff * Math.min(1, dt * 2.6)
+      const followRate = isKeyboardFollowActive ? 3.2 : 2.6
+      cameraModeState.orbitYaw += diff * Math.min(1, dt * followRate)
       if (Math.abs(diff) < 0.015 && cameraModeState.recenterPending) {
         cameraModeState.orbitYaw = elephantState.yaw
         cameraModeState.recenterPending = false

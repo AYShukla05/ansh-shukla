@@ -12,7 +12,13 @@ import { CompletionToast } from '../../ui/shared/CompletionToast'
 import { OnboardingHint } from '../../ui/shared/OnboardingHint'
 import { ProximityPrompt } from '../../ui/shared/ProximityPrompt'
 import { TouchControls } from '../../ui/TouchControls'
-import { cameraModeState, cancelArrivalIntro, startArrivalIntro } from './cameraMode'
+import {
+  cameraModeState,
+  cancelArrivalIntro,
+  setCameraMode,
+  startArrivalIntro,
+  toggleBirdseyeView,
+} from './cameraMode'
 import { districts, type SectionId } from './districtLayout'
 import { elephantState, moveElephantToLandmark, resetElephantSpawn, triggerElephantSalute } from './elephantState'
 import { captureRoyalPostcard } from './postcard'
@@ -279,15 +285,41 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
           store.setPassportOpen(false)
           return
         }
-        if (store.portalOpen) store.setPortalOpen(false)
+        if (store.portalOpen) {
+          store.setPortalOpen(false)
+          return
+        }
+        if (cameraModeState.mode === 'birdseye') {
+          toggleBirdseyeView()
+        }
         return
       }
       const { controlsEnabled, openSectionId: activeSection } = useGameStore.getState()
       if (activeSection || !controlsEnabled) return
       if (e.code === 'KeyH') store.toggleHudHidden()
+      else if (e.code === 'KeyB') {
+        stopRoyalTour(false)
+        cancelArrivalIntro()
+        store.setReelActive(false)
+        store.setFollowTrain(false)
+        store.setActiveVista(null)
+        toggleBirdseyeView()
+      }
       else if (e.code === 'KeyP') captureRoyalPostcard()
       else if (e.code === 'KeyT') store.cycleWeatherMood()
       else if (e.code === 'KeyR') {
+        stopRoyalTour(false)
+        cancelArrivalIntro()
+        store.setReelActive(false)
+        store.setFollowTrain(false)
+        store.setActiveVista(null)
+        setCameraMode('follow')
+        cameraModeState.orbitYaw = elephantState.yaw
+        cameraModeState.orbitPitch = 0.305
+        cameraModeState.orbitDistance = 16.2
+        cameraModeState.recenterPending = false
+        cameraModeState.snapPending = false
+      } else if (e.code === 'KeyV') {
         stopRoyalTour(false)
         cancelArrivalIntro()
         const next = !store.reelActive
@@ -361,7 +393,7 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
                     nextDistrict.facingYaw,
                     nextDistrict.approachDist,
                   )
-                  cameraModeState.mode = 'follow'
+                  setCameraMode('follow')
                   cameraModeState.orbitYaw = nextDistrict.facingYaw
                   cameraModeState.snapPending = true
                 }}
@@ -387,7 +419,7 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
           )}
           {!anyModalOpen && (
             <OnboardingHint
-              desktopHint="WASD / Arrows move relative to view · Drag to look · Click any spot to walk · F bell · H photo"
+              desktopHint="WASD / Arrows · Drag orbit · B bird's-eye · R recenter · V reel · T mood · F bell · M map · E enter"
               touchHint="Joystick glides in any direction · Drag sky to look · Tap pavilion to enter"
             />
           )}

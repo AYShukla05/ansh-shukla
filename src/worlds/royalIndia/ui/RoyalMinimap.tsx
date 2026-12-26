@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { isTouchDevice } from '../../../input/touchState'
 import { sections } from '../../../content/sections'
 import { useGameStore } from '../../../store/useGameStore'
-import { cameraModeState, cancelArrivalIntro } from '../cameraMode'
+import { cameraModeState, cancelArrivalIntro, setCameraMode } from '../cameraMode'
 import { districts } from '../districtLayout'
 import { clearWalkTarget, elephantState, moveElephantToLandmark, resetElephantSpawn } from '../elephantState'
 import { POOL_CENTER, PORTAL_GATE_POINT, SPAWN_POINT } from '../islandConfig'
@@ -112,7 +112,7 @@ export function RoyalMinimap() {
     clearWalkTarget()
     useRoyalStore.getState().setRideMode(autoRide)
     useRoyalStore.getState().addStamp(v.id)
-    cameraModeState.mode = 'follow'
+    setCameraMode('follow')
     cameraModeState.orbitYaw = v.facingYaw
     cameraModeState.orbitPitch = v.orbitPitch
     cameraModeState.orbitDistance = v.orbitDistance

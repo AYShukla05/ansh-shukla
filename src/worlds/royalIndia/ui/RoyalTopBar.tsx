@@ -1,6 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useGraphicsStore } from '../../../store/useGraphicsStore'
-import { cameraModeState, cancelArrivalIntro } from '../cameraMode'
+import {
+  cameraModeState,
+  cancelArrivalIntro,
+  subscribeCameraMode,
+  toggleBirdseyeView,
+  type CameraMode,
+} from '../cameraMode'
 import { getDistrict } from '../districtLayout'
 import { moveElephantToLandmark } from '../elephantState'
 import { captureRoyalPostcard } from '../postcard'
@@ -44,7 +50,13 @@ export function RoyalTopBar() {
   const festivalsOpen = useRoyalStore((s) => s.festivalsOpen)
   const quality = useGraphicsStore((s) => s.quality)
   const toggleQuality = useGraphicsStore((s) => s.toggleQuality)
+  const [camMode, setCamMode] = useState<CameraMode>(() => cameraModeState.mode)
   const wrapRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setCamMode(cameraModeState.mode)
+    return subscribeCameraMode(setCamMode)
+  }, [])
 
   useEffect(() => {
     if (!festivalsOpen) return
@@ -115,7 +127,7 @@ export function RoyalTopBar() {
                 if (!next) useRoyalStore.getState().setActiveVista(null)
                 useRoyalStore.getState().setFestivalsOpen(false)
               }}
-              title="Hands-free panoramic Cinema Reel across 20 Scenic Vistas (R)"
+              title="Hands-free panoramic Cinema Reel across 20 Scenic Vistas (V)"
               aria-pressed={reelActive}
             >
               {reelActive ? 'Stop Reel' : 'Reel (20)'}
@@ -131,6 +143,24 @@ export function RoyalTopBar() {
               aria-pressed={portalOpen}
             >
               Worlds
+            </button>
+            <button
+              type="button"
+              className={`royal-topbar-btn${camMode === 'birdseye' ? ' is-active' : ''}`}
+              onClick={() => {
+                const st = useRoyalStore.getState()
+                stopRoyalTour(false)
+                cancelArrivalIntro()
+                st.setReelActive(false)
+                st.setFollowTrain(false)
+                st.setActiveVista(null)
+                toggleBirdseyeView()
+                st.setFestivalsOpen(false)
+              }}
+              title="Toggle elevated Bird's-Eye View over India (B)"
+              aria-pressed={camMode === 'birdseye'}
+            >
+              Bird&apos;s-Eye
             </button>
           </div>
 

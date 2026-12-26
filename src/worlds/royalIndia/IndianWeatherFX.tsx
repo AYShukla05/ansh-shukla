@@ -1,6 +1,19 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, CanvasTexture, Color, DoubleSide, type Group, type InstancedMesh, Object3D, Quaternion, Vector3 } from 'three'
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  DoubleSide,
+  type Group,
+  type InstancedMesh,
+  Object3D,
+  type Points,
+  Quaternion,
+  Vector3,
+} from 'three'
 import { elephantState } from './elephantState'
 import { POOL_CENTER, POOL_WATER_Y } from './islandConfig'
 import { playFireworkSound } from './royalAudio'
@@ -9,6 +22,153 @@ import { useRoyalStore } from './royalStore'
 const dummy = new Object3D()
 const dirVec = new Vector3()
 const upVec = new Vector3(0, 1, 0)
+const zAxisVec = new Vector3(0, 0, 1)
+const spinQuat = new Quaternion()
+
+function seededRand(seed: number): () => number {
+  let s = seed >>> 0
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0
+    return s / 4294967296
+  }
+}
+
+/** Organic wispy dry gulal powder cloud texture (pure white RGB, feathered stippled alpha). */
+function createGulalPuffTexture(): CanvasTexture {
+  const size = 128
+  const c = document.createElement('canvas')
+  c.width = size
+  c.height = size
+  const ctx = c.getContext('2d')!
+  const rand = seededRand(4207)
+  ctx.clearRect(0, 0, size, size)
+
+  // Irregular multi-lobe soft cloud core (no circular rim!)
+  const lobes = 14
+  for (let i = 0; i < lobes; i++) {
+    const ang = (i / lobes) * Math.PI * 2 + (rand() - 0.5) * 0.45
+    const dist = 6 + rand() * 20
+    const lx = size / 2 + Math.cos(ang) * dist
+    const ly = size / 2 + Math.sin(ang) * dist
+    const lr = 16 + rand() * 22
+    const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, lr)
+    g.addColorStop(0.0, 'rgba(255,255,255,0.22)')
+    g.addColorStop(0.45, 'rgba(255,255,255,0.12)')
+    g.addColorStop(1.0, 'rgba(255,255,255,0.0)')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(lx, ly, lr, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // Central dense dusty billow
+  const core = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * 0.34)
+  core.addColorStop(0.0, 'rgba(255,255,255,0.52)')
+  core.addColorStop(0.55, 'rgba(255,255,255,0.22)')
+  core.addColorStop(1.0, 'rgba(255,255,255,0.0)')
+  ctx.fillStyle = core
+  ctx.beginPath()
+  ctx.arc(size / 2, size / 2, size * 0.34, 0, Math.PI * 2)
+  ctx.fill()
+
+  // Fine chalky powder grain & dispersing specks around the plume
+  for (let i = 0; i < 620; i++) {
+    const ang = rand() * Math.PI * 2
+    const r = Math.pow(rand(), 0.72) * (size * 0.46)
+    const px = size / 2 + Math.cos(ang) * r
+    const py = size / 2 + Math.sin(ang) * r
+    const falloff = Math.max(0, 1 - r / (size * 0.48))
+    const pr = 0.7 + rand() * 2.1
+    ctx.fillStyle = `rgba(255,255,255,${(0.14 + rand() * 0.42) * falloff})`
+    ctx.beginPath()
+    ctx.arc(px, py, pr, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  const tex = new CanvasTexture(c)
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Organic scattered gulal ground-splatter texture with feathered dusty rim & micro-grains. */
+function createGulalSplatterTexture(): CanvasTexture {
+  const size = 128
+  const c = document.createElement('canvas')
+  c.width = size
+  c.height = size
+  const ctx = c.getContext('2d')!
+  const rand = seededRand(8819)
+  ctx.clearRect(0, 0, size, size)
+
+  // Overlapping soft asymmetric powder drifts
+  for (let i = 0; i < 18; i++) {
+    const ang = rand() * Math.PI * 2
+    const dist = rand() * 24
+    const x = size / 2 + Math.cos(ang) * dist
+    const y = size / 2 + Math.sin(ang) * dist
+    const rad = 10 + rand() * 22
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad)
+    g.addColorStop(0.0, 'rgba(255,255,255,0.48)')
+    g.addColorStop(0.55, 'rgba(255,255,255,0.18)')
+    g.addColorStop(1.0, 'rgba(255,255,255,0.0)')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(x, y, rad, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // Dense dry-sand pigment speckles across the smear & trailing dust outward
+  for (let i = 0; i < 1200; i++) {
+    const ang = rand() * Math.PI * 2
+    const r = Math.pow(rand(), 0.78) * (size * 0.47)
+    const x = size / 2 + Math.cos(ang) * r
+    const y = size / 2 + Math.sin(ang) * r
+    const edge = Math.max(0, 1 - r / (size * 0.48))
+    const pr = 0.55 + rand() * (r < 22 ? 2.2 : 1.45)
+    ctx.fillStyle = `rgba(255,255,255,${(0.18 + rand() * 0.65) * edge})`
+    ctx.beginPath()
+    ctx.arc(x, y, pr, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // Scattered radial powder streaks from tossed handfuls
+  for (let s = 0; s < 9; s++) {
+    const ang = (s / 9) * Math.PI * 2 + (rand() - 0.5) * 0.5
+    const len = 24 + rand() * 28
+    for (let k = 0; k < 24; k++) {
+      const u = k / 24
+      const jitter = (rand() - 0.5) * (5 + u * 12)
+      const px = size / 2 + Math.cos(ang) * (u * len) - Math.sin(ang) * jitter
+      const py = size / 2 + Math.sin(ang) * (u * len) + Math.cos(ang) * jitter
+      ctx.fillStyle = `rgba(255,255,255,${(1 - u) * (0.28 + rand() * 0.35)})`
+      ctx.beginPath()
+      ctx.arc(px, py, 0.7 + rand() * 1.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+
+  const tex = new CanvasTexture(c)
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Tiny soft pigment speck texture for fine airborne gulal dust points. */
+function createGulalGrainTexture(): CanvasTexture {
+  const size = 32
+  const c = document.createElement('canvas')
+  c.width = size
+  c.height = size
+  const ctx = c.getContext('2d')!
+  const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 15)
+  g.addColorStop(0.0, 'rgba(255,255,255,0.95)')
+  g.addColorStop(0.45, 'rgba(255,255,255,0.45)')
+  g.addColorStop(1.0, 'rgba(255,255,255,0.0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size, size)
+  const tex = new CanvasTexture(c)
+  tex.needsUpdate = true
+  return tex
+}
 
 interface RocketSpec {
   x: number
@@ -170,6 +330,7 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
   const celebrantGroupRef = useRef<Group>(null)
   const holiCarpetsRef = useRef<Group>(null)
   const anarPotsRef = useRef<Group>(null)
+  const holiDustRef = useRef<Points>(null)
   const lastPopCycleRef = useRef<number[]>(DIWALI_ROCKETS.map(() => -1))
 
   const glowTex = useMemo(() => {
@@ -205,12 +366,69 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
     return tex
   }, [])
 
+  const gulalPuffTex = useMemo(() => createGulalPuffTexture(), [])
+  const gulalSplatterTex = useMemo(() => createGulalSplatterTexture(), [])
+  const gulalGrainTex = useMemo(() => createGulalGrainTexture(), [])
+
+  const holiDustCount = isEco ? 220 : 560
+  const { holiDustGeom, holiDustBase } = useMemo(() => {
+    const positions = new Float32Array(holiDustCount * 3)
+    const colors = new Float32Array(holiDustCount * 3)
+    const base = new Float32Array(holiDustCount * 4) // x, y, z, phase
+    const rand = seededRand(1337)
+    const palette = [
+      new Color('#ec4899'),
+      new Color('#f59e0b'),
+      new Color('#06b6d4'),
+      new Color('#facc15'),
+      new Color('#a855f7'),
+      new Color('#f43f5e'),
+      new Color('#84cc16'),
+    ]
+    for (let i = 0; i < holiDustCount; i++) {
+      // Bias pigment dust thickly around the arrival plaza, pool courtyard & north rangoli
+      const zone = rand()
+      let bx = 0
+      let bz = 0
+      if (zone < 0.45) {
+        bx = (rand() - 0.5) * 34
+        bz = 26 + rand() * 42
+      } else if (zone < 0.78) {
+        bx = (rand() - 0.5) * 44
+        bz = -24 + rand() * 52
+      } else {
+        bx = (rand() - 0.5) * 38
+        bz = -50 + rand() * 28
+      }
+      const by = 0.8 + rand() * 14.5
+      positions[i * 3] = bx
+      positions[i * 3 + 1] = by
+      positions[i * 3 + 2] = bz
+      base[i * 4] = bx
+      base[i * 4 + 1] = by
+      base[i * 4 + 2] = bz
+      base[i * 4 + 3] = rand() * Math.PI * 2
+      const col = palette[i % palette.length]
+      colors[i * 3] = col.r
+      colors[i * 3 + 1] = col.g
+      colors[i * 3 + 2] = col.b
+    }
+    const geom = new BufferGeometry()
+    geom.setAttribute('position', new BufferAttribute(positions, 3))
+    geom.setAttribute('color', new BufferAttribute(colors, 3))
+    return { holiDustGeom: geom, holiDustBase: base }
+  }, [holiDustCount])
+
   useEffect(() => {
     return () => {
       glowTex.dispose()
       shadowTex.dispose()
+      gulalPuffTex.dispose()
+      gulalSplatterTex.dispose()
+      gulalGrainTex.dispose()
+      holiDustGeom.dispose()
     }
-  }, [glowTex, shadowTex])
+  }, [glowTex, shadowTex, gulalPuffTex, gulalSplatterTex, gulalGrainTex, holiDustGeom])
 
   const diyaLayout = useMemo(() => buildDiyaLayout(), [])
 
@@ -539,16 +757,16 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
           // Arcing gulal powder puff tossed from A -> B
           if (cloudA) {
             const p = (cyc + 0.0) % 1
-            cloudA.position.set(-1.1 + p * 2.3, 1.55 + Math.sin(p * Math.PI) * 1.15, 0.12)
-            const sc = 0.25 + p * 0.95
-            cloudA.scale.set(sc, sc * 0.82, sc)
+            cloudA.position.set(-1.1 + p * 2.3, 1.55 + Math.sin(p * Math.PI) * 1.18, 0.12)
+            const sc = 0.65 + p * 1.65
+            cloudA.scale.set(sc, sc * 0.88, sc)
           }
           // Arcing gulal powder puff tossed from B -> A
           if (cloudB) {
             const p = (cyc + 0.5) % 1
-            cloudB.position.set(1.1 - p * 2.3, 1.55 + Math.sin(p * Math.PI) * 1.1, -0.12)
-            const sc = 0.25 + p * 0.95
-            cloudB.scale.set(sc, sc * 0.82, sc)
+            cloudB.position.set(1.1 - p * 2.3, 1.55 + Math.sin(p * Math.PI) * 1.12, -0.12)
+            const sc = 0.65 + p * 1.65
+            cloudB.scale.set(sc, sc * 0.88, sc)
           }
           // Pulsing shimmering pichkari colored water jet arc
           if (jet) {
@@ -560,7 +778,7 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
       }
     }
 
-    // 4b. Interactive Holi Gulal Powder Burst around the Rangoli Plazas
+    // 4b. Interactive Holi Gulal Powder Burst around the Rangoli Plazas (billboarded soft puffs)
     if (holiRef.current) {
       if (!isHoli) {
         holiAgeRef.current = -1
@@ -572,14 +790,15 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
         if (active) {
           holiAgeRef.current += dt
           const drag = 1 - Math.exp(-(age + 0.12) * 1.25)
-          const fade = age < 4.2 ? 1 : Math.max(0, 1 - (age - 4.2) / 2.3)
+          const fade = age < 4.0 ? 1 : Math.max(0, 1 - (age - 4.0) / 2.5)
           for (let i = 0; i < holiCount; i++) {
             const p = holiSeeds[i]
-            const y = Math.max(1.2, 2.0 + p.vy * drag - age * age * 0.25)
+            const y = Math.max(0.8, 1.8 + p.vy * drag - age * age * 0.28)
             dummy.position.set(p.ox + p.vx * drag, y, p.oz + p.vz * drag)
-            dummy.rotation.set(t * p.spin, t * 0.7, i)
-            const s = (0.68 + drag * 1.05) * p.sizeMul * fade
-            dummy.scale.set(s, s, s)
+            spinQuat.setFromAxisAngle(zAxisVec, t * p.spin * 0.35 + i)
+            dummy.quaternion.copy(state.camera.quaternion).multiply(spinQuat)
+            const s = (1.1 + drag * 2.15) * p.sizeMul * fade
+            dummy.scale.set(s * 1.15, s * 0.92, 1)
             dummy.updateMatrix()
             holiRef.current.setMatrixAt(i, dummy.matrix)
           }
@@ -590,23 +809,43 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
       }
     }
 
-    // 4c. Ambient swirling Holi gulal clouds & bright flying kites
+    // 4c. Ambient swirling Holi gulal powder clouds (billboarded soft puffs, no round balls!)
     if (ambientHoliRef.current) {
       ambientHoliRef.current.visible = isHoli
       if (isHoli) {
         for (let i = 0; i < ambientHoliSeeds.length; i++) {
           const s = ambientHoliSeeds[i]
-          const y = (((s.y + Math.sin(t * 0.7 + s.phase) * 2.2) % 22) + 22) % 22 + 1.1
-          const x = s.x + Math.sin(t * 0.45 * s.speed + s.phase) * 6.5
-          const z = s.z + Math.cos(t * 0.38 * s.speed + s.phase) * 5.2
-          const puff = 0.92 + Math.sin(t * 1.8 + s.phase) * 0.3
+          const y = (((s.y + Math.sin(t * 0.65 + s.phase) * 2.2) % 21) + 21) % 21 + 1.1
+          const x = s.x + Math.sin(t * 0.42 * s.speed + s.phase) * 6.5
+          const z = s.z + Math.cos(t * 0.36 * s.speed + s.phase) * 5.2
+          const puff = 1.65 + Math.sin(t * 1.4 + s.phase) * 0.42
           dummy.position.set(x, y, z)
-          dummy.rotation.set(t * 0.4 + s.phase, t * 0.3, s.phase)
-          dummy.scale.set(puff * 1.45, puff * 0.95, puff * 1.25)
+          spinQuat.setFromAxisAngle(zAxisVec, t * 0.16 + s.phase)
+          dummy.quaternion.copy(state.camera.quaternion).multiply(spinQuat)
+          dummy.scale.set(puff * 1.35, puff * 0.95, 1)
           dummy.updateMatrix()
           ambientHoliRef.current.setMatrixAt(i, dummy.matrix)
         }
         ambientHoliRef.current.instanceMatrix.needsUpdate = true
+      }
+    }
+
+    // 4d. Fine drifting airborne gulal pigment dust specks
+    if (holiDustRef.current) {
+      holiDustRef.current.visible = isHoli
+      if (isHoli) {
+        const posAttr = holiDustGeom.getAttribute('position') as BufferAttribute
+        const arr = posAttr.array as Float32Array
+        for (let i = 0; i < holiDustCount; i++) {
+          const bx = holiDustBase[i * 4]
+          const by = holiDustBase[i * 4 + 1]
+          const bz = holiDustBase[i * 4 + 2]
+          const ph = holiDustBase[i * 4 + 3]
+          arr[i * 3] = bx + Math.sin(t * 0.55 + ph) * 2.6
+          arr[i * 3 + 1] = ((by + t * 0.42 + Math.sin(t * 0.9 + ph) * 0.9) % 15) + 0.5
+          arr[i * 3 + 2] = bz + Math.cos(t * 0.48 + ph) * 2.2
+        }
+        posAttr.needsUpdate = true
       }
     }
     if (kitesRef.current) {
@@ -767,11 +1006,13 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
         for (let i = 0; i < trailCount; i++) {
           const p = tArr[i]
           if (p.life > 0) {
-            p.life = Math.max(0, p.life - dt * 0.92)
+            p.life = Math.max(0, p.life - dt * 0.85)
             p.y += dt * 1.45
-            const s = (1 - p.life * 0.5) * 1.25 * p.life
+            const s = (1.35 - p.life * 0.45) * 1.85 * p.life
             dummy.position.set(p.x, p.y, p.z)
-            dummy.scale.set(s, s, s)
+            spinQuat.setFromAxisAngle(zAxisVec, i * 1.7 + p.life * 1.4)
+            dummy.quaternion.copy(state.camera.quaternion).multiply(spinQuat)
+            dummy.scale.set(s * 1.2, s * 0.95, 1)
           } else {
             dummy.position.set(0, -40, 0)
             dummy.scale.set(0.001, 0.001, 0.001)
@@ -820,24 +1061,43 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
         />
       </instancedMesh>
 
-      {/* Street & Plaza Holi Gulal Sand Carpets & Spilled Colored Powder Heaps */}
+      {/* Organic scattered Holi gulal ground smears & soft matte powder mounds (no hard circles!) */}
       <group ref={holiCarpetsRef} visible={false} name="holi-gulal-carpets">
         {holiCarpets.map((hc, i) => (
           <group key={i} position={[hc.x, 0.055, hc.z]}>
-            <mesh rotation={[-Math.PI / 2, 0, i * 0.8]}>
-              <planeGeometry args={[hc.r * 2.15, hc.r * 2.15]} />
-              <meshBasicMaterial map={glowTex} color={hc.c} transparent opacity={0.56} depthWrite={false} />
+            <mesh rotation={[-Math.PI / 2, 0, i * 1.15]}>
+              <planeGeometry args={[hc.r * 2.55, hc.r * 2.45]} />
+              <meshBasicMaterial
+                map={gulalSplatterTex}
+                color={hc.c}
+                transparent
+                opacity={0.78}
+                depthWrite={false}
+              />
             </mesh>
-            {/* Smaller denser central colored sand smear */}
-            <mesh rotation={[-Math.PI / 2, 0, i * 1.3]} position={[0.4, 0.008, -0.3]}>
-              <planeGeometry args={[hc.r * 1.15, hc.r * 1.15]} />
-              <meshBasicMaterial map={glowTex} color={HOLI_HEX[(i + 2) % HOLI_HEX.length]} transparent opacity={0.68} depthWrite={false} />
+            {/* Overlapping second pigment drift for authentic blended street gulal */}
+            <mesh rotation={[-Math.PI / 2, 0, i * 2.05 + 0.9]} position={[0.45, 0.008, -0.35]}>
+              <planeGeometry args={[hc.r * 1.65, hc.r * 1.55]} />
+              <meshBasicMaterial
+                map={gulalSplatterTex}
+                color={HOLI_HEX[(i + 2) % HOLI_HEX.length]}
+                transparent
+                opacity={0.82}
+                depthWrite={false}
+              />
             </mesh>
-            {/* Tiny heaped pile of gulal powder at edges of major carpets */}
+            {/* Subtle soft dusty powder mound with matte grain */}
             {i % 2 === 0 && (
-              <mesh position={[hc.r * 0.35, 0.24, -hc.r * 0.2]}>
-                <coneGeometry args={[0.68, 0.52, 10]} />
-                <meshStandardMaterial color={hc.c} roughness={0.95} />
+              <mesh position={[hc.r * 0.35, 0.08, -hc.r * 0.2]} scale={[1.42, 0.22, 1.34]}>
+                <sphereGeometry args={[0.56, 9, 5, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
+                <meshStandardMaterial
+                  map={gulalSplatterTex}
+                  color={hc.c}
+                  roughness={1}
+                  metalness={0}
+                  transparent
+                  opacity={0.92}
+                />
               </mesh>
             )}
           </group>
@@ -944,16 +1204,48 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
               </group>
             ))}
 
-            {/* Arcing tossed gulal powder cloud A -> B */}
-            <mesh>
-              <sphereGeometry args={[0.68, 9, 8]} />
-              <meshBasicMaterial color={cl.colorA} transparent opacity={0.58} depthWrite={false} />
-            </mesh>
-            {/* Arcing tossed gulal powder cloud B -> A */}
-            <mesh>
-              <sphereGeometry args={[0.68, 9, 8]} />
-              <meshBasicMaterial color={cl.colorB} transparent opacity={0.58} depthWrite={false} />
-            </mesh>
+            {/* Arcing tossed wispy gulal powder cloud A -> B */}
+            <group>
+              <sprite scale={[1.55, 1.3, 1]}>
+                <spriteMaterial
+                  map={gulalPuffTex}
+                  color={cl.colorA}
+                  transparent
+                  opacity={0.72}
+                  depthWrite={false}
+                />
+              </sprite>
+              <sprite position={[-0.36, -0.14, 0.08]} scale={[1.05, 0.9, 1]}>
+                <spriteMaterial
+                  map={gulalPuffTex}
+                  color={cl.colorA}
+                  transparent
+                  opacity={0.44}
+                  depthWrite={false}
+                />
+              </sprite>
+            </group>
+            {/* Arcing tossed wispy gulal powder cloud B -> A */}
+            <group>
+              <sprite scale={[1.55, 1.3, 1]}>
+                <spriteMaterial
+                  map={gulalPuffTex}
+                  color={cl.colorB}
+                  transparent
+                  opacity={0.72}
+                  depthWrite={false}
+                />
+              </sprite>
+              <sprite position={[0.36, -0.14, -0.08]} scale={[1.05, 0.9, 1]}>
+                <spriteMaterial
+                  map={gulalPuffTex}
+                  color={cl.colorB}
+                  transparent
+                  opacity={0.44}
+                  depthWrite={false}
+                />
+              </sprite>
+            </group>
             {/* Shimmering pichkari colored water-jet arc between celebrants */}
             <mesh position={[0, 1.25, 0]} rotation={[0, 0, 0]}>
               <torusGeometry args={[1.38, 0.085, 6, 16, Math.PI]} />
@@ -987,22 +1279,47 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
         ))}
       </group>
 
-      {/* Interactive Holi burst gulal clouds */}
+      {/* Interactive Holi burst gulal clouds (soft billboarded powder puffs) */}
       <instancedMesh ref={holiRef} args={[undefined, undefined, holiCount]} frustumCulled={false}>
-        <planeGeometry args={[1.1, 1.1]} />
-        <meshBasicMaterial map={glowTex} transparent opacity={0.38} side={DoubleSide} depthWrite={false} />
+        <planeGeometry args={[1.65, 1.65]} />
+        <meshBasicMaterial
+          map={gulalPuffTex}
+          transparent
+          opacity={0.68}
+          depthWrite={false}
+          side={DoubleSide}
+        />
       </instancedMesh>
 
-      {/* Ambient swirling Holi gulal powder clouds across courtyard */}
+      {/* Ambient swirling Holi gulal powder haze clouds (soft wispy puffs, never round balls) */}
       <instancedMesh
         ref={ambientHoliRef}
         args={[undefined, undefined, ambientHoliSeeds.length]}
         visible={false}
         frustumCulled={false}
       >
-        <planeGeometry args={[1.55, 1.55]} />
-        <meshBasicMaterial map={glowTex} transparent opacity={0.32} side={DoubleSide} depthWrite={false} />
+        <planeGeometry args={[2.15, 2.15]} />
+        <meshBasicMaterial
+          map={gulalPuffTex}
+          transparent
+          opacity={0.44}
+          depthWrite={false}
+          side={DoubleSide}
+        />
       </instancedMesh>
+
+      {/* Fine airborne swirling gulal dry pigment dust */}
+      <points ref={holiDustRef} geometry={holiDustGeom} visible={false} frustumCulled={false}>
+        <pointsMaterial
+          map={gulalGrainTex}
+          size={0.78}
+          sizeAttenuation
+          vertexColors
+          transparent
+          opacity={0.82}
+          depthWrite={false}
+        />
+      </points>
 
       {/* Colorful flying kites (patang) drifting high across the Holi spring sky */}
       <group ref={kitesRef} visible={false} name="holi-festive-kites">
@@ -1152,10 +1469,16 @@ export function IndianWeatherFX({ isEco = false }: { isEco?: boolean }) {
         ))}
       </group>
 
-      {/* Reactive multi-color Holi gulal trail puffs behind moving rider */}
+      {/* Reactive multi-color Holi gulal powder trail puffs behind moving rider */}
       <instancedMesh ref={holiTrailRef} args={[undefined, undefined, trailCount]} visible={false} frustumCulled={false}>
-        <sphereGeometry args={[0.65, 10, 8]} />
-        <meshBasicMaterial transparent opacity={0.44} depthWrite={false} />
+        <planeGeometry args={[1.9, 1.9]} />
+        <meshBasicMaterial
+          map={gulalPuffTex}
+          transparent
+          opacity={0.62}
+          depthWrite={false}
+          side={DoubleSide}
+        />
       </instancedMesh>
     </group>
   )

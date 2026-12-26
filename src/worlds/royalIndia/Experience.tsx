@@ -7,6 +7,7 @@ import { StructuresSentinel } from '../../scene/WorldReadySignal'
 import { ProximityManager, type ProximityStop } from '../../ui/shared/ProximityManager'
 import { AmbientPalaceDressing } from './AmbientPalaceDressing'
 import { CameraRig } from './CameraRig'
+import { cameraModeState } from './cameraMode'
 import { districts } from './districtLayout'
 import { ElephantCharacter } from './ElephantCharacter'
 import { elephantState } from './elephantState'
@@ -87,6 +88,10 @@ function RoyalAtmosphereRig({ fogRef }: { fogRef: React.RefObject<Fog | null> })
         } else if (x > 42 && z > -24 && z < 56) {
           tempFogColor.lerp(REGION_FOG_TINTS.east, 0.36)
         }
+      }
+      if (cameraModeState.mode === 'birdseye') {
+        targetNear = 460
+        targetFar = 1220
       }
       fogRef.current.color.lerp(tempFogColor, k)
       fogRef.current.near += (targetNear - fogRef.current.near) * k

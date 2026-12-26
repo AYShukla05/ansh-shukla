@@ -108,6 +108,9 @@ export function ElephantCharacter() {
       }
     } else {
       cameraModeState.manualMoveActive = false
+      cameraModeState.lastInputSource = 'none'
+      cameraModeState.manualForwardInput = 0
+      cameraModeState.manualTurnInput = 0
     }
 
     const boostMult = stateStore.royalBlessing ? 1.15 : 1.0
@@ -136,14 +139,26 @@ export function ElephantCharacter() {
         targetSpeed = Math.min(tune.trot * 0.9, dist * 2.2) * boostMult
       }
     } else if (isManual) {
-      if (!cameraModeState.manualMoveActive || cameraModeState.userDragging) {
-        cameraModeState.moveRefYaw = cameraModeState.orbitYaw
+      const isKeyboardInput =
+        keys.forward || keys.back || keys.left || keys.right
+      const inputSource = hasTouch && !isKeyboardInput ? 'touch' : 'keyboard'
+
+      // On mobile touch joystick, lock moveRefYaw for the duration of the drag so holding a
+      // diagonal glides in a clean straight line with zero spinning. On laptop keyboard, keep
+      // moveRefYaw synced to the live follow camera (or bird's-eye view) so Up always moves
+      // forward where the camera and character are facing.
+      if (inputSource === 'touch') {
+        if (!cameraModeState.manualMoveActive || cameraModeState.userDragging || cameraModeState.lastInputSource !== 'touch') {
+          cameraModeState.moveRefYaw =
+            cameraModeState.mode === 'birdseye' ? cameraModeState.birdYaw : cameraModeState.orbitYaw
+        }
+      } else {
+        cameraModeState.moveRefYaw =
+          cameraModeState.mode === 'birdseye' ? cameraModeState.birdYaw : cameraModeState.orbitYaw
       }
       cameraModeState.manualMoveActive = true
+      cameraModeState.lastInputSource = inputSource
 
-      // Screen-relative intent vector: +forward moves away from camera, +right moves right on screen.
-      // Combining arrow keys, WASD, or analog joystick produces natural 360-degree movement with
-      // zero tank-reverse inversions and zero circular spinning when holding a diagonal.
       const rawForward =
         (keys.forward ? 1 : 0) -
         (keys.back ? 1 : 0) +
@@ -153,13 +168,16 @@ export function ElephantCharacter() {
         (keys.left ? 1 : 0) -
         (hasTouch ? touchInput.steer : 0)
 
+      cameraModeState.manualForwardInput = rawForward
+      cameraModeState.manualTurnInput = rawRight
+
       const mag = Math.hypot(rawForward, rawRight)
       if (mag > 0.08) {
         const clampedMag = Math.min(1, mag)
         const normF = rawForward / mag
         const normR = rawRight / mag
 
-        // Matches CameraRig basis (camera sits behind along -sin/cos(orbitYaw))
+        // Matches CameraRig basis (camera sits behind along -sin/cos(refYaw))
         const refYaw = cameraModeState.moveRefYaw
         const camFwdX = Math.sin(refYaw)
         const camFwdZ = Math.cos(refYaw)
@@ -173,7 +191,10 @@ export function ElephantCharacter() {
         const diff = normalizeAngle(desiredYaw - elephantState.yaw)
 
         // Responsive, playful turning across every ride so changing direction feels effortless
-        const turnRate = Math.max(tune.turn * 3.8, 6.4)
+        const turnRate =
+          inputSource === 'keyboard' && cameraModeState.mode === 'follow'
+            ? Math.max(tune.turn * 2.5, 4.4)
+            : Math.max(tune.turn * 3.8, 6.4)
         elephantState.yaw += Math.sign(diff) * Math.min(Math.abs(diff), turnRate * dt)
 
         // Pivot tightly on big reversals (>90°), glide at full flow on gentle curves

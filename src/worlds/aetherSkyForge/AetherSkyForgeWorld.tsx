@@ -143,12 +143,28 @@ export function AetherSkyForgeWorld({ onEnterWorld, onExitWorld }: WorldComponen
           stopSkyTour()
           return
         }
-        if (sf.portalOpen) sf.setPortalOpen(false)
+        if (sf.portalOpen) {
+          sf.setPortalOpen(false)
+          return
+        }
+        if (skyCameraState.mode === 'overview') {
+          resetSkyCameraBehindShip(sf.rideMode, airshipState.yaw)
+        }
         return
       }
       const { controlsEnabled, openSectionId: activeSection } = useGameStore.getState()
       if (activeSection || !controlsEnabled) return
       if (e.code === 'KeyH') sf.toggleHudHidden()
+      else if (e.code === 'KeyB') {
+        stopSkyTour()
+        cancelSkyArrivalIntro()
+        sf.setReelActive(false)
+        sf.setActiveVista(null)
+        skyCameraState.vistaPos = null
+        skyCameraState.vistaLookAt = null
+        skyCameraState.mode = skyCameraState.mode === 'overview' ? 'follow' : 'overview'
+        skyCameraState.snapPending = false
+      }
       else if (e.code === 'KeyT') sf.cycleMood()
       else if (e.code === 'KeyF') {
         if (sf.rideMode === 'broom') {
@@ -215,8 +231,8 @@ export function AetherSkyForgeWorld({ onEnterWorld, onExitWorld }: WorldComponen
             <OnboardingHint
               desktopHint={
                 rideMode === 'broom'
-                  ? 'WASD fly · Space/Ctrl up & down · Shift boost · Q roll · F spell · T mood · R recenter · V reel · E enter'
-                  : 'WASD fly · Space/Ctrl up & down · Shift boost · Drag orbit · T mood · F horn · R recenter · V reel · E enter'
+                  ? "WASD fly · Space/Ctrl alt · Shift boost · Q roll · F spell · B bird's-eye · R recenter · V reel · T mood · E enter"
+                  : "WASD fly · Space/Ctrl alt · Shift boost · Drag orbit · B bird's-eye · R recenter · V reel · T mood · F horn · E enter"
               }
               touchHint="Drag joystick any direction to glide · Right pad ▲/▼ climb & dive · Map to visit landmarks"
             />

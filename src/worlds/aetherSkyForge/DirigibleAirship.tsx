@@ -523,12 +523,19 @@ export function DirigibleAirship() {
       _desiredCam.set(0, 96 * Math.max(1, portraitScale * 0.78), 152 * Math.max(1, portraitScale * 0.78))
       _lookTarget.set(0, 8, -16)
     } else {
-      // Gentle yaw catch-up only when flying nearly straight forward (never curves diagonals!)
-      if (!draggingRef.current && airshipState.speed > 2.5 && moveForward > 0.65 && Math.abs(moveRight) < 0.14) {
+      // Follow smoothly behind the craft on laptop keyboard steering/driving so Forward always
+      // aligns with where you fly; keep orbitYaw locked during mobile touch joystick drags so
+      // diagonals glide razor-straight with zero circular spinning.
+      if (
+        !draggingRef.current &&
+        !touchInput.active &&
+        airshipState.speed > 2.0 &&
+        (moveForward > 0.25 || Math.abs(moveRight) > 0.25)
+      ) {
         let diff = airshipState.yaw - skyCameraState.orbitYaw
         while (diff > Math.PI) diff -= Math.PI * 2
         while (diff < -Math.PI) diff += Math.PI * 2
-        skyCameraState.orbitYaw += diff * (1 - Math.exp(-0.9 * dt))
+        skyCameraState.orbitYaw += diff * (1 - Math.exp(-2.8 * dt))
       }
 
       if (skyCameraState.introActive) {

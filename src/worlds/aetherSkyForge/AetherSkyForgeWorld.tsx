@@ -231,8 +231,8 @@ export function AetherSkyForgeWorld({ onEnterWorld, onExitWorld }: WorldComponen
             <OnboardingHint
               desktopHint={
                 rideMode === 'broom'
-                  ? "WASD fly · Space/Ctrl alt · Shift boost · Q roll · F spell · B bird's-eye · R recenter · V reel · T mood · E enter"
-                  : "WASD fly · Space/Ctrl alt · Shift boost · Drag orbit · B bird's-eye · R recenter · V reel · T mood · F horn · E enter"
+                  ? "WASD fly · Drag orbit · Space/Ctrl alt · Shift boost · B bird's-eye · R recenter · T mood · V reel · M map · G portal · Q roll · F spell · H hide · E enter"
+                  : "WASD fly · Drag orbit · Space/Ctrl alt · Shift boost · B bird's-eye · R recenter · T mood · V reel · M map · G portal · F horn · H hide · E enter"
               }
               touchHint="Drag joystick any direction to glide · Right pad ▲/▼ climb & dive · Map to visit landmarks"
             />

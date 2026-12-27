@@ -320,9 +320,9 @@ function buildSkyDomeGeometry(): THREE.BufferGeometry {
     c.lerp(upper, THREE.MathUtils.clamp((t - 0.4) / 0.32, 0, 1))
     c.lerp(zenith, THREE.MathUtils.clamp((t - 0.68) / 0.32, 0, 1))
 
-    // Darken the bottom sliver tucked into the plinth rim
+    // Keep the bottom sliver tucked into the plinth rim bright and pastel
     const floorShade = THREE.MathUtils.clamp((-0.3 - v.y) / 0.16, 0, 1)
-    c.lerp(zenith, floorShade * 0.72)
+    c.lerp(mid, floorShade * 0.45)
 
     const d = Math.max(0, v.dot(moonDir))
     c.lerp(moonGlow, Math.pow(d, 26) * 0.48 + Math.pow(d, 6) * 0.14)
@@ -1394,11 +1394,11 @@ export function ChocoIslandPreview() {
       </mesh>
       <mesh position={[0.64, 0.86, -1.04]} renderOrder={-2}>
         <sphereGeometry args={[0.13, 20, 20]} />
-        <meshBasicMaterial color="#fff9d6" transparent opacity={0.96} depthWrite={false} />
+        <meshBasicMaterial color="#fffbe6" toneMapped={false} transparent opacity={0.96} depthWrite={false} />
       </mesh>
       <mesh position={[0.64, 0.86, -1.06]} renderOrder={-3}>
         <sphereGeometry args={[0.28, 18, 18]} />
-        <meshBasicMaterial color="#ffe28a" transparent opacity={0.32} depthWrite={false} />
+        <meshBasicMaterial color="#ffe799" toneMapped={false} transparent opacity={0.34} depthWrite={false} />
       </mesh>
       {/* Subtle sunlit sugar-dust shimmer in the morning air */}
       <Sparkles

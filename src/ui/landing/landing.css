@@ -1716,9 +1716,6 @@
 
 .world-card-preview--collector .world-card-preview-poster {
   object-fit: contain;
-  border-radius: 22px;
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 62%, transparent 98%);
-  mask-image: radial-gradient(circle at 50% 50%, #000 62%, transparent 98%);
 }
 
 .world-card-preview--collector .world-card-preview-fallback {

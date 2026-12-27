@@ -459,7 +459,7 @@ export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentPr
       <WaferRaftPrompt />
       <SummitActionPrompt />
       <OnboardingHint
-        desktopHint="WASD / Arrows · Drag orbit · B bird's-eye · R recenter · T sky · M map · G portal · E enter"
+        desktopHint="WASD / Arrows · Drag orbit · B bird's-eye · R recenter · T sky · V 1st-person · M map · G portal · E enter"
         touchHint="Drag joystick any direction · tap ENTER to open"
       />
       <AudioControl

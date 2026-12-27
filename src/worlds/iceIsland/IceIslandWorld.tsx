@@ -429,7 +429,7 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
           )}
           {!anyModalOpen && (
             <OnboardingHint
-              desktopHint="WASD / Arrows · Space slide · F hop · B bird's-eye · R recenter · T sky · M map · E enter"
+              desktopHint="WASD / Arrows · Drag orbit · B bird's-eye · R recenter · T sky · M map · G portal · Space slide · F hop · H hide · E enter"
               touchHint="Drag joystick any direction · Belly Slide · Hop"
             />
           )}

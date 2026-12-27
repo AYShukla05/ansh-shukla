@@ -46,19 +46,16 @@ function resolveSiteOrigin(req: express.Request): string | null {
 }
 
 function injectSiteOrigin(html: string, origin: string | null): string {
-  if (!origin) {
-    return html.replace('"__PUBLIC_SITE_URL__"', '"/"')
-  }
+  if (!origin) return html
   const safeOrigin = escapeHtmlAttr(origin)
   const safeJsonOrigin = JSON.stringify(`${origin}/`)
   const injectedTags = [
     `    <link rel="canonical" href="${safeOrigin}/" />`,
     `    <meta property="og:url" content="${safeOrigin}/" />`,
-    `    <meta property="og:image" content="${safeOrigin}/og-card.png" />`,
-    `    <meta name="twitter:image" content="${safeOrigin}/og-card.png" />`,
   ].join('\n')
   return html
-    .replace('"__PUBLIC_SITE_URL__"', safeJsonOrigin)
+    .replace('"url": "/"', `"url": ${safeJsonOrigin}`)
+    .replaceAll('content="/og-card.png"', `content="${safeOrigin}/og-card.png"`)
     .replace('</head>', `${injectedTags}\n  </head>`)
 }
 

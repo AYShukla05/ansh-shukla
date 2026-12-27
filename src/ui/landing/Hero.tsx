@@ -32,8 +32,8 @@ export function Hero({
     const wordEls = node.querySelectorAll('.hero-heading-word')
     gsap.fromTo(
       wordEls,
-      { autoAlpha: 0, y: 28 },
-      { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.12, delay: 0.1 },
+      { y: 14 },
+      { y: 0, duration: 0.45, ease: 'power3.out', stagger: 0.08, clearProps: 'transform' },
     )
   }, [reducedMotion])
 

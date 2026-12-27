@@ -9,7 +9,7 @@ export const COLLECTOR_DOME_CENTER_Y = 0.14
 export const COLLECTOR_DOME_RADIUS = 1.66
 export const COLLECTOR_FLOOR_Y = -0.56
 
-export type PlinthTheme = 'cocoa' | 'obsidian'
+export type PlinthTheme = 'cocoa' | 'obsidian' | 'sandstone'
 
 interface GlassSphereProps {
   children: ReactNode
@@ -72,6 +72,14 @@ const PLINTH_PALETTES: Record<
     brassDim: '#8e6b2f',
     floor: '#080c14',
     rimGlow: '#67e8f9',
+  },
+  sandstone: {
+    body: '#3e1e18',
+    waist: '#27110d',
+    brass: '#f0bf54',
+    brassDim: '#a67a29',
+    floor: '#1c120d',
+    rimGlow: '#fde68a',
   },
 }
 
@@ -664,7 +672,8 @@ export function GlassSphere({
   )
 
   const camFov = collectorPlinth ? 38 : daylight ? 42 : eyeLevel ? 44 : 43
-  const warmBounce = plinthTheme === 'cocoa' ? '#ffd28a' : '#7dd3fc'
+  const warmBounce =
+    plinthTheme === 'cocoa' ? '#ffd28a' : plinthTheme === 'sandstone' ? '#fde68a' : '#7dd3fc'
 
   return (
     <div
@@ -723,7 +732,7 @@ export function GlassSphere({
           antialias: true,
           powerPreference: 'default',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: collectorPlinth ? (daylight ? 0.92 : 1.02) : 1.0,
+          toneMappingExposure: collectorPlinth ? (daylight ? 1.06 : 1.04) : 1.0,
         }}
         dpr={isSoftwareGl ? 1 : [1, 1.75]}
         onCreated={({ gl, invalidate }) => {
@@ -736,13 +745,13 @@ export function GlassSphere({
 
         {daylight ? (
           <>
-            {/* Enchanted golden-twilight candy studio rig: warm key + cool violet-blue rim */}
-            <ambientLight intensity={0.2} color="#f3dfff" />
-            <hemisphereLight args={['#a5b4fc', '#6b3b52', 0.48]} />
+            {/* Luminous collector studio rig: warm golden key + crisp sky bounce + gentle front fill */}
+            <ambientLight intensity={0.42} color="#fff4e8" />
+            <hemisphereLight args={['#c7d9ff', '#7c4d58', 0.68]} />
             <directionalLight
               position={[3.0, 4.6, 3.4]}
-              intensity={1.32}
-              color="#ffe2b4"
+              intensity={1.55}
+              color="#fff0d4"
               castShadow={!isSoftwareGl}
               shadow-mapSize={[512, 512]}
               shadow-camera-near={0.5}
@@ -754,11 +763,12 @@ export function GlassSphere({
               shadow-bias={-0.0012}
               shadow-normalBias={0.025}
             />
-            <directionalLight position={[-3.4, 2.4, -2.6]} intensity={0.72} color="#93c5fd" />
-            <Environment frames={1} resolution={isSoftwareGl ? 32 : 64} environmentIntensity={0.4}>
+            <directionalLight position={[-3.4, 2.4, -2.6]} intensity={0.82} color="#a5d8ff" />
+            <pointLight position={[0.8, 1.0, 2.8]} intensity={3.2} color="#fff2dc" distance={10} decay={2} />
+            <Environment frames={1} resolution={isSoftwareGl ? 32 : 64} environmentIntensity={0.58}>
               <Lightformer
                 form="rect"
-                intensity={2.8}
+                intensity={2.9}
                 position={[0, 4.8, 2.4]}
                 scale={[6, 1.8, 1]}
                 rotation={[Math.PI / 3, 0, 0]}
@@ -766,7 +776,7 @@ export function GlassSphere({
               />
               <Lightformer
                 form="rect"
-                intensity={1.6}
+                intensity={1.8}
                 position={[-4.0, 1.8, 1.6]}
                 scale={[2.0, 4.5, 1]}
                 rotation={[0, Math.PI / 2.2, 0]}
@@ -774,7 +784,7 @@ export function GlassSphere({
               />
               <Lightformer
                 form="ring"
-                intensity={1.4}
+                intensity={1.6}
                 position={[3.4, 1.6, -2.2]}
                 scale={[2.8, 2.8, 1]}
                 color="#c7d2fe"

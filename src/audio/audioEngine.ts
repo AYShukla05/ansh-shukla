@@ -13,6 +13,7 @@ let engineFilter: BiquadFilterNode | null = null
 let engineGain: GainNode | null = null
 
 let muted = false
+let musicMuted = false
 let volume = DEFAULT_VOLUME
 const listeners = new Set<() => void>()
 
@@ -177,6 +178,18 @@ export function setMuted(next: boolean) {
 
 export function isMuted() {
   return muted
+}
+
+export function setMusicMuted(next: boolean) {
+  musicMuted = next
+  if (!musicMuted && audioCtx && audioCtx.state === 'suspended' && !muted) {
+    void audioCtx.resume().catch(() => {})
+  }
+  notifyAudioListeners()
+}
+
+export function isMusicMuted() {
+  return musicMuted
 }
 
 export function setVolume(next: number) {

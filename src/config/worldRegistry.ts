@@ -9,6 +9,8 @@ const worldLoaders: Record<string, () => WorldModule> = {
     import('../worlds/chocoIsland/ChocoIslandWorld').then((m) => ({ default: m.ChocoIslandWorld })),
   'ice-island': () =>
     import('../worlds/iceIsland/IceIslandWorld').then((m) => ({ default: m.IceIslandWorld })),
+  'royal-india': () =>
+    import('../worlds/royalIndia/RoyalIndiaWorld').then((m) => ({ default: m.RoyalIndiaWorld })),
 }
 
 const previewLoaders: Record<string, () => PreviewModule> = {
@@ -19,6 +21,10 @@ const previewLoaders: Record<string, () => PreviewModule> = {
   'ice-island': () =>
     import('../worlds/iceIsland/preview/IceIslandPreview').then((m) => ({
       default: m.IceIslandPreview,
+    })),
+  'royal-india': () =>
+    import('../worlds/royalIndia/preview/RoyalIndiaPreview').then((m) => ({
+      default: m.RoyalIndiaPreview,
     })),
 }
 
@@ -92,6 +98,7 @@ export function preloadWorld(id: string): void {
 
 const ChocoIslandWorld = lazy(() => loadWorld('choco-island'))
 const IceIslandWorld = lazy(() => loadWorld('ice-island'))
+const RoyalIndiaWorld = lazy(() => loadWorld('royal-india'))
 
 export interface WorldComponentProps {
   onExitWorld: () => void
@@ -144,6 +151,19 @@ export const worldRegistry: WorldEntry[] = [
     loadingHint: 'Sculpting the glaciers & igniting the aurora sky...',
     featured: true,
     component: IceIslandWorld,
+  },
+  {
+    id: 'royal-india',
+    name: 'Royal India',
+    tagline: 'Ride a caparisoned elephant across a sunlit marble palace & lotus gardens',
+    accentColor: '#e0a534',
+    backdropColor: '#2c4a6e',
+    previewImage: '/previews/royal-india.png',
+    highlighted: true,
+    reelHighlights: ['Royal Elephant Ride', 'Charbagh Fountains', '6-Stop Tour'],
+    loadingHint: 'Carving the Makrana marble & waking the royal elephant...',
+    featured: true,
+    component: RoyalIndiaWorld,
   },
 ]
 

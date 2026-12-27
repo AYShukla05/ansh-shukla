@@ -315,6 +315,7 @@ export function updatePolarAudio(elapsedTime: number, delta: number): void {
   // Sparse generative Aurora synth pad above the snowline & while gazing through the telescope
   const breath = 0.62 + 0.38 * Math.sin(elapsedTime * 0.19)
   const shimmerLift = 0.5 + 0.5 * Math.sin(elapsedTime * 0.09)
+  // Static fifths pad reduced softly so polarMusic's evolving glass harp & celesta lead
   const padPresence = Math.max(snowlinePadNorm * 0.42, telescopeOpen ? 0.52 : 0)
   const modalDuck = openSectionId ? 0.45 : 1.0
   padOsc3.frequency.setTargetAtTime(329.63 + shimmerLift * 40.36, now, 0.6) // Slow E4 <-> F#4 drift

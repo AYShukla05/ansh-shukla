@@ -777,90 +777,120 @@ function HimalayanToyTrain() {
       })}
 
       {/* Sculpted granite mountain tunnel portals anchoring both ends of the Darjeeling viaduct */}
-      {[-1, 1].map((side) => (
-        <group
-          key={`portal-${side}`}
-          position={[cx + side * 35.5, 0, cz - Math.cos(1.1) * 6.5]}
-          rotation={[0, side * -0.25, 0]}
-        >
-          {/* Layered wide misty Himalayan foothill ridge anchoring the tunnel naturally */}
-          <mesh receiveShadow position={[side * 14, 4.6, -2.5]} scale={[1.85, 0.62, 1.22]}>
-            <dodecahedronGeometry args={[17, 2]} />
-            <meshStandardMaterial color="#688276" roughness={0.94} />
-          </mesh>
-          <mesh receiveShadow position={[side * 26, 7.6, -5.5]} scale={[1.78, 0.72, 1.26]}>
-            <dodecahedronGeometry args={[15, 2]} />
-            <meshStandardMaterial color="#7a909b" roughness={0.93} />
-          </mesh>
-          <mesh receiveShadow position={[side * 18, 12.0, -3.5]} scale={[1.35, 0.45, 0.95]}>
-            <dodecahedronGeometry args={[13, 2]} />
-            <meshStandardMaterial color="#5c7d66" roughness={0.92} />
-          </mesh>
-          {/* Dressed stone masonry tunnel arch portal */}
-          <mesh castShadow position={[side * -1.2, 18.2, 0]}>
-            <boxGeometry args={[4.4, 8.6, 7.6]} />
-            <meshStandardMaterial color="#7d7267" roughness={0.88} />
-          </mesh>
-          {/* Dark recessed tunnel bore opening */}
-          <mesh position={[side * -3.5, 17.6, 0]} rotation={[0, Math.PI / 2, 0]}>
-            <circleGeometry args={[2.55, 12, 0, Math.PI]} />
-            <meshBasicMaterial color="#0f172a" />
-          </mesh>
-          {/* Small terraced cliffside watch chhatri giving human scale to the eastern ridge */}
-          {side === -1 && (
-            <group position={[-12, 16.8, 0.8]}>
-              <mesh position={[0, 0.35, 0]}>
-                <cylinderGeometry args={[2.4, 2.8, 0.7, 8]} />
-                <meshStandardMaterial color="#d8c3a2" roughness={0.86} />
-              </mesh>
-              {[0, 1, 2, 3].map((pi) => {
-                const pa = (pi / 4) * Math.PI * 2 + Math.PI / 4
-                return (
-                  <mesh key={pi} position={[Math.cos(pa) * 1.45, 1.75, Math.sin(pa) * 1.45]}>
-                    <cylinderGeometry args={[0.14, 0.16, 2.2, 6]} />
-                    <meshStandardMaterial color="#e5d5bc" roughness={0.78} />
-                  </mesh>
-                )
-              })}
-              <mesh position={[0, 2.95, 0]}>
-                <cylinderGeometry args={[2.0, 2.2, 0.32, 8]} />
-                <meshStandardMaterial color="#b45309" roughness={0.72} />
-              </mesh>
-              <mesh position={[0, 3.65, 0]}>
-                <sphereGeometry args={[1.45, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
-                <meshStandardMaterial color="#f5eedc" roughness={0.65} />
-              </mesh>
-              <mesh position={[0, 5.1, 0]}>
-                <coneGeometry args={[0.24, 0.7, 6]} />
-                <meshStandardMaterial color="#d4a24c" metalness={0.82} roughness={0.28} />
-              </mesh>
-            </group>
-          )}
-          {/* Layered misty deodar pines softening the foothill silhouette */}
-          {[
-            [-6, 12.6, -1.6, 1.05],
-            [2, 14.0, 1.8, 1.15],
-            [9, 15.2, -2.4, 1.25],
-            [16, 16.0, -3.0, 1.1],
-            [22, 15.4, 0.5, 1.0],
-          ].map(([px, py, pz, sc], pi) => (
-            <group key={pi} position={[side * px, py, pz]} scale={sc}>
-              <mesh position={[0, 1.4, 0]}>
-                <cylinderGeometry args={[0.28, 0.38, 2.8, 6]} />
-                <meshStandardMaterial color="#4b3526" roughness={0.92} />
-              </mesh>
-              <mesh position={[0, 3.6, 0]}>
-                <coneGeometry args={[2.8, 3.5, 7]} />
-                <meshStandardMaterial color={pi % 2 === 0 ? '#275940' : '#2f684a'} roughness={0.9} flatShading />
-              </mesh>
-              <mesh position={[0, 5.7, 0]}>
-                <coneGeometry args={[2.0, 2.9, 7]} />
-                <meshStandardMaterial color={pi % 2 === 0 ? '#337050' : '#3d7c5b'} roughness={0.88} flatShading />
-              </mesh>
-            </group>
-          ))}
-        </group>
-      ))}
+      {[-1, 1].map((side) => {
+        const isWest = side === -1
+        return (
+          <group
+            key={`portal-${side}`}
+            position={[cx + side * 35.5, 0, cz - Math.cos(1.1) * 6.5]}
+            rotation={[0, side * -0.25, 0]}
+          >
+            {isWest ? (
+              /* Compact sculpted granite abutment anchoring the west tunnel bore without blocking the Kedarnath–Sikkim valley */
+              <>
+                <mesh receiveShadow castShadow position={[0.4, 7.6, -1.0]} scale={[0.92, 1.05, 0.85]}>
+                  <dodecahedronGeometry args={[7.8, 2]} />
+                  <meshStandardMaterial color="#688276" roughness={0.94} />
+                </mesh>
+                <mesh receiveShadow position={[-1.4, 14.2, -1.2]} scale={[0.95, 0.72, 0.82]}>
+                  <dodecahedronGeometry args={[6.4, 2]} />
+                  <meshStandardMaterial color="#5c7d66" roughness={0.92} />
+                </mesh>
+                <mesh receiveShadow position={[2.2, 11.4, -3.4]} scale={[0.78, 0.82, 0.72]}>
+                  <dodecahedronGeometry args={[5.8, 1]} />
+                  <meshStandardMaterial color="#7a909b" roughness={0.93} />
+                </mesh>
+              </>
+            ) : (
+              /* Broad eastern Himalayan foothill ridge anchoring the tunnel cleanly toward Tawang */
+              <>
+                <mesh receiveShadow position={[side * 14, 4.6, -2.5]} scale={[1.85, 0.62, 1.22]}>
+                  <dodecahedronGeometry args={[17, 2]} />
+                  <meshStandardMaterial color="#688276" roughness={0.94} />
+                </mesh>
+                <mesh receiveShadow position={[side * 26, 7.6, -5.5]} scale={[1.78, 0.72, 1.26]}>
+                  <dodecahedronGeometry args={[15, 2]} />
+                  <meshStandardMaterial color="#7a909b" roughness={0.93} />
+                </mesh>
+                <mesh receiveShadow position={[side * 18, 12.0, -3.5]} scale={[1.35, 0.45, 0.95]}>
+                  <dodecahedronGeometry args={[13, 2]} />
+                  <meshStandardMaterial color="#5c7d66" roughness={0.92} />
+                </mesh>
+              </>
+            )}
+            {/* Dressed stone masonry tunnel arch portal */}
+            <mesh castShadow position={[side * -1.2, 18.2, 0]}>
+              <boxGeometry args={[4.4, 8.6, 7.6]} />
+              <meshStandardMaterial color="#7d7267" roughness={0.88} />
+            </mesh>
+            {/* Dark recessed tunnel bore opening */}
+            <mesh position={[side * -3.5, 17.6, 0]} rotation={[0, Math.PI / 2, 0]}>
+              <circleGeometry args={[2.55, 12, 0, Math.PI]} />
+              <meshBasicMaterial color="#0f172a" />
+            </mesh>
+            {/* Watch chhatri seated solidly atop the west tunnel masonry abutment */}
+            {isWest && (
+              <group position={[1.2, 22.45, 0.0]}>
+                <mesh position={[0, 0.35, 0]}>
+                  <cylinderGeometry args={[2.4, 2.8, 0.7, 8]} />
+                  <meshStandardMaterial color="#d8c3a2" roughness={0.86} />
+                </mesh>
+                {[0, 1, 2, 3].map((pi) => {
+                  const pa = (pi / 4) * Math.PI * 2 + Math.PI / 4
+                  return (
+                    <mesh key={pi} position={[Math.cos(pa) * 1.45, 1.75, Math.sin(pa) * 1.45]}>
+                      <cylinderGeometry args={[0.14, 0.16, 2.2, 6]} />
+                      <meshStandardMaterial color="#e5d5bc" roughness={0.78} />
+                    </mesh>
+                  )
+                })}
+                <mesh position={[0, 2.95, 0]}>
+                  <cylinderGeometry args={[2.0, 2.2, 0.32, 8]} />
+                  <meshStandardMaterial color="#b45309" roughness={0.72} />
+                </mesh>
+                <mesh position={[0, 3.65, 0]}>
+                  <sphereGeometry args={[1.45, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+                  <meshStandardMaterial color="#f5eedc" roughness={0.65} />
+                </mesh>
+                <mesh position={[0, 5.1, 0]}>
+                  <coneGeometry args={[0.24, 0.7, 6]} />
+                  <meshStandardMaterial color="#d4a24c" metalness={0.82} roughness={0.28} />
+                </mesh>
+              </group>
+            )}
+            {/* Layered misty deodar pines hugging each respective hillside */}
+            {(isWest
+              ? ([
+                  [-2.8, 15.2, -3.2, 0.92],
+                  [1.8, 14.4, -4.4, 1.0],
+                  [3.2, 12.6, 2.8, 0.88],
+                ] as const)
+              : ([
+                  [-6, 12.6, -1.6, 1.05],
+                  [2, 14.0, 1.8, 1.15],
+                  [9, 15.2, -2.4, 1.25],
+                  [16, 16.0, -3.0, 1.1],
+                  [22, 15.4, 0.5, 1.0],
+                ] as const)
+            ).map(([px, py, pz, sc], pi) => (
+              <group key={pi} position={[side * px, py, pz]} scale={sc}>
+                <mesh position={[0, 1.4, 0]}>
+                  <cylinderGeometry args={[0.28, 0.38, 2.8, 6]} />
+                  <meshStandardMaterial color="#4b3526" roughness={0.92} />
+                </mesh>
+                <mesh position={[0, 3.6, 0]}>
+                  <coneGeometry args={[2.8, 3.5, 7]} />
+                  <meshStandardMaterial color={pi % 2 === 0 ? '#275940' : '#2f684a'} roughness={0.9} flatShading />
+                </mesh>
+                <mesh position={[0, 5.7, 0]}>
+                  <coneGeometry args={[2.0, 2.9, 7]} />
+                  <meshStandardMaterial color={pi % 2 === 0 ? '#337050' : '#3d7c5b'} roughness={0.88} flatShading />
+                </mesh>
+              </group>
+            ))}
+          </group>
+        )
+      })}
 
       {/* Darjeeling Blue-and-Cream Steam Engine & 3 Passenger Carriages */}
       <group ref={trainRef} position={[cx, 16.8, cz - 6.5]}>

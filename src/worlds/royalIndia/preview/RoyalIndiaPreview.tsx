@@ -5,15 +5,20 @@ import {
   BackSide,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   CatmullRomCurve3,
   Color,
+  DoubleSide,
   ExtrudeGeometry,
   Float32BufferAttribute,
   InstancedMesh,
+  LatheGeometry,
   Object3D,
   ShaderMaterial,
   Shape,
   SphereGeometry,
+  SRGBColorSpace,
+  Vector2,
   Vector3,
   type Group,
 } from 'three'
@@ -146,17 +151,369 @@ const SOFT_MOTE_FRAG = `
   }
 `
 
+const DAWN_CURTAIN_VERT = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+const DAWN_CURTAIN_FRAG = `
+  uniform float uTime;
+  varying vec2 vUv;
+  void main() {
+    float across = sin(vUv.x * 3.14159265);
+    float vert = pow(1.0 - vUv.y, 1.45) * smoothstep(0.0, 0.14, vUv.y);
+    float rays = 0.55 + 0.45 * sin(vUv.x * 26.0 + uTime * 0.45 + sin(vUv.x * 9.0) * 1.6);
+    float shimmer = 0.8 + 0.2 * sin(vUv.x * 48.0 - uTime * 0.9);
+    vec3 gold = vec3(1.0, 0.8, 0.4);
+    vec3 rose = vec3(1.0, 0.48, 0.52);
+    vec3 col = mix(gold, rose, smoothstep(0.18, 0.85, vUv.y));
+    float alpha = across * across * vert * rays * shimmer * 0.48;
+    gl_FragColor = vec4(col * 1.25, clamp(alpha, 0.0, 0.55));
+  }
+`
+
+const OCEAN_VERT = `
+  varying vec2 vLocal;
+  void main() {
+    vLocal = position.xy;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+const OCEAN_FRAG = `
+  uniform float uTime;
+  varying vec2 vLocal;
+  void main() {
+    float r = length(vLocal) / 1.46;
+    // Deep jewel sapphire rim brightening into luminous sunlit turquoise around the coast
+    vec3 shallow = vec3(0.09, 0.66, 0.74);
+    vec3 mid = vec3(0.04, 0.41, 0.58);
+    vec3 deep = vec3(0.02, 0.21, 0.39);
+    vec3 col = mix(shallow, mid, smoothstep(0.32, 0.74, r));
+    col = mix(col, deep, smoothstep(0.72, 1.0, r));
+
+    // Gentle sunlit golden shimmer path towards the dawn sun in the north-east
+    float pathAlign = smoothstep(0.6, 0.98, dot(normalize(vLocal + vec2(0.0001)), normalize(vec2(0.24, 0.97))));
+    float ripple = sin(vLocal.x * 38.0 + uTime * 1.2) * cos(vLocal.y * 44.0 - uTime * 0.9) * 0.5 + 0.5;
+    col += vec3(1.0, 0.82, 0.5) * pathAlign * (0.14 + 0.14 * ripple) * smoothstep(0.15, 0.95, r);
+    // Subtle caustic sparkle across turquoise water
+    col += vec3(0.22, 0.86, 0.94) * ripple * 0.06 * (1.0 - r * 0.6);
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`
+
 function hash01(seed: number): number {
   const n = Math.sin(seed * 127.1 + 311.7) * 43758.5453123
   return n - Math.floor(n)
 }
 
+function createFeatheredBiomeTexture(innerHex: string, midHex: string): CanvasTexture {
+  const size = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const c = size / 2
+  const g = ctx.createRadialGradient(c, c, size * 0.08, c, c, size * 0.49)
+  g.addColorStop(0, innerHex)
+  g.addColorStop(0.55, midHex)
+  g.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size, size)
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Painterly topographic relief map UV-aligned across the real sovereign India landmass */
+function createIndiaTerrainTexture(
+  minX: number,
+  maxX: number,
+  minY: number,
+  maxY: number,
+): CanvasTexture {
+  const size = 512
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+
+  // Map mini shape coords (sx = mx, sy = -mz) -> canvas pixel coords
+  const px = (wx: number, wz: number) => {
+    const [mx, mz] = worldToMini(wx, wz)
+    return [((mx - minX) / Math.max(0.001, maxX - minX)) * size, (1 - (-mz - minY) / Math.max(0.001, maxY - minY)) * size] as const
+  }
+
+  // Rich verdant monsoon-emerald base
+  const bg = ctx.createLinearGradient(0, 0, 0, size)
+  bg.addColorStop(0, '#5a7852')
+  bg.addColorStop(0.35, '#3b7e48')
+  bg.addColorStop(0.7, '#2f6d40')
+  bg.addColorStop(1, '#265c3a')
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, size, size)
+
+  const paintPatch = (wx: number, wz: number, r: number, inner: string, mid: string) => {
+    const [x, y] = px(wx, wz)
+    const g = ctx.createRadialGradient(x, y, r * 0.08, x, y, r)
+    g.addColorStop(0, inner)
+    g.addColorStop(0.55, mid)
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // Lush Gangetic plains glow
+  paintPatch(22, -48, 120, 'rgba(92,162,76,0.72)', 'rgba(62,130,62,0.34)')
+  paintPatch(78, -42, 100, 'rgba(84,154,74,0.68)', 'rgba(56,120,62,0.28)')
+  // Warm terracotta-ochre Deccan Plateau
+  paintPatch(4, 24, 125, 'rgba(198,154,84,0.72)', 'rgba(156,124,68,0.32)')
+  paintPatch(24, 58, 95, 'rgba(182,138,76,0.6)', 'rgba(128,112,62,0.25)')
+  // Golden-amber Thar Desert with subtle wind-swept dune striations
+  paintPatch(-72, -52, 92, 'rgba(236,192,108,0.92)', 'rgba(208,162,84,0.52)')
+  paintPatch(-54, -28, 70, 'rgba(222,174,94,0.72)', 'rgba(188,144,76,0.3)')
+  const [tx, ty] = px(-74, -50)
+  ctx.strokeStyle = 'rgba(255,228,168,0.28)'
+  ctx.lineWidth = 3
+  for (let i = -5; i <= 5; i++) {
+    ctx.beginPath()
+    ctx.moveTo(tx - 54, ty + i * 10)
+    ctx.quadraticCurveTo(tx, ty + i * 10 + 12, tx + 52, ty + i * 10 - 6)
+    ctx.stroke()
+  }
+  // Luminous salt-white Rann of Kutch
+  paintPatch(-94, -14, 52, 'rgba(248,250,255,0.95)', 'rgba(224,234,244,0.48)')
+  // Lush dark-emerald Western Ghats & Northeast rainforests
+  paintPatch(-34, 48, 86, 'rgba(24,98,54,0.72)', 'rgba(32,110,60,0.3)')
+  paintPatch(-24, 108, 72, 'rgba(22,94,52,0.76)', 'rgba(30,108,62,0.28)')
+  paintPatch(150, -52, 90, 'rgba(28,108,58,0.78)', 'rgba(38,118,64,0.32)')
+  // Soft cool-slate & snow-dusted Himalayan foothills crown
+  paintPatch(12, -138, 130, 'rgba(148,162,184,0.82)', 'rgba(112,126,144,0.4)')
+  paintPatch(142, -96, 105, 'rgba(136,154,174,0.78)', 'rgba(98,118,136,0.32)')
+
+  // Painterly organic brushwork grain so close-up views feel richly illustrated
+  for (let i = 0; i < 620; i++) {
+    const gx = hash01(i * 3.7 + 1) * size
+    const gy = hash01(i * 6.1 + 7) * size
+    const gr = 1.5 + hash01(i * 9.3 + 2) * 3.6
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,244,210,0.065)' : 'rgba(18,36,22,0.08)'
+    ctx.beginPath()
+    ctx.arc(gx, gy, gr, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // Delicate golden heritage pilgrimage trail connecting major sanctuaries
+  ctx.strokeStyle = 'rgba(250,214,132,0.48)'
+  ctx.lineWidth = 3.2
+  ctx.setLineDash([7, 7])
+  const route = [
+    px(-40, -34),
+    px(12, -52),
+    px(-4, -12),
+    px(76, 12),
+    px(12, 86),
+    px(10, 122),
+  ]
+  ctx.beginPath()
+  route.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)))
+  ctx.stroke()
+  ctx.setLineDash([])
+
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Carved Makrana marble facade with grand recessed pishtaq archway & pietra dura floral inlay */
+function createTajFacadeTexture(): CanvasTexture {
+  const w = 128
+  const h = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#fff9f0'
+  ctx.fillRect(0, 0, w, h)
+
+  // Subtle veined marble wash
+  for (let i = 0; i < 16; i++) {
+    ctx.strokeStyle = 'rgba(210,196,176,0.28)'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(0, i * 9)
+    ctx.quadraticCurveTo(w * 0.5, i * 9 + 6, w, i * 9 - 2)
+    ctx.stroke()
+  }
+  // Ornate pietra dura border framing the grand iwan arch
+  ctx.strokeStyle = '#c49342'
+  ctx.lineWidth = 3
+  ctx.strokeRect(24, 16, 80, 108)
+  ctx.strokeStyle = '#2d8078'
+  ctx.lineWidth = 1.5
+  ctx.strokeRect(28, 20, 72, 102)
+
+  // Central glowing arched iwan portal
+  const archGrad = ctx.createLinearGradient(0, 26, 0, 122)
+  archGrad.addColorStop(0, '#ffe49e')
+  archGrad.addColorStop(0.55, '#f5a638')
+  archGrad.addColorStop(1, '#9c4a14')
+  ctx.fillStyle = archGrad
+  ctx.beginPath()
+  ctx.moveTo(40, 122)
+  ctx.lineTo(40, 64)
+  ctx.quadraticCurveTo(40, 32, 64, 28)
+  ctx.quadraticCurveTo(88, 32, 88, 64)
+  ctx.lineTo(88, 122)
+  ctx.closePath()
+  ctx.fill()
+
+  // Flanking double-tier Mughal recessed niches
+  const drawNiche = (x: number, y: number, nw: number, nh: number) => {
+    ctx.fillStyle = '#d4c3ac'
+    ctx.beginPath()
+    ctx.moveTo(x, y + nh)
+    ctx.lineTo(x, y + nh * 0.45)
+    ctx.quadraticCurveTo(x + nw * 0.5, y - 4, x + nw, y + nh * 0.45)
+    ctx.lineTo(x + nw, y + nh)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = '#ffe1a0'
+    ctx.fillRect(x + 3, y + nh * 0.5, nw - 6, nh * 0.36)
+  }
+  drawNiche(6, 26, 13, 38)
+  drawNiche(6, 74, 13, 38)
+  drawNiche(109, 26, 13, 38)
+  drawNiche(109, 74, 13, 38)
+
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Jaipur Hawa Mahal pink sandstone honeycomb lattice facade */
+function createHawaMahalTexture(): CanvasTexture {
+  const w = 128
+  const h = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#d46252'
+  ctx.fillRect(0, 0, w, h)
+
+  const rows = 5
+  const cols = 7
+  const rh = h / rows
+  const cw = w / cols
+  for (let r = 0; r < rows; r++) {
+    // Crisp white lime-mortar cornice stripe
+    ctx.fillStyle = '#fdf1e2'
+    ctx.fillRect(0, r * rh, w, 3.5)
+    for (let c = 0; c < cols; c++) {
+      const cx = c * cw + cw * 0.5
+      const cy = r * rh + rh * 0.56
+      ctx.fillStyle = (r + c) % 2 === 0 ? '#ffe59c' : '#a84234'
+      ctx.beginPath()
+      ctx.moveTo(cx - 5, cy + 7)
+      ctx.lineTo(cx - 5, cy - 1)
+      ctx.quadraticCurveTo(cx, cy - 9, cx + 5, cy - 1)
+      ctx.lineTo(cx + 5, cy + 7)
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = '#fdecd8'
+      ctx.lineWidth = 1
+      ctx.stroke()
+    }
+  }
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Carved golden-ochre Chola temple granite frieze with vertical pilaster grooves */
+function createCholaFriezeTexture(): CanvasTexture {
+  const w = 128
+  const h = 64
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#c88b45'
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = '#e5b268'
+  ctx.fillRect(0, 0, w, 9)
+  ctx.fillRect(0, h - 10, w, 10)
+  for (let i = 0; i < 8; i++) {
+    const x = i * 16 + 3
+    ctx.fillStyle = '#8d5324'
+    ctx.fillRect(x, 12, 10, 38)
+    ctx.fillStyle = '#dfa258'
+    ctx.fillRect(x + 2, 16, 6, 30)
+  }
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Polychrome Dravidian Gopuram sculpted frieze bands */
+function createGopuramTexture(): CanvasTexture {
+  const w = 128
+  const h = 64
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  const palette = ['#e11d48', '#0d9488', '#f59e0b', '#7c3aed', '#fb7185', '#14b8a6']
+  const sw = w / palette.length
+  ctx.fillStyle = '#3b1628'
+  ctx.fillRect(0, 0, w, h)
+  palette.forEach((col, i) => {
+    ctx.fillStyle = col
+    ctx.fillRect(i * sw + 2, 6, sw - 4, h - 12)
+    ctx.fillStyle = '#fde68a'
+    ctx.fillRect(i * sw + sw * 0.35, 16, sw * 0.3, h - 26)
+  })
+  ctx.fillStyle = '#f5d07a'
+  ctx.fillRect(0, 0, w, 5)
+  ctx.fillRect(0, h - 5, w, 5)
+  const tex = new CanvasTexture(canvas)
+  tex.colorSpace = SRGBColorSpace
+  tex.needsUpdate = true
+  return tex
+}
+
+/** Graceful bulbous Mughal onion dome sculpted via LatheGeometry */
+function createOnionDomeGeo(): LatheGeometry {
+  const pts: Vector2[] = [
+    new Vector2(0.056, 0.0),
+    new Vector2(0.064, 0.018),
+    new Vector2(0.072, 0.044),
+    new Vector2(0.068, 0.076),
+    new Vector2(0.048, 0.106),
+    new Vector2(0.022, 0.132),
+    new Vector2(0.005, 0.148),
+  ]
+  return new LatheGeometry(pts, 20)
+}
+
 function MiniRoyalSky() {
   const starMatRef = useRef<ShaderMaterial>(null)
   const moteMatRef = useRef<ShaderMaterial>(null)
+  const dawnMatRef = useRef<ShaderMaterial>(null)
   const reducedMotion = usePrefersReducedMotion()
 
-  const { skyGeo, skyMat, starGeo, starMat, moteGeo, moteMat } = useMemo(() => {
+  const { skyGeo, skyMat, dawnGeo, dawnMat, starGeo, starMat, moteGeo, moteMat } = useMemo(() => {
     const sg = new SphereGeometry(SKY_DOME_R, 40, 26, 0, Math.PI * 2, 0, 2.04)
     const sm = new ShaderMaterial({
       vertexShader: SKY_VERT,
@@ -165,8 +522,49 @@ function MiniRoyalSky() {
       depthWrite: false,
     })
 
+    // Volumetric golden-rose Himalayan dawn-ray curtain sweeping behind the northern peaks
+    const dg = new BufferGeometry()
+    const segs = 36
+    const pos = new Float32Array((segs + 1) * 2 * 3)
+    const uvs = new Float32Array((segs + 1) * 2 * 2)
+    const idx: number[] = []
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs
+      const ang = -Math.PI * 0.42 + u * Math.PI * 0.84
+      const rx = Math.sin(ang) * 1.18
+      const rz = -Math.cos(ang) * 1.02 - 0.14
+      const yBot = 0.02 + Math.cos(ang) * 0.08
+      const yTop = 0.92 + Math.sin(u * Math.PI) * 0.24
+      pos[i * 6] = rx
+      pos[i * 6 + 1] = yBot
+      pos[i * 6 + 2] = rz
+      pos[i * 6 + 3] = rx
+      pos[i * 6 + 4] = yTop
+      pos[i * 6 + 5] = rz
+      uvs[i * 4] = u
+      uvs[i * 4 + 1] = 0
+      uvs[i * 4 + 2] = u
+      uvs[i * 4 + 3] = 1
+      if (i < segs) {
+        const a = i * 2
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+      }
+    }
+    dg.setAttribute('position', new BufferAttribute(pos, 3))
+    dg.setAttribute('uv', new BufferAttribute(uvs, 2))
+    dg.setIndex(idx)
+    const dm = new ShaderMaterial({
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: DAWN_CURTAIN_VERT,
+      fragmentShader: DAWN_CURTAIN_FRAG,
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      side: DoubleSide,
+    })
+
     // Twinkling stars high in the sapphire-indigo upper sky
-    const starCount = 96
+    const starCount = 104
     const stPos = new Float32Array(starCount * 3)
     const stSize = new Float32Array(starCount)
     const stPhase = new Float32Array(starCount)
@@ -202,23 +600,23 @@ function MiniRoyalSky() {
     })
 
     // Rising warm golden marigold / Diwali lantern sparks inside the globe
-    const moteCount = 46
+    const moteCount = 54
     const mPos = new Float32Array(moteCount * 3)
     const mSize = new Float32Array(moteCount)
     const mPhase = new Float32Array(moteCount)
     const mCol = new Float32Array(moteCount * 3)
     for (let i = 0; i < moteCount; i++) {
       const a = hash01(i * 11.7 + 9) * Math.PI * 2
-      const rad = Math.sqrt(hash01(i * 6.3 + 4)) * 1.08
+      const rad = Math.sqrt(hash01(i * 6.3 + 4)) * 1.12
       mPos[i * 3] = Math.cos(a) * rad
       mPos[i * 3 + 1] = 0
       mPos[i * 3 + 2] = Math.sin(a) * rad
-      mSize[i] = 1.2 + hash01(i * 8.1 + 7) * 1.3
+      mSize[i] = 1.2 + hash01(i * 8.1 + 7) * 1.4
       mPhase[i] = hash01(i * 13.3 + 2)
       const isMarigold = i % 3 === 0
       mCol[i * 3] = 1.0
       mCol[i * 3 + 1] = isMarigold ? 0.72 : 0.88
-      mCol[i * 3 + 2] = isMarigold ? 0.24 : 0.45
+      mCol[i * 3 + 2] = isMarigold ? 0.24 : 0.48
     }
     const mG = new BufferGeometry()
     mG.setAttribute('position', new BufferAttribute(mPos, 3))
@@ -235,34 +633,52 @@ function MiniRoyalSky() {
       depthWrite: false,
     })
 
-    return { skyGeo: sg, skyMat: sm, starGeo: stG, starMat: stM, moteGeo: mG, moteMat: mM }
+    return { skyGeo: sg, skyMat: sm, dawnGeo: dg, dawnMat: dm, starGeo: stG, starMat: stM, moteGeo: mG, moteMat: mM }
   }, [])
 
   useEffect(() => {
     return () => {
       skyGeo.dispose()
       skyMat.dispose()
+      dawnGeo.dispose()
+      dawnMat.dispose()
       starGeo.dispose()
       starMat.dispose()
       moteGeo.dispose()
       moteMat.dispose()
     }
-  }, [skyGeo, skyMat, starGeo, starMat, moteGeo, moteMat])
+  }, [skyGeo, skyMat, dawnGeo, dawnMat, starGeo, starMat, moteGeo, moteMat])
 
   useFrame(({ clock }) => {
     if (reducedMotion) return
     const t = clock.elapsedTime
     if (starMatRef.current) starMatRef.current.uniforms.uTime.value = t
     if (moteMatRef.current) moteMatRef.current.uniforms.uTime.value = t
+    if (dawnMatRef.current) dawnMatRef.current.uniforms.uTime.value = t
   })
 
   return (
     <group>
       <mesh geometry={skyGeo} material={skyMat} position={[0, DOME_CENTER_Y, 0]} renderOrder={-5} />
       {/* Glowing golden dawn sun peeking behind the eastern Himalayas */}
-      <mesh position={[0.26, 0.46, -1.16]}>
-        <sphereGeometry args={[0.105, 18, 16]} />
-        <meshBasicMaterial color="#ffe4a3" />
+      <mesh position={[0.26, 0.44, -1.14]}>
+        <sphereGeometry args={[0.115, 18, 16]} />
+        <meshBasicMaterial color="#ffe9b0" />
+      </mesh>
+      {/* Delicate ivory crescent moon suspended in upper sapphire dusk */}
+      <group position={[-0.78, 0.92, -0.78]} rotation={[0.12, 0.45, -0.35]}>
+        <mesh>
+          <sphereGeometry args={[0.075, 14, 14]} />
+          <meshBasicMaterial color="#fff8e1" />
+        </mesh>
+        <mesh position={[0.028, 0.015, 0.026]}>
+          <sphereGeometry args={[0.068, 14, 14]} />
+          <meshBasicMaterial color="#192e5e" />
+        </mesh>
+      </group>
+      {/* Volumetric additive golden-rose Himalayan dawn-ray curtain */}
+      <mesh geometry={dawnGeo} renderOrder={-1}>
+        <primitive object={dawnMat} ref={dawnMatRef} attach="material" />
       </mesh>
       <points geometry={starGeo} renderOrder={2}>
         <primitive object={starMat} ref={starMatRef} attach="material" />
@@ -359,21 +775,21 @@ function buildRiverRibbon(points: readonly (readonly [number, number])[], halfW:
 function DuskCloud({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   return (
     <group position={position} scale={scale}>
-      <mesh position={[0, 0.015, 0]}>
-        <sphereGeometry args={[0.092, 12, 10]} />
-        <meshStandardMaterial color="#fde8d4" roughness={0.94} />
+      <mesh position={[0, 0.015, 0]} scale={[1.18, 0.72, 0.85]}>
+        <sphereGeometry args={[0.095, 12, 10]} />
+        <meshStandardMaterial color="#fff4e6" emissive="#ffd2a6" emissiveIntensity={0.42} roughness={0.92} />
       </mesh>
-      <mesh position={[-0.08, -0.012, 0.012]}>
-        <sphereGeometry args={[0.068, 10, 8]} />
-        <meshStandardMaterial color="#f5c9b8" roughness={0.95} />
-      </mesh>
-      <mesh position={[0.082, -0.01, -0.008]}>
+      <mesh position={[-0.085, -0.01, 0.01]} scale={[1.12, 0.68, 0.82]}>
         <sphereGeometry args={[0.072, 10, 8]} />
-        <meshStandardMaterial color="#fde8d4" roughness={0.95} />
+        <meshStandardMaterial color="#ffdfc9" emissive="#f5a98a" emissiveIntensity={0.34} roughness={0.94} />
       </mesh>
-      <mesh position={[0.01, -0.02, 0.048]}>
-        <sphereGeometry args={[0.056, 10, 8]} />
-        <meshStandardMaterial color="#efc0b2" roughness={0.95} />
+      <mesh position={[0.088, -0.008, -0.008]} scale={[1.15, 0.7, 0.82]}>
+        <sphereGeometry args={[0.076, 10, 8]} />
+        <meshStandardMaterial color="#fff5e8" emissive="#ffd8b0" emissiveIntensity={0.38} roughness={0.94} />
+      </mesh>
+      <mesh position={[0.01, -0.018, 0.045]} scale={[1.05, 0.62, 0.78]}>
+        <sphereGeometry args={[0.058, 10, 8]} />
+        <meshStandardMaterial color="#ffe4d6" emissive="#f2a294" emissiveIntensity={0.32} roughness={0.95} />
       </mesh>
     </group>
   )
@@ -477,9 +893,29 @@ export function RoyalIndiaPreview() {
   const pineTrunkRef = useRef<InstancedMesh>(null)
   const pineConeRef = useRef<InstancedMesh>(null)
   const diyaRef = useRef<InstancedMesh>(null)
+  const oceanMatRef = useRef<ShaderMaterial>(null)
   const reducedMotion = usePrefersReducedMotion()
 
-  const geometries = useMemo(() => {
+  const { oceanMat, tharTex, kutchTex, deccanTex, tajTex, hawaTex, cholaTex, gopuramTex, onionDomeGeo } = useMemo(() => {
+    const om = new ShaderMaterial({
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: OCEAN_VERT,
+      fragmentShader: OCEAN_FRAG,
+    })
+    return {
+      oceanMat: om,
+      tharTex: createFeatheredBiomeTexture('rgba(232,188,112,0.92)', 'rgba(218,166,92,0.52)'),
+      kutchTex: createFeatheredBiomeTexture('rgba(248,250,255,0.95)', 'rgba(228,236,248,0.48)'),
+      deccanTex: createFeatheredBiomeTexture('rgba(208,158,88,0.68)', 'rgba(182,134,74,0.28)'),
+      tajTex: createTajFacadeTexture(),
+      hawaTex: createHawaMahalTexture(),
+      cholaTex: createCholaFriezeTexture(),
+      gopuramTex: createGopuramTexture(),
+      onionDomeGeo: createOnionDomeGeo(),
+    }
+  }, [])
+
+  const { geometries, terrainTex } = useMemo(() => {
     const mainlandShape = buildShapeFromPoly(INDIA_COAST_POLY, 1.0)
     const shelfShape = buildShapeFromPoly(INDIA_COAST_POLY, 1.085)
     const foamShape = buildShapeFromPoly(INDIA_COAST_POLY, 1.032)
@@ -491,7 +927,25 @@ export function RoyalIndiaPreview() {
       bevelSize: 0.008,
       bevelSegments: 2,
     })
+
+    // Compute shape XY bounds and normalize landGeo UVs onto the painted topographic map
+    landGeo.computeBoundingBox()
+    const bb = landGeo.boundingBox!
+    const minX = bb.min.x
+    const maxX = bb.max.x
+    const minY = bb.min.y
+    const maxY = bb.max.y
+    const uvAttr = landGeo.attributes.uv
+    const posAttr = landGeo.attributes.position
+    for (let i = 0; i < uvAttr.count; i++) {
+      const px = posAttr.getX(i)
+      const py = posAttr.getY(i)
+      uvAttr.setXY(i, (px - minX) / Math.max(0.001, maxX - minX), (py - minY) / Math.max(0.001, maxY - minY))
+    }
+    uvAttr.needsUpdate = true
     landGeo.rotateX(-Math.PI / 2)
+
+    const tTex = createIndiaTerrainTexture(minX, maxX, minY, maxY)
 
     const beachGeo = new ExtrudeGeometry(foamShape, {
       depth: 0.018,
@@ -529,8 +983,24 @@ export function RoyalIndiaPreview() {
       geo: buildRiverRibbon(r.points, r.id === 'ganga' || r.id === 'brahmaputra' ? 0.016 : 0.011, 0.072),
     }))
 
-    return { landGeo, beachGeo, lagoonGeo, islandGeos, riverGeos }
+    return { geometries: { landGeo, beachGeo, lagoonGeo, islandGeos, riverGeos }, terrainTex: tTex }
   }, [])
+
+  useEffect(
+    () => () => {
+      oceanMat.dispose()
+      tharTex.dispose()
+      kutchTex.dispose()
+      deccanTex.dispose()
+      tajTex.dispose()
+      hawaTex.dispose()
+      cholaTex.dispose()
+      gopuramTex.dispose()
+      onionDomeGeo.dispose()
+      terrainTex.dispose()
+    },
+    [oceanMat, tharTex, kutchTex, deccanTex, tajTex, hawaTex, cholaTex, gopuramTex, onionDomeGeo, terrainTex],
+  )
 
   useEffect(() => {
     return () => {
@@ -671,6 +1141,7 @@ export function RoyalIndiaPreview() {
   useFrame(({ clock }) => {
     if (reducedMotion) return
     const t = clock.elapsedTime
+    if (oceanMatRef.current) oceanMatRef.current.uniforms.uTime.value = t
 
     if (elephantRef.current) {
       const a = t * 0.42
@@ -734,43 +1205,60 @@ export function RoyalIndiaPreview() {
   return (
     <>
       <MiniRoyalSky />
+      {/* Warm golden dawn & monument key lights bringing marble, gopurams & snow caps alive */}
+      <pointLight position={[0.18, 0.45, -0.35]} color="#ffd496" intensity={1.9} distance={3.8} decay={2} />
+      <pointLight position={[0, 0.28, 0.65]} color="#ffefc4" intensity={0.85} distance={2.8} decay={2} />
 
       <group position={[0, GROUND_Y, 0]}>
-        {/* Deep sapphire-teal Indian Ocean disc filling collector plinth rim */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]} receiveShadow>
+        {/* Luminous sapphire-to-turquoise radial Indian Ocean with sunlit golden dawn reflection */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
           <circleGeometry args={[OCEAN_R, 64]} />
-          <meshPhysicalMaterial
-            color="#0b6e82"
-            roughness={0.14}
-            metalness={0.22}
-            clearcoat={0.9}
-            clearcoatRoughness={0.12}
-          />
+          <primitive object={oceanMat} ref={oceanMatRef} attach="material" />
         </mesh>
 
         {/* Turquoise shallow coastal lagoon shelf hugging the real India coastline */}
         <mesh geometry={geometries.lagoonGeo} position={[0, 0.011, 0]}>
-          <meshStandardMaterial color="#19a3ad" roughness={0.22} metalness={0.12} transparent opacity={0.86} />
+          <meshStandardMaterial color="#20c0c8" roughness={0.18} metalness={0.1} transparent opacity={0.84} />
         </mesh>
 
         {/* White shoreline foam + golden sandy beach lip */}
         <mesh geometry={geometries.beachGeo} position={[0, 0.015, 0]} receiveShadow>
-          <meshStandardMaterial color="#e9d2a2" roughness={0.86} />
+          <meshStandardMaterial color="#f2dfc0" roughness={0.84} />
         </mesh>
 
-        {/* Main sovereign India landmass (sandstone bevel + lush emerald heartland) */}
+        {/* Main sovereign India landmass with painted topographic relief map texture */}
         <mesh geometry={geometries.landGeo} position={[0, 0.02, 0]} receiveShadow>
-          <meshStandardMaterial color="#3c7340" roughness={0.84} />
+          <meshStandardMaterial map={terrainTex} roughness={0.8} metalness={0.02} />
         </mesh>
+
+        {/* Sculpted rolling relief hill mounds: Western Ghats, Vindhyas & Nilgiris */}
+        {[
+          [-30, 32, 0.14, 0.075, '#2d6c42'],
+          [-26, 62, 0.13, 0.08, '#28643c'],
+          [-18, 92, 0.12, 0.072, '#2b6a40'],
+          [-16, 4, 0.16, 0.062, '#6c7c48'],
+          [22, 6, 0.15, 0.056, '#707e4c'],
+          [52, 46, 0.14, 0.052, '#5c7846'],
+        ].map(([wx, wz, r, h, col], i) => {
+          const [hx, hz] = worldToMini(wx as number, wz as number)
+          const rad = r as number
+          const heightScale = (h as number) / Math.max(0.01, rad)
+          return (
+            <mesh key={`hill-${i}`} position={[hx, 0.068, hz]} scale={[1.35, heightScale, 0.92]}>
+              <sphereGeometry args={[rad, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color={col as string} roughness={0.88} />
+            </mesh>
+          )
+        })}
 
         {/* Offshore islands: Sri Lanka, Lakshadweep, Andaman & Nicobar */}
         {geometries.islandGeos.map((isl) => (
           <group key={isl.id}>
             <mesh geometry={isl.lagoon} position={[0, 0.011, 0]}>
-              <meshStandardMaterial color="#22b5b8" roughness={0.24} transparent opacity={0.82} />
+              <meshStandardMaterial color="#28c7ca" roughness={0.2} transparent opacity={0.84} />
             </mesh>
             <mesh geometry={isl.geo} position={[0, 0.018, 0]} receiveShadow>
-              <meshStandardMaterial color="#3b7843" roughness={0.84} />
+              <meshStandardMaterial color="#3b8249" roughness={0.82} />
             </mesh>
           </group>
         ))}
@@ -781,54 +1269,69 @@ export function RoyalIndiaPreview() {
           return (
             <mesh key={i} position={[rx, 0.032, rz]}>
               <cylinderGeometry args={[0.022, 0.028, 0.02, 8]} />
-              <meshStandardMaterial color="#e6cfa0" roughness={0.9} />
+              <meshStandardMaterial color="#f0d9ad" roughness={0.88} />
             </mesh>
           )
         })}
 
-        {/* Biome overlays: Golden Thar Desert & luminous white Rann of Kutch salt flat */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[anchors.thar[0], 0.071, anchors.thar[1]]}>
-          <circleGeometry args={[0.24, 24]} />
-          <meshStandardMaterial color={royal.tharDune} roughness={0.94} />
+        {/* Feathered subtle biome glow accents enhancing Thar Desert & luminous Rann of Kutch */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[anchors.thar[0], 0.072, anchors.thar[1]]}>
+          <planeGeometry args={[0.54, 0.54]} />
+          <meshStandardMaterial map={tharTex} transparent opacity={0.45} depthWrite={false} roughness={0.94} />
         </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[anchors.kutch[0], 0.072, anchors.kutch[1]]}>
-          <circleGeometry args={[0.145, 22]} />
-          <meshStandardMaterial color="#f2f4f7" roughness={0.72} />
-        </mesh>
-        {/* Warm Deccan ochre plateau tint around central monuments */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[anchors.sanchi[0], 0.071, anchors.sanchi[1] + 0.05]}>
-          <circleGeometry args={[0.31, 28]} />
-          <meshStandardMaterial color="#c99c58" roughness={0.9} transparent opacity={0.42} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[anchors.kutch[0], 0.073, anchors.kutch[1]]}>
+          <planeGeometry args={[0.34, 0.34]} />
+          <meshStandardMaterial map={kutchTex} transparent opacity={0.62} depthWrite={false} roughness={0.68} />
         </mesh>
 
         {/* Winding sacred rivers (Ganga, Yamuna, Brahmaputra, Godavari, Narmada, Kaveri) */}
         {geometries.riverGeos.map((r) => (
           <mesh key={r.id} geometry={r.geo}>
             <meshPhysicalMaterial
-              color="#22c3cf"
+              color="#36d6e2"
+              emissive="#168ca2"
+              emissiveIntensity={0.28}
               roughness={0.08}
-              metalness={0.22}
+              metalness={0.2}
               clearcoat={1}
             />
           </mesh>
         ))}
 
-        {/* Sweeping Snow-Capped Himalayan Crown */}
+        {/* Sculpted asymmetric Himalayan peaks with flanking ridge shoulders & rose-gold alpenglow snow caps */}
         {himalayanPeaks.map(([wx, wz, r, h], i) => {
           const [px, pz] = worldToMini(wx, wz)
+          const rot = i * 1.15
           return (
-            <group key={i} position={[px, 0.068, pz]}>
-              <mesh position={[0, h * 0.44, 0]}>
-                <coneGeometry args={[r, h, 7]} />
+            <group key={i} position={[px, 0.068, pz]} rotation={[0, rot, 0]}>
+              {/* Primary peak mass */}
+              <mesh position={[0, h * 0.42, 0]} scale={[1.18, 1.0, 0.88]}>
+                <coneGeometry args={[r, h, 6]} />
                 <meshStandardMaterial
-                  color={i % 2 === 0 ? '#50607a' : '#63718b'}
-                  roughness={0.92}
+                  color={i % 2 === 0 ? '#4d5d7a' : '#5e6b89'}
+                  roughness={0.9}
                   flatShading
                 />
               </mesh>
-              <mesh position={[0, h * 0.74, 0]}>
-                <coneGeometry args={[r * 0.46, h * 0.44, 7]} />
-                <meshStandardMaterial color="#f2f7ff" roughness={0.8} flatShading />
+              {/* Flanking asymmetric shoulder ridge so peaks interlock like a real range instead of cone teeth */}
+              <mesh position={[-r * 0.48, h * 0.28, r * 0.14]} rotation={[0.08, 0.4, 0.2]} scale={[1.0, 0.9, 0.82]}>
+                <coneGeometry args={[r * 0.72, h * 0.64, 5]} />
+                <meshStandardMaterial color="#44526e" roughness={0.92} flatShading />
+              </mesh>
+              <mesh position={[r * 0.42, h * 0.24, -r * 0.12]} rotation={[-0.06, -0.35, -0.18]} scale={[0.95, 0.86, 0.78]}>
+                <coneGeometry args={[r * 0.62, h * 0.56, 5]} />
+                <meshStandardMaterial color="#586380" roughness={0.92} flatShading />
+              </mesh>
+              {/* Warm rose-gold alpenglow snow cap catching the Himalayan dawn */}
+              <mesh position={[0, h * 0.73, 0]} scale={[1.14, 1.0, 0.86]}>
+                <coneGeometry args={[r * 0.46, h * 0.44, 6]} />
+                <meshStandardMaterial
+                  color="#fff3ec"
+                  emissive="#f5b89a"
+                  emissiveIntensity={0.22}
+                  roughness={0.72}
+                  flatShading
+                />
               </mesh>
             </group>
           )
@@ -890,43 +1393,85 @@ export function RoyalIndiaPreview() {
           </group>
         </group>
 
-        {/* Hero North-Central Marble Sanctuary (Taj-inspired dome + 4 slender minarets) */}
+        {/* Hero North-Central Marble Sanctuary (Taj Mahal: sculpted onion dome, painted pishtaq arches, chhatri kiosks, minarets & cypress Charbagh) */}
         <group position={[anchors.taj[0], 0.07, anchors.taj[1]]}>
+          {/* Luminous Charbagh reflecting pool extending in front of the Taj */}
+          <mesh position={[0, 0.008, 0.2]}>
+            <boxGeometry args={[0.048, 0.008, 0.17]} />
+            <meshPhysicalMaterial
+              color="#38d8e6"
+              emissive="#1e8fa6"
+              emissiveIntensity={0.48}
+              roughness={0.06}
+              clearcoat={1}
+            />
+          </mesh>
+          <mesh position={[0, 0.006, 0.2]}>
+            <boxGeometry args={[0.068, 0.006, 0.186]} />
+            <meshStandardMaterial color="#f5ebda" roughness={0.56} />
+          </mesh>
+          {/* Twin slender garden cypresses framing the reflecting pool */}
+          {[-0.046, 0.046].map((cx) =>
+            [0.145, 0.22].map((cz) => (
+              <mesh key={`cy-${cx}-${cz}`} position={[cx, 0.032, cz]}>
+                <coneGeometry args={[0.012, 0.054, 6]} />
+                <meshStandardMaterial color="#1f5c3a" roughness={0.84} flatShading />
+              </mesh>
+            )),
+          )}
           <mesh position={[0, 0.025, 0]}>
-            <boxGeometry args={[0.26, 0.05, 0.26]} />
-            <meshStandardMaterial color="#f5eee1" roughness={0.5} />
+            <boxGeometry args={[0.27, 0.05, 0.27]} />
+            <meshStandardMaterial color="#f5eee1" roughness={0.46} />
           </mesh>
+          {/* Carved Makrana marble body with pietra dura pishtaq facade */}
           <mesh position={[0, 0.1, 0]}>
-            <boxGeometry args={[0.16, 0.11, 0.16]} />
-            <meshStandardMaterial color="#fff9f0" roughness={0.42} />
+            <boxGeometry args={[0.165, 0.115, 0.165]} />
+            <meshStandardMaterial map={tajTex} emissive="#ffcb70" emissiveMap={tajTex} emissiveIntensity={0.28} roughness={0.38} />
           </mesh>
-          {/* Glowing arched portal */}
-          <mesh position={[0, 0.09, 0.082]}>
-            <boxGeometry args={[0.055, 0.075, 0.008]} />
-            <meshStandardMaterial color="#fde68a" emissive="#f59e0b" emissiveIntensity={2.2} />
+          {/* Four corner chhatri dome kiosks flanking the main dome */}
+          {[
+            [-0.054, -0.054],
+            [0.054, -0.054],
+            [-0.054, 0.054],
+            [0.054, 0.054],
+          ].map(([cx, cz], idx) => (
+            <group key={`ch-${idx}`} position={[cx, 0.158, cz]}>
+              <mesh position={[0, 0.016, 0]}>
+                <cylinderGeometry args={[0.02, 0.022, 0.028, 8]} />
+                <meshStandardMaterial color="#fff8ed" roughness={0.4} />
+              </mesh>
+              <mesh position={[0, 0.034, 0]}>
+                <sphereGeometry args={[0.021, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+                <meshStandardMaterial color="#fffcf5" roughness={0.28} />
+              </mesh>
+              <mesh position={[0, 0.058, 0]}>
+                <coneGeometry args={[0.006, 0.018, 6]} />
+                <meshStandardMaterial color={royal.goldBright} metalness={0.92} roughness={0.14} />
+              </mesh>
+            </group>
+          ))}
+          {/* Smooth bulbous LatheGeometry onion dome + gold finial */}
+          <mesh geometry={onionDomeGeo} position={[0, 0.156, 0]}>
+            <meshStandardMaterial color="#fffcf5" roughness={0.26} metalness={0.08} />
           </mesh>
-          <mesh position={[0, 0.195, 0]} scale={[1, 1.18, 1]}>
-            <sphereGeometry args={[0.068, 14, 12]} />
-            <meshStandardMaterial color="#fffbf2" roughness={0.28} metalness={0.08} />
-          </mesh>
-          <mesh position={[0, 0.285, 0]}>
-            <coneGeometry args={[0.016, 0.048, 8]} />
-            <meshStandardMaterial color={royal.goldBright} metalness={0.92} roughness={0.14} />
+          <mesh position={[0, 0.312, 0]}>
+            <coneGeometry args={[0.014, 0.048, 8]} />
+            <meshStandardMaterial color={royal.goldBright} metalness={0.94} roughness={0.12} />
           </mesh>
           {[
-            [-0.105, -0.105],
-            [0.105, -0.105],
-            [-0.105, 0.105],
-            [0.105, 0.105],
+            [-0.108, -0.108],
+            [0.108, -0.108],
+            [-0.108, 0.108],
+            [0.108, 0.108],
           ].map(([mx, mz], i) => (
             <group key={i} position={[mx, 0.05, mz]}>
               <mesh position={[0, 0.085, 0]}>
-                <cylinderGeometry args={[0.01, 0.015, 0.17, 8]} />
+                <cylinderGeometry args={[0.01, 0.015, 0.175, 8]} />
                 <meshStandardMaterial color="#fbf5e8" roughness={0.42} />
               </mesh>
-              <mesh position={[0, 0.175, 0]}>
-                <sphereGeometry args={[0.013, 8, 8]} />
-                <meshStandardMaterial color={royal.goldBright} metalness={0.86} roughness={0.18} />
+              <mesh position={[0, 0.178, 0]}>
+                <sphereGeometry args={[0.014, 8, 8]} />
+                <meshStandardMaterial color={royal.goldBright} metalness={0.88} roughness={0.18} />
               </mesh>
             </group>
           ))}
@@ -952,25 +1497,24 @@ export function RoyalIndiaPreview() {
           </mesh>
         </group>
 
-        {/* West Jaipur Hawa Mahal (warm glowing pink honeycomb facade) */}
+        {/* West Jaipur Hawa Mahal (painted pink sandstone honeycomb jharokha facade) */}
         <group position={[anchors.hawaMahal[0], 0.07, anchors.hawaMahal[1]]} rotation={[0, 0.25, 0]}>
-          <mesh position={[0, 0.068, 0]}>
-            <boxGeometry args={[0.17, 0.135, 0.09]} />
-            <meshStandardMaterial color="#d86452" roughness={0.64} />
+          <mesh position={[0, 0.07, 0]}>
+            <boxGeometry args={[0.175, 0.14, 0.092]} />
+            <meshStandardMaterial map={hawaTex} emissive="#ffbe68" emissiveMap={hawaTex} emissiveIntensity={0.34} roughness={0.58} />
           </mesh>
-          <mesh position={[0, 0.16, 0]}>
-            <boxGeometry args={[0.13, 0.085, 0.075]} />
-            <meshStandardMaterial color="#cb5644" roughness={0.64} />
+          <mesh position={[0, 0.165, 0]}>
+            <boxGeometry args={[0.132, 0.088, 0.076]} />
+            <meshStandardMaterial map={hawaTex} emissive="#ffbe68" emissiveMap={hawaTex} emissiveIntensity={0.32} roughness={0.58} />
           </mesh>
-          <mesh position={[0, 0.22, 0]}>
-            <boxGeometry args={[0.085, 0.045, 0.055]} />
+          <mesh position={[0, 0.228, 0]}>
+            <boxGeometry args={[0.086, 0.044, 0.056]} />
             <meshStandardMaterial color="#fbf2e5" roughness={0.48} />
           </mesh>
-          {/* Glowing amber jharokha window bands */}
-          {[-0.045, 0, 0.045].map((wx, i) => (
-            <mesh key={i} position={[wx, 0.085, 0.048]}>
-              <boxGeometry args={[0.02, 0.052, 0.006]} />
-              <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={2.2} />
+          {[-0.03, 0, 0.03].map((kx, i) => (
+            <mesh key={`hk-${i}`} position={[kx, 0.258, 0]}>
+              <sphereGeometry args={[0.014, 8, 6]} />
+              <meshStandardMaterial color={royal.goldBright} metalness={0.9} roughness={0.16} />
             </mesh>
           ))}
         </group>
@@ -1016,59 +1560,76 @@ export function RoyalIndiaPreview() {
           </mesh>
         </group>
 
-        {/* East Odisha Konark Golden Sun Wheel */}
+        {/* East Odisha Konark Golden Sun Wheel with 8 sculpted radial spokes & central hub */}
         <group position={[anchors.konark[0], 0.118, anchors.konark[1]]} rotation={[0, 0.6, 0]}>
           <mesh>
-            <torusGeometry args={[0.068, 0.012, 8, 18]} />
-            <meshStandardMaterial color={royal.goldBright} metalness={0.86} roughness={0.22} />
+            <torusGeometry args={[0.072, 0.012, 8, 22]} />
+            <meshStandardMaterial color={royal.goldBright} metalness={0.88} roughness={0.2} />
           </mesh>
-          <mesh position={[0, -0.022, 0]}>
-            <boxGeometry args={[0.14, 0.048, 0.055]} />
-            <meshStandardMaterial color={royal.kalingaOchre} roughness={0.76} />
+          {[0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4].map((a, idx) => (
+            <mesh key={`kw-${idx}`} rotation={[0, 0, a]}>
+              <boxGeometry args={[0.138, 0.008, 0.008]} />
+              <meshStandardMaterial color={royal.goldBright} metalness={0.9} roughness={0.18} />
+            </mesh>
+          ))}
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.018, 0.018, 0.022, 10]} />
+            <meshStandardMaterial color="#f5b840" metalness={0.92} roughness={0.16} />
+          </mesh>
+          <mesh position={[0, -0.028, 0]}>
+            <boxGeometry args={[0.15, 0.046, 0.055]} />
+            <meshStandardMaterial map={cholaTex} roughness={0.72} />
           </mesh>
         </group>
 
-        {/* South India Hero Brihadeeswarar Chola Vimana pyramid */}
+        {/* South India Hero Brihadeeswarar Chola Vimana pyramid with carved stone frieze bands */}
         <group position={[anchors.brihadeeswarar[0], 0.07, anchors.brihadeeswarar[1]]}>
           {[
-            [0.032, 0.19, 0.064, '#b87638'],
-            [0.088, 0.15, 0.054, '#ca8a42'],
-            [0.138, 0.118, 0.048, '#b87236'],
-            [0.182, 0.088, 0.042, '#d49a52'],
-            [0.218, 0.064, 0.034, '#deb06c'],
-          ].map(([y, w, h, col], i) => (
-            <mesh key={i} position={[0, y as number, 0]}>
-              <boxGeometry args={[w as number, h as number, w as number]} />
-              <meshStandardMaterial color={col as string} roughness={0.62} />
+            [0.032, 0.195, 0.064],
+            [0.088, 0.155, 0.054],
+            [0.138, 0.122, 0.048],
+            [0.182, 0.092, 0.042],
+            [0.218, 0.066, 0.034],
+          ].map(([y, w, h], i) => (
+            <mesh key={i} position={[0, y, 0]}>
+              <boxGeometry args={[w, h, w]} />
+              <meshStandardMaterial map={cholaTex} roughness={0.58} />
             </mesh>
           ))}
           <mesh position={[0, 0.252, 0]}>
-            <sphereGeometry args={[0.042, 10, 8]} />
-            <meshStandardMaterial color="#e0aa5c" roughness={0.44} flatShading />
+            <sphereGeometry args={[0.044, 12, 8]} />
+            <meshStandardMaterial color="#e0aa5c" roughness={0.42} flatShading />
           </mesh>
-          <mesh position={[0, 0.298, 0]}>
-            <coneGeometry args={[0.012, 0.042, 8]} />
+          <mesh position={[0, 0.3, 0]}>
+            <coneGeometry args={[0.012, 0.046, 8]} />
             <meshStandardMaterial color={royal.goldBright} metalness={0.94} roughness={0.14} />
           </mesh>
         </group>
 
-        {/* Rainbow Polychrome Dravidian Gopuram Gate (Tamil Nadu) */}
+        {/* Rainbow Polychrome Dravidian Gopuram Gate (barrel-vaulted sala roof + 5 golden kalasams) */}
         <group position={[anchors.gopuram[0], 0.07, anchors.gopuram[1]]}>
           {[
-            [0.032, 0.14, 0.064, royal.gopuramCoral],
-            [0.084, 0.116, 0.052, royal.gopuramTeal],
-            [0.128, 0.094, 0.046, royal.gopuramSaffron],
-            [0.168, 0.072, 0.04, royal.gopuramMagenta],
-          ].map(([y, w, h, col], i) => (
-            <mesh key={i} position={[0, y as number, 0]}>
-              <boxGeometry args={[w as number, h as number, 0.068]} />
-              <meshStandardMaterial color={col as string} roughness={0.5} />
+            [0.032, 0.145, 0.064],
+            [0.084, 0.12, 0.052],
+            [0.128, 0.096, 0.046],
+            [0.168, 0.074, 0.04],
+          ].map(([y, w, h], i) => (
+            <mesh key={i} position={[0, y, 0]}>
+              <boxGeometry args={[w, h, 0.07]} />
+              <meshStandardMaterial map={gopuramTex} roughness={0.46} />
             </mesh>
           ))}
-          <mesh position={[0, 0.205, 0]}>
-            <sphereGeometry args={[0.018, 8, 8]} />
-            <meshStandardMaterial color={royal.goldBright} metalness={0.92} roughness={0.14} />
+          {/* Curved barrel-vaulted sala roof */}
+          <mesh position={[0, 0.194, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.022, 0.022, 0.082, 10, 1, false, 0, Math.PI]} />
+            <meshStandardMaterial color="#e07834" roughness={0.42} />
           </mesh>
+          {[-0.03, -0.015, 0, 0.015, 0.03].map((kx, i) => (
+            <mesh key={`gk-${i}`} position={[kx, 0.222, 0]}>
+              <coneGeometry args={[0.006, 0.022, 6]} />
+              <meshStandardMaterial color={royal.goldBright} metalness={0.94} roughness={0.12} />
+            </mesh>
+          ))}
         </group>
 
         {/* Kanyakumari golden ocean spire at the southern tip */}
@@ -1128,21 +1689,31 @@ export function RoyalIndiaPreview() {
           <DuskCloud position={[-0.08, 1.06, -0.62]} scale={0.82} />
         </group>
 
-        {/* Dancing Uttarayan diamond kites */}
+        {/* Dancing Uttarayan diamond kites with fluttering ribbon tails */}
         <group ref={kitesRef}>
           {[
-            [-0.42, 0.78, 0.14, '#e11d48'],
-            [0.44, 0.88, 0.06, '#0d9488'],
-            [0.06, 0.98, 0.32, '#f59e0b'],
-          ].map(([kx, ky, kz, col], i) => (
-            <mesh
+            [-0.44, 0.8, 0.14, '#e11d48', '#fde047'],
+            [0.46, 0.9, 0.06, '#0d9488', '#fda4af'],
+            [0.06, 1.0, 0.32, '#f59e0b', '#fef08a'],
+          ].map(([kx, ky, kz, col, tail], i) => (
+            <group
               key={i}
               position={[kx as number, ky as number, kz as number]}
               rotation={[0.28, 0.35, Math.PI / 4]}
             >
-              <boxGeometry args={[0.075, 0.075, 0.012]} />
-              <meshStandardMaterial color={col as string} emissive={col as string} emissiveIntensity={0.45} />
-            </mesh>
+              <mesh scale={[1, 1.15, 1]}>
+                <boxGeometry args={[0.054, 0.054, 0.008]} />
+                <meshStandardMaterial color={col as string} emissive={col as string} emissiveIntensity={0.55} />
+              </mesh>
+              <mesh position={[-0.038, -0.044, -0.004]} rotation={[0, 0, -0.55]}>
+                <boxGeometry args={[0.014, 0.075, 0.005]} />
+                <meshStandardMaterial color={tail as string} emissive={tail as string} emissiveIntensity={0.4} />
+              </mesh>
+              <mesh position={[-0.055, -0.095, -0.008]} rotation={[0, 0, -0.22]}>
+                <boxGeometry args={[0.01, 0.055, 0.004]} />
+                <meshStandardMaterial color={tail as string} emissive={tail as string} emissiveIntensity={0.35} />
+              </mesh>
+            </group>
           ))}
         </group>
 

@@ -50,9 +50,8 @@ const CIRCLE_COLLIDERS: CircleCollider[] = [
   { x: 131.5, z: -74.9, r: 4.5 },
   { x: 143.5, z: -73.4, r: 16.5 },
   { x: 154.0, z: -73.9, r: 14.5 },
-  { x: 60.5, z: -74.9, r: 4.5 },
-  { x: 48.5, z: -73.4, r: 13.5 },
-  { x: 38.1, z: -73.9, r: 10.0 },
+  { x: 60.5, z: -74.9, r: 5.2 },
+  { x: 58.2, z: -77.6, r: 3.6 },
   // Arrival Painted Gopuram/Torana World Portal pillars
   { x: PORTAL_GATE_POINT[0] - 4.6, z: PORTAL_GATE_POINT[1], r: 1.6 },
   { x: PORTAL_GATE_POINT[0] + 4.6, z: PORTAL_GATE_POINT[1], r: 1.6 },

@@ -509,9 +509,10 @@ canvas {
 .tag-chip {
   padding: 4px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(59, 130, 246, 0.5);
+  background: rgba(139, 124, 246, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.5);
   font-size: 12px;
-  color: #8b7cf6;
+  color: #ddd6fe;
 }
 
 .link-row {
@@ -521,19 +522,22 @@ canvas {
 }
 
 .link-row a {
-  color: #3b82f6;
+  color: #7dd3fc;
   text-decoration: none;
   border-bottom: 1px solid transparent;
   width: fit-content;
+  font-weight: 600;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .link-row a:hover {
-    border-color: #3b82f6;
+    color: #bae6fd;
+    border-color: #7dd3fc;
   }
 }
 .link-row a:active {
-  border-color: #3b82f6;
+  color: #bae6fd;
+    border-color: #7dd3fc;
 }
 
 .stat-grid {
@@ -546,19 +550,19 @@ canvas {
 .stat-tile {
   padding: 10px 12px;
   border-radius: 8px;
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(96, 165, 250, 0.34);
 }
 
 .stat-value {
   font-size: 18px;
   font-weight: 700;
-  color: #22d3c8;
+  color: #5eead4;
 }
 
 .stat-label {
   font-size: 11px;
-  color: #9aa3c2;
+  color: #cbd5e1;
   letter-spacing: 0.03em;
   margin-top: 2px;
 }
@@ -575,7 +579,7 @@ canvas {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #8b7cf6;
+  color: #c4b5fd;
   margin-bottom: 6px;
 }
 
@@ -667,8 +671,9 @@ canvas {
   font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-size: 10.5px;
   letter-spacing: 0.05em;
-  color: #8b7cf6;
-  background: rgba(139, 124, 246, 0.12);
+  color: #ddd6fe;
+  background: rgba(139, 124, 246, 0.22);
+  border: 1px solid rgba(167, 139, 250, 0.36);
   border-radius: 999px;
   padding: 3px 10px;
   margin-bottom: 10px;
@@ -4220,7 +4225,7 @@ body.choco-telescope-mode .choco-postcard-frame {
 }
 
 .ice-discovery-coords {
-  color: #94a3b8;
+  color: #bdd6f2;
 }
 
 .ice-discovery-title-row {
@@ -4308,7 +4313,7 @@ body.choco-telescope-mode .choco-postcard-frame {
 .ice-stat-label {
   margin-top: 2px;
   font-size: 11px;
-  color: #93c5fd;
+  color: #bae6fd;
 }
 
 .ice-bullet-list {
@@ -4409,7 +4414,7 @@ body.choco-telescope-mode .choco-postcard-frame {
 .ice-subtab small {
   font-size: 10px;
   font-weight: 500;
-  color: #64748b;
+  color: #a5d2fc;
 }
 
 .ice-subtab.is-active {
@@ -4461,7 +4466,7 @@ body.choco-telescope-mode .choco-postcard-frame {
   margin: 0;
   font-size: 13px;
   line-height: 1.55;
-  color: #cbd5e1;
+  color: #e2f1ff;
 }
 
 .ice-inline-links,
@@ -6431,7 +6436,7 @@ body.choco-telescope-mode .choco-postcard-frame {
 
 .royal-stat-tile span {
   font-size: 12px;
-  color: #523e34;
+  color: #46332a;
 }
 
 .royal-list {
@@ -6528,6 +6533,13 @@ body.choco-telescope-mode .choco-postcard-frame {
   margin: 0;
   font-size: 18px;
   color: #1e2c52;
+}
+
+.royal-detail-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #2f231e;
 }
 
 .royal-period {

@@ -678,10 +678,13 @@ export function getAutoRideForPosition(
   const inside = isInsideIndiaMainland(x, z)
   const { dist } = getCoastDistance(x, z)
 
-  // Warm offshore coastal waters ONLY south of Gulf of Khambhat & Sundarbans -> leaping Spinner Dolphins
+  // Warm offshore coastal & open ocean waters (incl. Bay of Bengal around Andaman, Nicobar & Barren Island,
+  // Sri Lanka & Lakshadweep) -> ALWAYS leaping Spinner Dolphins, never an elephant on the ocean!
   if (!inside && dist > 5.8) {
     const isOceanWater = (x <= 0 && z > 0) || (x > 0 && z > 2) || z > 90
-    if (isOceanWater && dist <= 68 && z < 192) return 'dolphin'
+    if (isOceanWater) return 'dolphin'
+    const groundY = getTerrainHeight(x, z)
+    if (groundY < -0.15) return 'dolphin'
     // Northern/NW/NE continental borderlands stay grounded on their proper regional land animal
     if (isInHimalayanRange(x, z)) return 'yak'
     if (x >= -50 && x <= -24 && z <= -110 && z >= -140) return 'elephant' // Punjab fertile five-river borderlands

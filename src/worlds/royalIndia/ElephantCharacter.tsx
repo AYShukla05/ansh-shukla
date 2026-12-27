@@ -256,7 +256,10 @@ export function ElephantCharacter() {
     // Automatic context-aware ride transformation — zero manual toggling needed!
     autoCooldownRef.current = Math.max(0, autoCooldownRef.current - dt)
     const desiredRide = getAutoRideForPosition(elephantState.position.x, elephantState.position.z)
-    if (desiredRide !== currentRide && (desiredRide === 'peacock' || autoCooldownRef.current <= 0)) {
+    if (
+      desiredRide !== currentRide &&
+      (desiredRide === 'peacock' || desiredRide === 'dolphin' || autoCooldownRef.current <= 0)
+    ) {
       stateStore.setRideMode(desiredRide)
       stateStore.setRideZoneNotice(RIDE_NOTICES[desiredRide])
       autoCooldownRef.current = 1.15

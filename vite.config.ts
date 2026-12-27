@@ -18,6 +18,18 @@ function excludeAiStudioAttachments(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), excludeAiStudioAttachments()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'gsap-vendor', test: /node_modules[\\/]gsap[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     host: '0.0.0.0',
     port: 3000,

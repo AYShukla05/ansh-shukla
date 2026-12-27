@@ -25,7 +25,7 @@ const STOPS = [
     id: 'about',
     label: 'About',
     color: '#c1592e',
-    radius: 15,
+    radius: 17.5,
     size: 11,
     duration: 75,
     texture: 'mottled',
@@ -101,6 +101,7 @@ const STOPS = [
 ] as const
 
 const DOCK_MARGIN = 16
+const DOCK_TOP_OFFSET = 72
 const DOCK_GAP = 16
 // Shared with LandingPage.tsx's OrbitMap/CometTrail swap and landing.css's
 // own @media (max-width: 900px) rules — one source of truth instead of the
@@ -262,7 +263,7 @@ export function OrbitMap({
       widget.style.transform = `scale(${startScale})`
       void widget.offsetWidth
       widget.style.transition = ''
-      widget.style.top = `${DOCK_MARGIN}px`
+      widget.style.top = `${DOCK_TOP_OFFSET}px`
       widget.style.left = `${window.innerWidth - dockedSize - DOCK_MARGIN}px`
       widget.style.transform = `scale(${dockedSize / EXPANDED_SIZE})`
       widget.classList.add('orbit-docked')
@@ -365,14 +366,22 @@ export function OrbitMap({
       const circles = rings.querySelectorAll('circle')
       circles.forEach((circle) => {
         const length = circle.getTotalLength()
-        gsap.set(circle, { strokeDasharray: length, strokeDashoffset: length })
+        gsap.fromTo(
+          circle,
+          { strokeDasharray: length, strokeDashoffset: length * 0.25, opacity: 0.65 },
+          { strokeDashoffset: 0, opacity: 1, duration: 0.9, ease: 'power2.out', stagger: 0.06 },
+        )
       })
-      gsap.set([hub, ...nodes], { autoAlpha: 0, scale: 0.7 })
-
-      const tl = gsap.timeline({ delay: 0.15 })
-      tl.to(circles, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', stagger: 0.1 })
-        .to(hub, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(1.6)' }, '-=0.6')
-        .to(nodes, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(1.8)', stagger: 0.08 }, '-=0.3')
+      gsap.fromTo(
+        hub,
+        { scale: 0.92 },
+        { scale: 1, duration: 0.45, ease: 'back.out(1.4)', clearProps: 'transform' },
+      )
+      gsap.fromTo(
+        nodes,
+        { scale: 0.88 },
+        { scale: 1, duration: 0.38, ease: 'back.out(1.5)', stagger: 0.04, clearProps: 'transform' },
+      )
     }, stage)
     return () => ctx.revert()
   }, [reducedMotion])

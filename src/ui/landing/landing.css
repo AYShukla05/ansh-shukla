@@ -175,6 +175,128 @@
   color: var(--landing-fg);
 }
 
+/* Sleek sticky top navigation bar — gives recruiters instant jump links
+   without relying solely on discovering the OrbitMap diagram. */
+.site-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  background: rgba(9, 11, 20, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--landing-border-soft);
+}
+
+.site-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1600px;
+  height: 54px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.site-nav-brand {
+  font-family: var(--landing-font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--landing-fg);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.site-nav-links::-webkit-scrollbar {
+  display: none;
+}
+
+.site-nav-link {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--landing-fg-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.site-nav-link:hover,
+.site-nav-link.is-active {
+  color: var(--landing-fg);
+  background: var(--landing-glass-bg-strong);
+}
+
+.site-nav-link:focus-visible,
+.site-nav-brand:focus-visible,
+.site-nav-resume:focus-visible {
+  outline: 2px solid var(--landing-fg);
+  outline-offset: 2px;
+}
+
+.site-nav-resume {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--landing-border);
+  background: var(--landing-glass-bg);
+  color: var(--landing-fg);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.site-nav-resume:hover {
+  background: var(--landing-glass-bg-strong);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.landing-page section[id] {
+  scroll-margin-top: 72px;
+}
+
+@media (max-width: 720px) {
+  .site-nav-inner {
+    height: 48px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .site-nav-brand {
+    display: none;
+  }
+
+  .site-nav-links {
+    gap: 2px;
+  }
+
+  .site-nav-link {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+
+  .site-nav-link--desktop {
+    display: none;
+  }
+
+  .site-nav-resume {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}
+
 /* Bento row: hero text and the orbit tile share the same 1600px max-width
    and 24px side padding as .resume-bento so the Hero left edge aligns cleanly
    with every section card underneath. */
@@ -185,13 +307,13 @@
   align-items: start;
   max-width: 1600px;
   margin: 0 auto;
-  padding: 48px 24px 24px;
+  padding: 36px 24px 20px;
 }
 
 @media (max-width: 900px) {
   .hero-bento {
     grid-template-columns: 1fr;
-    padding: 24px 54px 16px 18px;
+    padding: 20px 54px 16px 18px;
   }
   .orbit-anchor {
     justify-self: center;
@@ -410,7 +532,10 @@
   font-size: 10px;
   font-weight: 700;
   color: var(--landing-fg);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(8, 10, 18, 0.62);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
   white-space: nowrap;
   pointer-events: none;
   transition: opacity 0.3s ease;

@@ -45,7 +45,7 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
   if (!origin) return response
 
   const html = await response.text()
-  if (!html.includes("__PUBLIC_SITE_URL__") && html.includes("property=\"og:image\"")) {
+  if (html.includes('property="og:url"')) {
     return new Response(html, {
       status: response.status,
       statusText: response.statusText,
@@ -55,17 +55,16 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
 
   const safeOrigin = escapeHtmlAttr(origin)
   const safeJsonOrigin = JSON.stringify(`${origin}/`)
-  let updated = html.replace("\"__PUBLIC_SITE_URL__\"", safeJsonOrigin)
+  let updated = html
+    .replace('"url": "/"', `"url": ${safeJsonOrigin}`)
+    .replace('"__PUBLIC_SITE_URL__"', safeJsonOrigin)
+    .replaceAll('content="/og-card.png"', `content="${safeOrigin}/og-card.png"`)
 
-  if (!updated.includes("property=\"og:image\"")) {
-    const injectedTags = [
-      `    <link rel="canonical" href="${safeOrigin}/" />`,
-      `    <meta property="og:url" content="${safeOrigin}/" />`,
-      `    <meta property="og:image" content="${safeOrigin}/og-card.png" />`,
-      `    <meta name="twitter:image" content="${safeOrigin}/og-card.png" />`,
-    ].join("\n")
-    updated = updated.replace("</head>", `${injectedTags}\n  </head>`)
-  }
+  const injectedTags = [
+    `    <link rel="canonical" href="${safeOrigin}/" />`,
+    `    <meta property="og:url" content="${safeOrigin}/" />`,
+  ].join("\n")
+  updated = updated.replace("</head>", `${injectedTags}\n  </head>`)
 
   const headers = new Headers(response.headers)
   headers.delete("content-length")

@@ -84,30 +84,32 @@ const SKY_FRAG = `
   varying vec3 vDir;
   void main() {
     float y = clamp(vDir.y, -0.35, 1.0);
-    // Radiant golden-hour sky: clear cerulean zenith -> warm apricot -> sunlit amber-gold horizon
-    vec3 zenith = vec3(0.18, 0.48, 0.80);
-    vec3 upper = vec3(0.46, 0.72, 0.90);
-    vec3 rose = vec3(0.95, 0.74, 0.56);
-    vec3 saffron = vec3(1.0, 0.78, 0.44);
-    vec3 dawn = vec3(1.0, 0.92, 0.68);
+    // Cinematic royal golden-hour sky: deep sapphire zenith -> luminous rose -> rich saffron-amber horizon
+    vec3 zenith = vec3(0.08, 0.24, 0.56);
+    vec3 upper = vec3(0.24, 0.46, 0.78);
+    vec3 rose = vec3(0.92, 0.52, 0.42);
+    vec3 saffron = vec3(1.0, 0.66, 0.28);
+    vec3 dawn = vec3(1.0, 0.84, 0.48);
 
-    vec3 col = mix(dawn, saffron, smoothstep(-0.24, 0.06, y));
-    col = mix(col, rose, smoothstep(0.03, 0.28, y));
-    col = mix(col, upper, smoothstep(0.24, 0.58, y));
-    col = mix(col, zenith, smoothstep(0.52, 0.96, y));
+    vec3 col = mix(dawn, saffron, smoothstep(-0.22, 0.06, y));
+    col = mix(col, rose, smoothstep(0.04, 0.30, y));
+    col = mix(col, upper, smoothstep(0.26, 0.60, y));
+    col = mix(col, zenith, smoothstep(0.54, 0.96, y));
 
-    // Soft warm amber haze tucking the lower sky rim cleanly inside the plinth
+    // Soft warm golden haze tucked neatly behind the plinth rim
     float lowerShade = smoothstep(-0.18, -0.34, y);
-    col = mix(col, vec3(0.92, 0.68, 0.42), lowerShade * 0.55);
+    col = mix(col, vec3(0.86, 0.52, 0.24), lowerShade * 0.48);
 
-    // Warm golden Himalayan dawn halo behind the northern crown
-    vec3 sunDir = normalize(vec3(0.22, 0.24, -0.94));
+    // Sculpted glowing Himalayan sunset halo + tight sun core (no blown-out white blob!)
+    vec3 sunDir = normalize(vec3(0.24, 0.26, -0.93));
     float sun = max(dot(normalize(vDir), sunDir), 0.0);
-    col += vec3(1.0, 0.86, 0.54) * (pow(sun, 18.0) * 0.55 + pow(sun, 4.5) * 0.18);
+    col += vec3(1.0, 0.72, 0.34) * pow(sun, 5.2) * 0.16;
+    col += vec3(1.0, 0.82, 0.44) * pow(sun, 28.0) * 0.28;
+    col += vec3(1.0, 0.94, 0.76) * pow(sun, 210.0) * 0.62;
 
-    // Subtle soft magenta-gold cloud-band glow across mid horizon
-    float band = exp(-pow((y - 0.14) / 0.11, 2.0)) * (0.55 + 0.45 * sin(vDir.x * 4.5));
-    col += vec3(0.98, 0.58, 0.38) * band * 0.12;
+    // Subtle soft coral-gold cloud-band glow across mid horizon
+    float band = exp(-pow((y - 0.14) / 0.09, 2.0)) * (0.55 + 0.45 * sin(vDir.x * 4.5));
+    col += vec3(1.0, 0.5, 0.28) * band * 0.14;
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -189,18 +191,20 @@ const OCEAN_FRAG = `
   void main() {
     float r = length(vLocal) / 1.46;
     // Deep jewel sapphire rim brightening into luminous sunlit turquoise around the coast
-    vec3 shallow = vec3(0.09, 0.66, 0.74);
-    vec3 mid = vec3(0.04, 0.41, 0.58);
-    vec3 deep = vec3(0.02, 0.21, 0.39);
+    vec3 shallow = vec3(0.05, 0.62, 0.72);
+    vec3 mid = vec3(0.02, 0.34, 0.56);
+    vec3 deep = vec3(0.012, 0.14, 0.32);
     vec3 col = mix(shallow, mid, smoothstep(0.32, 0.74, r));
     col = mix(col, deep, smoothstep(0.72, 1.0, r));
 
-    // Gentle sunlit golden shimmer path towards the dawn sun in the north-east
-    float pathAlign = smoothstep(0.6, 0.98, dot(normalize(vLocal + vec2(0.0001)), normalize(vec2(0.24, 0.97))));
-    float ripple = sin(vLocal.x * 38.0 + uTime * 1.2) * cos(vLocal.y * 44.0 - uTime * 0.9) * 0.5 + 0.5;
-    col += vec3(1.0, 0.82, 0.5) * pathAlign * (0.14 + 0.14 * ripple) * smoothstep(0.15, 0.95, r);
-    // Subtle caustic sparkle across turquoise water
-    col += vec3(0.22, 0.86, 0.94) * ripple * 0.06 * (1.0 - r * 0.6);
+    // Shimmering molten golden sun-path reflection across the Indian Ocean with organic waves
+    float pathAlign = smoothstep(0.55, 0.98, dot(normalize(vLocal + vec2(0.0001)), normalize(vec2(0.24, 0.97))));
+    float w1 = sin(r * 26.0 + vLocal.x * 5.0 - uTime * 1.1) * 0.5 + 0.5;
+    float w2 = sin(vLocal.y * 16.0 + sin(vLocal.x * 7.0) * 1.4 + uTime * 0.85) * 0.5 + 0.5;
+    float ripple = w1 * 0.55 + w2 * 0.45;
+    col += vec3(1.0, 0.72, 0.32) * pathAlign * (0.18 + 0.22 * ripple) * smoothstep(0.14, 0.95, r);
+    // Crisp jewel caustic sparkle across turquoise shallows
+    col += vec3(0.18, 0.9, 0.96) * pow(ripple, 2.2) * 0.08 * (1.0 - r * 0.55);
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -622,11 +626,6 @@ function MiniRoyalSky() {
   return (
     <group>
       <mesh geometry={skyGeo} material={skyMat} position={[0, DOME_CENTER_Y, 0]} renderOrder={-5} />
-      {/* Glowing golden dawn sun peeking behind the eastern Himalayas */}
-      <mesh position={[0.26, 0.44, -1.14]}>
-        <sphereGeometry args={[0.115, 18, 16]} />
-        <meshBasicMaterial color="#fff9e2" toneMapped={false} />
-      </mesh>
       {/* Volumetric additive golden-hour Himalayan sunbeam curtain */}
       <mesh geometry={dawnGeo} renderOrder={-1}>
         <primitive object={dawnMat} ref={dawnMatRef} attach="material" />
@@ -1160,9 +1159,10 @@ export function RoyalIndiaPreview() {
   return (
     <>
       <MiniRoyalSky />
-      {/* Warm golden dawn & monument key lights bringing marble, gopurams & snow caps alive */}
-      <pointLight position={[0.18, 0.45, -0.35]} color="#ffd496" intensity={1.9} distance={3.8} decay={2} />
-      <pointLight position={[0, 0.28, 0.65]} color="#ffefc4" intensity={0.85} distance={2.8} decay={2} />
+      {/* Dramatic warm golden-hour rim & palace lantern pools illuminating temples, gopurams & snow peaks */}
+      <pointLight position={[0.24, 0.56, -0.42]} color="#ffb866" intensity={2.9} distance={4.2} decay={2} />
+      <pointLight position={[-0.18, 0.24, 0.42]} color="#ffd580" intensity={1.35} distance={2.8} decay={2} />
+      <pointLight position={[0.08, 0.16, 0.72]} color="#ffae42" intensity={1.15} distance={2.4} decay={2} />
 
       <group position={[0, GROUND_Y, 0]}>
         {/* Luminous sapphire-to-turquoise radial Indian Ocean with sunlit golden dawn reflection */}

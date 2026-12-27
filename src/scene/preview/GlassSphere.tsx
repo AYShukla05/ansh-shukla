@@ -10,13 +10,16 @@ export const COLLECTOR_DOME_RADIUS = 1.66
 export const COLLECTOR_FLOOR_Y = -0.56
 
 export type PlinthTheme = 'cocoa' | 'obsidian' | 'sandstone'
+export type LightingMood = 'morning' | 'aurora' | 'golden' | 'daytime'
 
 interface GlassSphereProps {
   children: ReactNode
   rimColor?: string
   skyColor?: string
-  /** Storybook twilight candy rig (warm golden key + cool berry/lavender rim). */
+  /** Storybook daylight rig (legacy fallback when lightingMood is omitted). */
   daylight?: boolean
+  /** Tailored theatrical studio lighting preset per world diorama. */
+  lightingMood?: LightingMood
   /** Closer eye-level collector snow-globe camera preset for miniature worlds. */
   eyeLevel?: boolean
   /** Use transparent clearcoat glass instead of transmission pass so internal
@@ -58,28 +61,28 @@ const PLINTH_PALETTES: Record<
   { body: string; waist: string; brass: string; brassDim: string; floor: string; rimGlow: string }
 > = {
   cocoa: {
-    body: '#24140e',
-    waist: '#170c08',
-    brass: '#e6b85c',
-    brassDim: '#9e742c',
-    floor: '#140b08',
-    rimGlow: '#ffb3d1',
+    body: '#2a1610',
+    waist: '#190b07',
+    brass: '#efc36a',
+    brassDim: '#a67b31',
+    floor: '#120806',
+    rimGlow: '#ff9ec9',
   },
   obsidian: {
-    body: '#121824',
-    waist: '#0b1019',
-    brass: '#d4a34f',
-    brassDim: '#8e6b2f',
-    floor: '#080c14',
-    rimGlow: '#67e8f9',
+    body: '#0e1624',
+    waist: '#070c14',
+    brass: '#e2b15a',
+    brassDim: '#916e30',
+    floor: '#060a12',
+    rimGlow: '#34f5c5',
   },
   sandstone: {
-    body: '#3e1e18',
-    waist: '#27110d',
-    brass: '#f0bf54',
-    brassDim: '#a67a29',
-    floor: '#1c120d',
-    rimGlow: '#fde68a',
+    body: '#481f17',
+    waist: '#2a100c',
+    brass: '#f7c85c',
+    brassDim: '#b0802a',
+    floor: '#180d09',
+    rimGlow: '#ffcf6b',
   },
 }
 
@@ -339,55 +342,43 @@ function CollectorGlassShell({
           vec3 V = normalize(vViewV);
           float ndotv = max(dot(N, V), 0.0);
 
-          // Crisp double-band blown-glass thickness rim (outer bright edge + inner refraction lip)
-          float outerRim = pow(1.0 - ndotv, 4.2);
-          float sharpEdge = smoothstep(0.0, 0.24, 1.0 - ndotv) * pow(1.0 - ndotv, 9.0);
-          float innerWall = exp(-pow((ndotv - 0.34) / 0.09, 2.0)) * 0.22;
+          // Crisp double-band blown-glass thickness rim (no milky interior wash)
+          float outerRim = pow(1.0 - ndotv, 4.8);
+          float sharpEdge = smoothstep(0.0, 0.2, 1.0 - ndotv) * pow(1.0 - ndotv, 11.0);
+          float innerWall = exp(-pow((ndotv - 0.24) / 0.055, 2.0)) * 0.16;
 
-          // Curved overhead skylight window catchlight (double-pane arch feel)
-          vec3 R = reflect(-V, N);
-          float archMask = smoothstep(0.58, 0.90, R.y) * smoothstep(0.58, 0.20, abs(R.x + 0.08));
-          float mullionV = smoothstep(0.018, 0.042, abs(R.x + 0.04));
-          float mullionH = smoothstep(0.016, 0.038, abs(R.y - 0.77));
-          float skylight = archMask * mix(0.28, 1.0, mullionV * mullionH) * 0.44;
+          // Sleek razor-thin curved dome-edge glass crescent reflection (keeps center 100% clear!)
+          float arcAngle = atan(vLocalPos.y, vLocalPos.x);
+          float upperLeftArc = smoothstep(1.96, 2.22, arcAngle) * smoothstep(2.88, 2.52, arcAngle);
+          float crescent = upperLeftArc * exp(-pow((ndotv - 0.16) / 0.032, 2.0)) * 0.62;
+          float crescentInner = upperLeftArc * exp(-pow((ndotv - 0.23) / 0.022, 2.0)) * 0.26;
 
-          // Tight upper-left curved specular highlight bead
-          vec3 keyDir = normalize(vec3(-0.46, 0.72, 0.52));
-          float specKey = pow(max(dot(N, normalize(keyDir + V)), 0.0), 110.0) * 0.85;
+          // Slender curved right-hand rim reflection streak tracing the crystal contour
+          float sideStreak = smoothstep(0.76, 0.95, N.x)
+            * smoothstep(-0.24, 0.16, vLocalPos.y)
+            * smoothstep(0.76, 0.24, vLocalPos.y)
+            * pow(1.0 - ndotv, 3.8)
+            * 0.3;
 
-          // Subtle slender right-hand studio rim reflection streak
-          float sideStreak = smoothstep(0.62, 0.86, N.x)
-            * smoothstep(-0.28, 0.12, vLocalPos.y)
-            * smoothstep(0.72, 0.22, vLocalPos.y)
-            * pow(1.0 - ndotv, 2.2)
-            * 0.36;
+          // Delicate warm interior bounce right along the brass bezel seat
+          float lowerBounce = smoothstep(0.0, -0.44, vLocalPos.y) * outerRim * 0.3;
+          float lipFade = smoothstep(-0.465, -0.4, vLocalPos.y);
 
-          // Soft lower collar frost / condensation haze right above the brass seat
-          float collarFrost = smoothstep(-0.08, -0.44, vLocalPos.y) * (0.14 + 0.28 * outerRim);
-
-          // Tiny warm interior caustic bounce grazing the lower rim
-          float lowerBounce = smoothstep(0.05, -0.42, vLocalPos.y) * outerRim * 0.28;
-
-          // Fade cleanly at the bottom lip where glass enters the brass bezel
-          float lipFade = smoothstep(-0.465, -0.39, vLocalPos.y);
-
-          vec3 rimTint = mix(vec3(0.84, 0.94, 1.0), uRimColor, 0.36);
+          vec3 rimTint = mix(vec3(0.86, 0.95, 1.0), uRimColor, 0.52);
           vec3 col = vec3(0.0);
-          col += rimTint * outerRim * 0.56;
-          col += vec3(0.95, 0.98, 1.0) * sharpEdge * 0.62;
-          col += mix(vec3(0.76, 0.9, 1.0), uRimColor, 0.25) * innerWall;
-          col += vec3(0.93, 0.97, 1.0) * skylight;
-          col += vec3(1.0, 0.99, 0.97) * specKey;
-          col += mix(vec3(0.82, 0.93, 1.0), uRimColor, 0.22) * sideStreak;
-          col += vec3(0.86, 0.93, 1.0) * collarFrost;
+          col += rimTint * outerRim * 0.54;
+          col += vec3(0.96, 0.99, 1.0) * sharpEdge * 0.66;
+          col += mix(vec3(0.8, 0.92, 1.0), uRimColor, 0.32) * innerWall;
+          col += vec3(0.98, 0.99, 1.0) * (crescent + crescentInner);
+          col += mix(vec3(0.86, 0.95, 1.0), uRimColor, 0.38) * sideStreak;
           col += uWarmBounce * lowerBounce;
 
-          float silhouetteAA = smoothstep(0.0, 0.085, ndotv);
+          float silhouetteAA = smoothstep(0.0, 0.075, ndotv);
           float alpha = clamp(
-            outerRim * 0.52 + sharpEdge * 0.58 + innerWall * 0.3 + skylight * 0.62 +
-            specKey * 0.78 + sideStreak * 0.42 + collarFrost * 0.48 + lowerBounce * 0.34,
+            outerRim * 0.44 + sharpEdge * 0.58 + innerWall * 0.22 + crescent * 0.64 +
+            crescentInner * 0.32 + sideStreak * 0.32 + lowerBounce * 0.34,
             0.0,
-            0.88
+            0.84
           ) * lipFade * silhouetteAA;
 
           gl_FragColor = vec4(col, alpha);
@@ -408,15 +399,15 @@ function CollectorGlassShell({
         <sphereGeometry args={[COLLECTOR_DOME_RADIUS, 56, 40, 0, Math.PI * 2, 0, 2.09]} />
         <meshPhysicalMaterial
           transparent
-          opacity={0.075}
-          roughness={0.03}
+          opacity={0.032}
+          roughness={0.04}
           metalness={0.04}
-          ior={1.5}
-          reflectivity={1}
+          ior={1.52}
+          reflectivity={0.9}
           color="#ffffff"
-          clearcoat={1}
-          clearcoatRoughness={0.025}
-          envMapIntensity={1.45}
+          clearcoat={0.85}
+          clearcoatRoughness={0.05}
+          envMapIntensity={0.78}
           depthWrite={false}
         />
       </mesh>
@@ -609,6 +600,7 @@ export function GlassSphere({
   rimColor = '#ffffff',
   skyColor = '#0c1020',
   daylight = false,
+  lightingMood,
   eyeLevel = false,
   clearcoatGlass = false,
   collectorPlinth = false,
@@ -619,6 +611,7 @@ export function GlassSphere({
   onContextError,
   onContextRestored,
 }: GlassSphereProps) {
+  const mood: LightingMood = lightingMood ?? (daylight ? 'morning' : 'aurora')
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), [])
   const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null)
   const [contextGen, setContextGen] = useState(0)
@@ -662,18 +655,27 @@ export function GlassSphere({
   }, [canvasEl])
 
   const baseCamPos = useMemo<[number, number, number]>(() => {
-    if (collectorPlinth) return [0, 1.62, 6.28]
+    if (collectorPlinth) return [0, 1.54, 5.84]
     return daylight ? [0, 1.06, 4.18] : eyeLevel ? [0, 1.18, 4.04] : [0, 1.85, 3.85]
   }, [collectorPlinth, daylight, eyeLevel])
 
   const lookTarget = useMemo<[number, number, number]>(
-    () => (collectorPlinth ? [0, 0.14, 0] : [0, 0, 0]),
+    () => (collectorPlinth ? [0, 0.1, 0] : [0, 0, 0]),
     [collectorPlinth],
   )
 
   const camFov = collectorPlinth ? 38 : daylight ? 42 : eyeLevel ? 44 : 43
+  const exposure = collectorPlinth
+    ? mood === 'aurora'
+      ? 1.12
+      : mood === 'golden'
+        ? 1.06
+        : mood === 'morning'
+          ? 0.96
+          : 1.04
+    : 1.0
   const warmBounce =
-    plinthTheme === 'cocoa' ? '#ffd28a' : plinthTheme === 'sandstone' ? '#fde68a' : '#7dd3fc'
+    plinthTheme === 'cocoa' ? '#ffbfd9' : plinthTheme === 'sandstone' ? '#ffd26a' : '#34f5c5'
 
   return (
     <div
@@ -732,7 +734,7 @@ export function GlassSphere({
           antialias: true,
           powerPreference: 'default',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: collectorPlinth ? (daylight ? 1.06 : 1.04) : 1.0,
+          toneMappingExposure: exposure,
         }}
         dpr={isSoftwareGl ? 1 : [1, 1.75]}
         onCreated={({ gl, invalidate }) => {
@@ -743,15 +745,15 @@ export function GlassSphere({
       >
         {!collectorPlinth && <color attach="background" args={[skyColor]} />}
 
-        {daylight ? (
+        {mood === 'morning' ? (
           <>
-            {/* Luminous collector studio rig: warm golden key + crisp sky bounce + gentle front fill */}
-            <ambientLight intensity={0.42} color="#fff4e8" />
-            <hemisphereLight args={['#c7d9ff', '#7c4d58', 0.68]} />
+            {/* Bonbon Isle — lush sunny candy morning with crisp shadows & strawberry-pink rim */}
+            <ambientLight intensity={0.16} color="#fff2e6" />
+            <hemisphereLight args={['#8fd1ff', '#8b4562', 0.44]} />
             <directionalLight
-              position={[3.0, 4.6, 3.4]}
-              intensity={1.55}
-              color="#fff0d4"
+              position={[3.4, 4.8, 3.2]}
+              intensity={1.72}
+              color="#ffeccd"
               castShadow={!isSoftwareGl}
               shadow-mapSize={[512, 512]}
               shadow-camera-near={0.5}
@@ -763,43 +765,78 @@ export function GlassSphere({
               shadow-bias={-0.0012}
               shadow-normalBias={0.025}
             />
-            <directionalLight position={[-3.4, 2.4, -2.6]} intensity={0.82} color="#a5d8ff" />
-            <pointLight position={[0.8, 1.0, 2.8]} intensity={3.2} color="#fff2dc" distance={10} decay={2} />
-            <Environment frames={1} resolution={isSoftwareGl ? 32 : 64} environmentIntensity={0.58}>
-              <Lightformer
-                form="rect"
-                intensity={2.9}
-                position={[0, 4.8, 2.4]}
-                scale={[6, 1.8, 1]}
-                rotation={[Math.PI / 3, 0, 0]}
-                color="#fff9f0"
-              />
-              <Lightformer
-                form="rect"
-                intensity={1.8}
-                position={[-4.0, 1.8, 1.6]}
-                scale={[2.0, 4.5, 1]}
-                rotation={[0, Math.PI / 2.2, 0]}
-                color="#ffd8ec"
-              />
-              <Lightformer
-                form="ring"
-                intensity={1.6}
-                position={[3.4, 1.6, -2.2]}
-                scale={[2.8, 2.8, 1]}
-                color="#c7d2fe"
-              />
+            <directionalLight position={[-3.2, 2.2, -2.8]} intensity={1.15} color="#ffa3d6" />
+            <directionalLight position={[1.8, 1.0, 3.4]} intensity={0.22} color="#fff2da" />
+            <Environment frames={1} resolution={isSoftwareGl ? 32 : 64} environmentIntensity={0.68}>
+              <Lightformer form="rect" intensity={3.4} position={[0.4, 4.8, 2.2]} scale={[6, 1.5, 1]} rotation={[Math.PI / 3, 0, 0]} color="#fffaf2" />
+              <Lightformer form="rect" intensity={2.2} position={[-4.0, 2.0, 1.2]} scale={[2.0, 4.2, 1]} rotation={[0, Math.PI / 2.2, 0]} color="#ffd0e8" />
+              <Lightformer form="ring" intensity={1.8} position={[3.4, 1.8, -2.0]} scale={[2.8, 2.8, 1]} color="#bae6fd" />
+            </Environment>
+          </>
+        ) : mood === 'golden' ? (
+          <>
+            {/* Royal India — theatrical saffron-gold sunset key, royal-indigo shadow fill & alpenglow rim */}
+            <ambientLight intensity={0.18} color="#ffe8cc" />
+            <hemisphereLight args={['#8cb8ff', '#5e2f20', 0.42]} />
+            <directionalLight
+              position={[3.8, 2.9, 2.6]}
+              intensity={2.45}
+              color="#ffd285"
+              castShadow={!isSoftwareGl}
+              shadow-mapSize={[512, 512]}
+              shadow-camera-near={0.5}
+              shadow-camera-far={14}
+              shadow-camera-left={-1.85}
+              shadow-camera-right={1.85}
+              shadow-camera-top={1.85}
+              shadow-camera-bottom={-1.85}
+              shadow-bias={-0.0012}
+              shadow-normalBias={0.025}
+            />
+            <directionalLight position={[-2.4, 2.2, -3.6]} intensity={1.55} color="#ff9d6b" />
+            <directionalLight position={[-1.4, 1.2, 3.2]} intensity={0.38} color="#ffe4b8" />
+            <Environment frames={1} resolution={isSoftwareGl ? 32 : 64} environmentIntensity={0.62}>
+              <Lightformer form="rect" intensity={3.2} position={[2.2, 3.8, 2.0]} scale={[5.2, 1.5, 1]} rotation={[Math.PI / 3, -0.3, 0]} color="#ffe1a8" />
+              <Lightformer form="rect" intensity={2.0} position={[-3.8, 1.8, 1.2]} scale={[2.0, 4.0, 1]} rotation={[0, Math.PI / 2.2, 0]} color="#ffc4a3" />
+              <Lightformer form="ring" intensity={1.7} position={[2.6, 2.0, -2.6]} scale={[2.8, 2.8, 1]} color="#7dd3fc" />
+            </Environment>
+          </>
+        ) : mood === 'daytime' ? (
+          <>
+            {/* Aether Sky-Forge — crisp high-altitude daylight with gleaming brass & copper highlights */}
+            <ambientLight intensity={0.2} color="#eef6ff" />
+            <hemisphereLight args={['#8fd3ff', '#445066', 0.46]} />
+            <directionalLight
+              position={[3.6, 4.8, 3.0]}
+              intensity={2.25}
+              color="#fff6e0"
+              castShadow={!isSoftwareGl}
+              shadow-mapSize={[512, 512]}
+              shadow-camera-near={0.5}
+              shadow-camera-far={14}
+              shadow-camera-left={-1.85}
+              shadow-camera-right={1.85}
+              shadow-camera-top={1.85}
+              shadow-camera-bottom={-1.85}
+              shadow-bias={-0.0012}
+              shadow-normalBias={0.025}
+            />
+            <directionalLight position={[-3.2, 2.4, -2.8]} intensity={1.25} color="#ffd98a" />
+            <Environment frames={1} resolution={isSoftwareGl ? 32 : 64} environmentIntensity={0.82}>
+              <Lightformer form="rect" intensity={3.6} position={[0, 4.8, 2.2]} scale={[5.8, 1.6, 1]} rotation={[Math.PI / 3, 0, 0]} color="#fffef7" />
+              <Lightformer form="rect" intensity={2.4} position={[-4.0, 1.8, 1.4]} scale={[2.0, 4.4, 1]} rotation={[0, Math.PI / 2.2, 0]} color="#fde68a" />
+              <Lightformer form="ring" intensity={2.0} position={[3.4, 1.8, -2.2]} scale={[2.8, 2.8, 1]} color="#7dd3fc" />
             </Environment>
           </>
         ) : (
           <>
-            {/* Crisp polar-twilight collector studio rig */}
-            <ambientLight intensity={0.58} color="#e6f2ff" />
-            <hemisphereLight args={['#bae6fd', '#162238', 0.72]} />
+            {/* Aurora Isle — cinematic polar night with crisp moonlight key & emerald-cyan aurora rim */}
+            <ambientLight intensity={0.24} color="#c7e2ff" />
+            <hemisphereLight args={['#63e6f7', '#0f1b33', 0.48]} />
             <directionalLight
-              position={[2.8, 4.4, 3.8]}
-              intensity={1.45}
-              color="#eef6ff"
+              position={[2.8, 4.6, 3.6]}
+              intensity={1.9}
+              color="#e3f4ff"
               castShadow={!isSoftwareGl && collectorPlinth}
               shadow-mapSize={[512, 512]}
               shadow-camera-near={0.5}
@@ -811,32 +848,12 @@ export function GlassSphere({
               shadow-bias={-0.0012}
               shadow-normalBias={0.025}
             />
-            <directionalLight position={[-3.0, 2.2, -2.8]} intensity={0.7} color="#67e8f9" />
-            <pointLight position={[-2.2, 1.1, 2.6]} intensity={4.5} color="#dbeafe" distance={12} decay={2} />
-            <Environment frames={1} resolution={isSoftwareGl ? 32 : 64} environmentIntensity={0.6}>
-              <Lightformer
-                form="rect"
-                intensity={2.9}
-                position={[0, 4.6, 2.2]}
-                scale={[5.5, 1.6, 1]}
-                rotation={[Math.PI / 3, 0, 0]}
-                color="#ffffff"
-              />
-              <Lightformer
-                form="rect"
-                intensity={1.8}
-                position={[-3.8, 1.6, 1.2]}
-                scale={[1.8, 4.5, 1]}
-                rotation={[0, Math.PI / 2.2, 0]}
-                color="#e0f2fe"
-              />
-              <Lightformer
-                form="ring"
-                intensity={1.35}
-                position={[3.2, 1.8, -2.2]}
-                scale={[2.6, 2.6, 1]}
-                color={rimColor}
-              />
+            <directionalLight position={[-2.6, 2.6, -3.2]} intensity={1.55} color="#2ef2c9" />
+            <directionalLight position={[2.8, 1.4, -2.6]} intensity={0.72} color="#a78bfa" />
+            <Environment frames={1} resolution={isSoftwareGl ? 32 : 64} environmentIntensity={0.68}>
+              <Lightformer form="rect" intensity={3.2} position={[0, 4.6, 2.2]} scale={[5.4, 1.5, 1]} rotation={[Math.PI / 3, 0, 0]} color="#eef9ff" />
+              <Lightformer form="rect" intensity={2.2} position={[-3.8, 1.8, 1.2]} scale={[2.0, 4.5, 1]} rotation={[0, Math.PI / 2.2, 0]} color="#5eead4" />
+              <Lightformer form="ring" intensity={1.7} position={[3.2, 1.8, -2.2]} scale={[2.6, 2.6, 1]} color="#a78bfa" />
             </Environment>
           </>
         )}

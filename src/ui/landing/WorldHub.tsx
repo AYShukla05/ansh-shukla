@@ -338,6 +338,15 @@ function WorldCard({
                   rimColor={world.accentColor}
                   skyColor={world.backdropColor ?? '#0c1020'}
                   daylight={world.id === 'choco-island' || world.id === 'royal-india'}
+                  lightingMood={
+                    world.id === 'choco-island'
+                      ? 'morning'
+                      : world.id === 'royal-india'
+                        ? 'golden'
+                        : world.id === 'aether-sky-forge'
+                          ? 'daytime'
+                          : 'aurora'
+                  }
                   eyeLevel={world.id === 'ice-island'}
                   clearcoatGlass={true}
                   collectorPlinth={useCollector}

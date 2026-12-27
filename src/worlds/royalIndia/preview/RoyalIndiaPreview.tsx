@@ -96,9 +96,9 @@ const SKY_FRAG = `
     col = mix(col, upper, smoothstep(0.24, 0.58, y));
     col = mix(col, zenith, smoothstep(0.52, 0.96, y));
 
-    // Tuck bottom rim cleanly inside plinth
+    // Soft warm amber haze tucking the lower sky rim cleanly inside the plinth
     float lowerShade = smoothstep(-0.18, -0.34, y);
-    col = mix(col, vec3(0.12, 0.07, 0.06), lowerShade * 0.72);
+    col = mix(col, vec3(0.92, 0.68, 0.42), lowerShade * 0.55);
 
     // Warm golden Himalayan dawn halo behind the northern crown
     vec3 sunDir = normalize(vec3(0.22, 0.24, -0.94));
@@ -332,67 +332,29 @@ function createIndiaTerrainTexture(
   return tex
 }
 
-/** Carved Makrana marble facade with grand recessed pishtaq archway & pietra dura floral inlay */
-function createTajFacadeTexture(): CanvasTexture {
+/** Carved slate ashlar masonry texture for Kedarnath Himalayan Mountain Shrine */
+function createSlateAshlarTexture(): CanvasTexture {
   const w = 128
   const h = 128
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#fff9f0'
+  ctx.fillStyle = '#8b9aab'
   ctx.fillRect(0, 0, w, h)
-
-  // Subtle veined marble wash
-  for (let i = 0; i < 16; i++) {
-    ctx.strokeStyle = 'rgba(210,196,176,0.28)'
-    ctx.lineWidth = 1.5
-    ctx.beginPath()
-    ctx.moveTo(0, i * 9)
-    ctx.quadraticCurveTo(w * 0.5, i * 9 + 6, w, i * 9 - 2)
-    ctx.stroke()
+  const rows = 8
+  const rh = h / rows
+  for (let r = 0; r < rows; r++) {
+    const y = r * rh
+    const off = (r % 2) * 16
+    for (let x = -16; x < w + 16; x += 32) {
+      const shade = ((r * 13 + x * 7) % 18) - 9
+      ctx.fillStyle = `rgb(${139 + shade}, ${154 + shade}, ${171 + shade})`
+      ctx.fillRect(x + off + 1, y + 1, 30, rh - 2)
+    }
+    ctx.fillStyle = 'rgba(42,52,64,0.34)'
+    ctx.fillRect(0, y, w, 1.5)
   }
-  // Ornate pietra dura border framing the grand iwan arch
-  ctx.strokeStyle = '#c49342'
-  ctx.lineWidth = 3
-  ctx.strokeRect(24, 16, 80, 108)
-  ctx.strokeStyle = '#2d8078'
-  ctx.lineWidth = 1.5
-  ctx.strokeRect(28, 20, 72, 102)
-
-  // Central glowing arched iwan portal
-  const archGrad = ctx.createLinearGradient(0, 26, 0, 122)
-  archGrad.addColorStop(0, '#ffe49e')
-  archGrad.addColorStop(0.55, '#f5a638')
-  archGrad.addColorStop(1, '#9c4a14')
-  ctx.fillStyle = archGrad
-  ctx.beginPath()
-  ctx.moveTo(40, 122)
-  ctx.lineTo(40, 64)
-  ctx.quadraticCurveTo(40, 32, 64, 28)
-  ctx.quadraticCurveTo(88, 32, 88, 64)
-  ctx.lineTo(88, 122)
-  ctx.closePath()
-  ctx.fill()
-
-  // Flanking double-tier Mughal recessed niches
-  const drawNiche = (x: number, y: number, nw: number, nh: number) => {
-    ctx.fillStyle = '#d4c3ac'
-    ctx.beginPath()
-    ctx.moveTo(x, y + nh)
-    ctx.lineTo(x, y + nh * 0.45)
-    ctx.quadraticCurveTo(x + nw * 0.5, y - 4, x + nw, y + nh * 0.45)
-    ctx.lineTo(x + nw, y + nh)
-    ctx.closePath()
-    ctx.fill()
-    ctx.fillStyle = '#ffe1a0'
-    ctx.fillRect(x + 3, y + nh * 0.5, nw - 6, nh * 0.36)
-  }
-  drawNiche(6, 26, 13, 38)
-  drawNiche(6, 74, 13, 38)
-  drawNiche(109, 26, 13, 38)
-  drawNiche(109, 74, 13, 38)
-
   const tex = new CanvasTexture(canvas)
   tex.colorSpace = SRGBColorSpace
   tex.needsUpdate = true
@@ -493,18 +455,18 @@ function createGopuramTexture(): CanvasTexture {
   return tex
 }
 
-/** Graceful bulbous Mughal onion dome sculpted via LatheGeometry */
-function createOnionDomeGeo(): LatheGeometry {
+/** Graceful curved Nagara shikhara tower sculpted via LatheGeometry for Kedarnath */
+function createShikharaGeo(): LatheGeometry {
   const pts: Vector2[] = [
-    new Vector2(0.056, 0.0),
-    new Vector2(0.064, 0.018),
-    new Vector2(0.072, 0.044),
-    new Vector2(0.068, 0.076),
-    new Vector2(0.048, 0.106),
-    new Vector2(0.022, 0.132),
-    new Vector2(0.005, 0.148),
+    new Vector2(0.068, 0.0),
+    new Vector2(0.064, 0.045),
+    new Vector2(0.056, 0.095),
+    new Vector2(0.043, 0.145),
+    new Vector2(0.028, 0.185),
+    new Vector2(0.015, 0.21),
+    new Vector2(0.008, 0.22),
   ]
-  return new LatheGeometry(pts, 20)
+  return new LatheGeometry(pts, 8)
 }
 
 function MiniRoyalSky() {
@@ -663,7 +625,7 @@ function MiniRoyalSky() {
       {/* Glowing golden dawn sun peeking behind the eastern Himalayas */}
       <mesh position={[0.26, 0.44, -1.14]}>
         <sphereGeometry args={[0.115, 18, 16]} />
-        <meshBasicMaterial color="#ffe9b0" />
+        <meshBasicMaterial color="#fff9e2" toneMapped={false} />
       </mesh>
       {/* Volumetric additive golden-hour Himalayan sunbeam curtain */}
       <mesh geometry={dawnGeo} renderOrder={-1}>
@@ -868,8 +830,9 @@ function MiniCoconutPalm({ position, lean = 0.22, rotY = 0 }: { position: [numbe
  * - Sweeping snow-capped Himalayan range (J&K / Ladakh / Himachal / Uttarakhand / Sikkim / Arunachal)
  * - Darjeeling arched viaduct + animated miniature blue-and-cream Toy Train
  * - Sacred winding rivers (Ganga, Yamuna, Brahmaputra, Narmada, Godavari)
- * - Taj-style white marble dome, Brihadeeswarar Chola Vimana, Hawa Mahal, Jodhpur Blue City,
- *   Sanchi Stupa, Tawang Gompa, Rainbow Dravidian Gopuram, Konark Sun Wheel & Rann of Kutch
+ * - Kedarnath Mountain Shrine, Triveni Sangam, Jantar Mantar, Brihadeeswarar Chola Vimana,
+ *   Hawa Mahal, Jodhpur Blue City, Kailasa Temple, Sanchi Stupa, Tawang Gompa,
+ *   Rainbow Dravidian Gopuram, Konark Sun Wheel & Rann of Kutch
  * - Animated Royal Elephant strolling around the heartland, bobbing sailing dhows & dancing kites
  */
 export function RoyalIndiaPreview() {
@@ -885,7 +848,7 @@ export function RoyalIndiaPreview() {
   const oceanMatRef = useRef<ShaderMaterial>(null)
   const reducedMotion = usePrefersReducedMotion()
 
-  const { oceanMat, tharTex, kutchTex, deccanTex, tajTex, hawaTex, cholaTex, gopuramTex, onionDomeGeo } = useMemo(() => {
+  const { oceanMat, tharTex, kutchTex, deccanTex, slateTex, hawaTex, cholaTex, gopuramTex, shikharaGeo } = useMemo(() => {
     const om = new ShaderMaterial({
       uniforms: { uTime: { value: 0 } },
       vertexShader: OCEAN_VERT,
@@ -896,11 +859,11 @@ export function RoyalIndiaPreview() {
       tharTex: createFeatheredBiomeTexture('rgba(232,188,112,0.92)', 'rgba(218,166,92,0.52)'),
       kutchTex: createFeatheredBiomeTexture('rgba(248,250,255,0.95)', 'rgba(228,236,248,0.48)'),
       deccanTex: createFeatheredBiomeTexture('rgba(208,158,88,0.68)', 'rgba(182,134,74,0.28)'),
-      tajTex: createTajFacadeTexture(),
+      slateTex: createSlateAshlarTexture(),
       hawaTex: createHawaMahalTexture(),
       cholaTex: createCholaFriezeTexture(),
       gopuramTex: createGopuramTexture(),
-      onionDomeGeo: createOnionDomeGeo(),
+      shikharaGeo: createShikharaGeo(),
     }
   }, [])
 
@@ -981,14 +944,14 @@ export function RoyalIndiaPreview() {
       tharTex.dispose()
       kutchTex.dispose()
       deccanTex.dispose()
-      tajTex.dispose()
+      slateTex.dispose()
       hawaTex.dispose()
       cholaTex.dispose()
       gopuramTex.dispose()
-      onionDomeGeo.dispose()
+      shikharaGeo.dispose()
       terrainTex.dispose()
     },
-    [oceanMat, tharTex, kutchTex, deccanTex, tajTex, hawaTex, cholaTex, gopuramTex, onionDomeGeo, terrainTex],
+    [oceanMat, tharTex, kutchTex, deccanTex, slateTex, hawaTex, cholaTex, gopuramTex, shikharaGeo, terrainTex],
   )
 
   useEffect(() => {
@@ -1104,12 +1067,15 @@ export function RoyalIndiaPreview() {
   const anchors = useMemo(() => {
     const pt = (wx: number, wz: number) => worldToMini(wx, wz)
     return {
-      taj: pt(12, -52),
+      kedarnath: pt(8, -76),
+      triveni: pt(41, -53),
+      jantarMantar: pt(-24, -64),
       hawaMahal: pt(-40, -34),
       jodhpur: pt(-66, -24),
       kutch: pt(-94, -14),
       thar: pt(-76, -54),
       sanchi: pt(-4, -12),
+      kailasa: pt(-44, 40),
       konark: pt(76, 12),
       brihadeeswarar: pt(12, 86),
       gopuram: pt(10, 122),
@@ -1382,88 +1348,125 @@ export function RoyalIndiaPreview() {
           </group>
         </group>
 
-        {/* Hero North-Central Marble Sanctuary (Taj Mahal: sculpted onion dome, painted pishtaq arches, chhatri kiosks, minarets & cypress Charbagh) */}
-        <group position={[anchors.taj[0], 0.07, anchors.taj[1]]}>
-          {/* Luminous Charbagh reflecting pool extending in front of the Taj */}
-          <mesh position={[0, 0.008, 0.2]}>
-            <boxGeometry args={[0.048, 0.008, 0.17]} />
-            <meshPhysicalMaterial
-              color="#38d8e6"
-              emissive="#1e8fa6"
-              emissiveIntensity={0.48}
-              roughness={0.06}
-              clearcoat={1}
-            />
+        {/* Kedarnath Himalayan Granite Mountain Shrine crowning the North Axis */}
+        <group position={[anchors.kedarnath[0], 0.072, anchors.kedarnath[1]]}>
+          {/* Stepped stone plinth */}
+          <mesh position={[0, 0.024, 0]}>
+            <boxGeometry args={[0.16, 0.048, 0.195]} />
+            <meshStandardMaterial map={slateTex} color="#7d8d9e" roughness={0.86} />
           </mesh>
-          <mesh position={[0, 0.006, 0.2]}>
-            <boxGeometry args={[0.068, 0.006, 0.186]} />
-            <meshStandardMaterial color="#f5ebda" roughness={0.56} />
+          {/* Main sanctum body */}
+          <mesh position={[0, 0.072, -0.02]}>
+            <boxGeometry args={[0.112, 0.056, 0.118]} />
+            <meshStandardMaterial map={slateTex} color="#96a5b5" roughness={0.82} />
           </mesh>
-          {/* Twin slender garden cypresses framing the reflecting pool */}
-          {[-0.046, 0.046].map((cx) =>
-            [0.145, 0.22].map((cz) => (
-              <mesh key={`cy-${cx}-${cz}`} position={[cx, 0.032, cz]}>
-                <coneGeometry args={[0.012, 0.054, 6]} />
-                <meshStandardMaterial color="#1f5c3a" roughness={0.84} flatShading />
-              </mesh>
-            )),
-          )}
-          <mesh position={[0, 0.025, 0]}>
-            <boxGeometry args={[0.27, 0.05, 0.27]} />
-            <meshStandardMaterial color="#f5eee1" roughness={0.46} />
+          {/* Front mandapa porch & pitched slate roof */}
+          <mesh position={[0, 0.068, 0.052]}>
+            <boxGeometry args={[0.095, 0.04, 0.066]} />
+            <meshStandardMaterial map={slateTex} color="#8898a8" roughness={0.84} />
           </mesh>
-          {/* Carved Makrana marble body with pietra dura pishtaq facade */}
-          <mesh position={[0, 0.1, 0]}>
-            <boxGeometry args={[0.165, 0.115, 0.165]} />
-            <meshStandardMaterial map={tajTex} emissive="#ffcb70" emissiveMap={tajTex} emissiveIntensity={0.28} roughness={0.38} />
+          <mesh position={[0, 0.102, 0.052]} rotation={[0, Math.PI / 4, 0]}>
+            <coneGeometry args={[0.072, 0.036, 4]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.72} />
           </mesh>
-          {/* Four corner chhatri dome kiosks flanking the main dome */}
-          {[
-            [-0.054, -0.054],
-            [0.054, -0.054],
-            [-0.054, 0.054],
-            [0.054, 0.054],
-          ].map(([cx, cz], idx) => (
-            <group key={`ch-${idx}`} position={[cx, 0.158, cz]}>
-              <mesh position={[0, 0.016, 0]}>
-                <cylinderGeometry args={[0.02, 0.022, 0.028, 8]} />
-                <meshStandardMaterial color="#fff8ed" roughness={0.4} />
-              </mesh>
-              <mesh position={[0, 0.034, 0]}>
-                <sphereGeometry args={[0.021, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-                <meshStandardMaterial color="#fffcf5" roughness={0.28} />
-              </mesh>
-              <mesh position={[0, 0.058, 0]}>
-                <coneGeometry args={[0.006, 0.018, 6]} />
-                <meshStandardMaterial color={royal.goldBright} metalness={0.92} roughness={0.14} />
-              </mesh>
-            </group>
+          {/* Glowing sanctum doorway & twin brass lamps */}
+          <mesh position={[0, 0.068, 0.086]}>
+            <boxGeometry args={[0.03, 0.036, 0.006]} />
+            <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={1.6} />
+          </mesh>
+          {/* Curved Nagara stone shikhara + amalaka disc + golden kalasha & saffron flag */}
+          <mesh geometry={shikharaGeo} position={[0, 0.098, -0.02]} rotation={[0, Math.PI / 8, 0]}>
+            <meshStandardMaterial map={slateTex} color="#a6b5c4" roughness={0.78} flatShading />
+          </mesh>
+          <mesh position={[0, 0.315, -0.02]}>
+            <cylinderGeometry args={[0.028, 0.032, 0.016, 10]} />
+            <meshStandardMaterial color="#e2e8f0" roughness={0.6} />
+          </mesh>
+          <mesh position={[0, 0.34, -0.02]}>
+            <coneGeometry args={[0.012, 0.04, 8]} />
+            <meshStandardMaterial color={royal.goldBright} metalness={0.94} roughness={0.14} />
+          </mesh>
+          <mesh position={[0.018, 0.352, -0.02]} rotation={[0, 0, -Math.PI / 2]}>
+            <coneGeometry args={[0.009, 0.038, 3]} />
+            <meshStandardMaterial color={royal.saffronSilk} roughness={0.62} />
+          </mesh>
+        </group>
+
+        {/* Triveni Sangam sacred confluence altar (Ganga & Yamuna) */}
+        <group position={[anchors.triveni[0], 0.072, anchors.triveni[1]]}>
+          <mesh position={[0, 0.008, 0]}>
+            <cylinderGeometry args={[0.056, 0.064, 0.016, 16]} />
+            <meshStandardMaterial color="#f5e6cc" roughness={0.52} />
+          </mesh>
+          <mesh position={[0, 0.018, 0]}>
+            <cylinderGeometry args={[0.034, 0.038, 0.008, 12]} />
+            <meshPhysicalMaterial color="#38d8e6" emissive="#1e8fa6" emissiveIntensity={0.4} roughness={0.08} clearcoat={1} />
+          </mesh>
+          <mesh position={[0, 0.026, 0]}>
+            <sphereGeometry args={[0.014, 8, 8]} />
+            <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={1.6} />
+          </mesh>
+        </group>
+
+        {/* Jaipur Jantar Mantar — iconic Samrat Yantra terracotta sundial & white marble quadrants */}
+        <group position={[anchors.jantarMantar[0], 0.072, anchors.jantarMantar[1]]} rotation={[0, 0.42, 0]}>
+          <mesh position={[0, 0.008, 0]}>
+            <boxGeometry args={[0.16, 0.016, 0.14]} />
+            <meshStandardMaterial color="#f2e6d0" roughness={0.58} />
+          </mesh>
+          {/* Back support tower & marble chhatri */}
+          <mesh position={[0, 0.052, -0.04]}>
+            <boxGeometry args={[0.026, 0.088, 0.026]} />
+            <meshStandardMaterial color={royal.jaipurPink} roughness={0.68} />
+          </mesh>
+          <mesh position={[0, 0.104, -0.04]}>
+            <sphereGeometry args={[0.016, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial color="#faf3e6" roughness={0.35} />
+          </mesh>
+          {/* Inclined triangular terracotta gnomon ramp */}
+          <mesh position={[0, 0.048, 0.005]} rotation={[-0.78, 0, 0]}>
+            <boxGeometry args={[0.024, 0.125, 0.016]} />
+            <meshStandardMaterial color={royal.jaipurTerracotta} roughness={0.64} />
+          </mesh>
+          {/* Twin curved white marble quadrant arcs */}
+          {[-0.044, 0.044].map((ox, i) => (
+            <mesh key={`jm-${i}`} position={[ox, 0.042, -0.014]} rotation={[0, Math.PI / 2, Math.PI * 0.78]}>
+              <torusGeometry args={[0.052, 0.009, 8, 18, Math.PI * 0.72]} />
+              <meshStandardMaterial color="#faf3e6" roughness={0.4} />
+            </mesh>
           ))}
-          {/* Smooth bulbous LatheGeometry onion dome + gold finial */}
-          <mesh geometry={onionDomeGeo} position={[0, 0.156, 0]}>
-            <meshStandardMaterial color="#fffcf5" roughness={0.26} metalness={0.08} />
+        </group>
+
+        {/* Kailasa Temple (Ellora, Maharashtra) — monolithic dark carved basalt cliff & courtyard */}
+        <group position={[anchors.kailasa[0], 0.07, anchors.kailasa[1]]} rotation={[0, 0.68, 0]}>
+          <mesh position={[0, 0.012, 0]}>
+            <boxGeometry args={[0.17, 0.024, 0.165]} />
+            <meshStandardMaterial color="#3e3631" roughness={0.94} />
           </mesh>
-          <mesh position={[0, 0.312, 0]}>
-            <coneGeometry args={[0.014, 0.048, 8]} />
-            <meshStandardMaterial color={royal.goldBright} metalness={0.94} roughness={0.12} />
+          {/* U-shaped carved basalt cliffside */}
+          <mesh position={[0, 0.056, -0.068]}>
+            <boxGeometry args={[0.175, 0.088, 0.03]} />
+            <meshStandardMaterial color="#4d433d" roughness={0.96} flatShading />
           </mesh>
-          {[
-            [-0.108, -0.108],
-            [0.108, -0.108],
-            [-0.108, 0.108],
-            [0.108, 0.108],
-          ].map(([mx, mz], i) => (
-            <group key={i} position={[mx, 0.05, mz]}>
-              <mesh position={[0, 0.085, 0]}>
-                <cylinderGeometry args={[0.01, 0.015, 0.175, 8]} />
-                <meshStandardMaterial color="#fbf5e8" roughness={0.42} />
-              </mesh>
-              <mesh position={[0, 0.178, 0]}>
-                <sphereGeometry args={[0.014, 8, 8]} />
-                <meshStandardMaterial color={royal.goldBright} metalness={0.88} roughness={0.18} />
-              </mesh>
-            </group>
+          {[-0.072, 0.072].map((cx, i) => (
+            <mesh key={`kc-${i}`} position={[cx, 0.046, -0.01]}>
+              <boxGeometry args={[0.028, 0.068, 0.12]} />
+              <meshStandardMaterial color="#5d524a" roughness={0.96} flatShading />
+            </mesh>
           ))}
+          {/* Freestanding carved basalt shikhara inside the canyon courtyard */}
+          <mesh position={[0, 0.048, -0.006]}>
+            <boxGeometry args={[0.068, 0.052, 0.084]} />
+            <meshStandardMaterial color="#7b6b60" roughness={0.88} />
+          </mesh>
+          <mesh position={[0, 0.092, -0.014]}>
+            <boxGeometry args={[0.046, 0.038, 0.046]} />
+            <meshStandardMaterial color="#8f7d70" roughness={0.86} />
+          </mesh>
+          <mesh position={[0, 0.124, -0.014]}>
+            <sphereGeometry args={[0.022, 8, 6]} />
+            <meshStandardMaterial color="#7b6b60" roughness={0.84} flatShading />
+          </mesh>
         </group>
 
         {/* Central Sanchi Stupa + Golden Sun-Chariot Hub */}

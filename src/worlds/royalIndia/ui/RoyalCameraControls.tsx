@@ -73,7 +73,7 @@ export function RoyalCameraControls() {
         aria-pressed={reelActive}
         title="Play sweeping tourism-film reel across India's highs & lows (V)"
       >
-        {reelActive ? 'Stop Reel' : '60s Tour'}
+        {reelActive ? 'Stop Reel' : 'Reel'}
       </button>
       <button
         type="button"

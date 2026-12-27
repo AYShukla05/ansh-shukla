@@ -419,7 +419,7 @@ export function RoyalIndiaWorld({ onEnterWorld, onExitWorld }: WorldComponentPro
           )}
           {!anyModalOpen && (
             <OnboardingHint
-              desktopHint="WASD / Arrows · Drag orbit · B bird's-eye · R recenter · V reel · T mood · F bell · M map · E enter"
+              desktopHint="WASD / Arrows · Drag orbit · B bird's-eye · R recenter · T mood · V reel · M map · G portal · F bell · H hide · E enter"
               touchHint="Joystick glides in any direction · Drag sky to look · Tap pavilion to enter"
             />
           )}

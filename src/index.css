@@ -6850,9 +6850,16 @@ body.choco-telescope-mode .choco-postcard-frame {
   color: #fff8eb;
 }
 
+.royal-mobile-only-btn {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .royal-camera-controls {
     display: none;
+  }
+  .royal-mobile-only-btn {
+    display: inline-flex;
   }
   .royal-region-pill {
     display: none;

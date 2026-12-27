@@ -298,13 +298,14 @@ function buildSkyDomeGeometry(): THREE.BufferGeometry {
   const geo = new THREE.SphereGeometry(SKY_DOME_R, 40, 26, 0, Math.PI * 2, 0, 2.04)
   const pos = geo.attributes.position
   const colors = new Float32Array(pos.count * 3)
-  const zenith = new THREE.Color('#2d96f0')
-  const upper = new THREE.Color('#6bc4ff')
-  const mid = new THREE.Color('#b8e6ff')
-  const horizon = new THREE.Color('#ffe4ec')
-  const dusk = new THREE.Color('#fff3dc')
-  const moonDir = new THREE.Vector3(0.46, 0.52, -0.72).normalize()
-  const moonGlow = new THREE.Color('#fff3ad')
+  const zenith = new THREE.Color('#1968cc')
+  const upper = new THREE.Color('#4eb4ff')
+  const mid = new THREE.Color('#a4dcff')
+  const horizon = new THREE.Color('#ffd3df')
+  const dusk = new THREE.Color('#ffecc4')
+  const sunDir = new THREE.Vector3(0.42, 0.44, -0.78).normalize()
+  const sunHalo = new THREE.Color('#fff1bf')
+  const sunCore = new THREE.Color('#fffbe8')
   const c = new THREE.Color()
   const v = new THREE.Vector3()
 
@@ -313,19 +314,20 @@ function buildSkyDomeGeometry(): THREE.BufferGeometry {
     const y = pos.getY(i)
     const z = pos.getZ(i)
     v.set(x, y, z).normalize()
-    // Normalized height from plinth floor (-0.44) up to zenith (+1.0)
     const t = THREE.MathUtils.clamp((v.y + 0.42) / 1.42, 0, 1)
-    c.copy(dusk).lerp(horizon, THREE.MathUtils.clamp(t / 0.22, 0, 1))
+    c.copy(dusk).lerp(horizon, THREE.MathUtils.clamp(t / 0.24, 0, 1))
     c.lerp(mid, THREE.MathUtils.clamp((t - 0.16) / 0.3, 0, 1))
     c.lerp(upper, THREE.MathUtils.clamp((t - 0.4) / 0.32, 0, 1))
     c.lerp(zenith, THREE.MathUtils.clamp((t - 0.68) / 0.32, 0, 1))
 
-    // Keep the bottom sliver tucked into the plinth rim bright and pastel
-    const floorShade = THREE.MathUtils.clamp((-0.3 - v.y) / 0.16, 0, 1)
-    c.lerp(mid, floorShade * 0.45)
+    // Soft bright pastel shimmer at base seam
+    const floorShade = THREE.MathUtils.clamp((-0.32 - v.y) / 0.14, 0, 1)
+    c.lerp(horizon, floorShade * 0.45)
 
-    const d = Math.max(0, v.dot(moonDir))
-    c.lerp(moonGlow, Math.pow(d, 26) * 0.48 + Math.pow(d, 6) * 0.14)
+    // Seamless painted sunlit morning radiance (zero flat sphere blob)
+    const d = Math.max(0, v.dot(sunDir))
+    c.lerp(sunHalo, Math.pow(d, 5) * 0.32 + Math.pow(d, 22) * 0.42)
+    c.lerp(sunCore, Math.pow(d, 85) * 0.62)
 
     colors[i * 3] = c.r
     colors[i * 3 + 1] = c.g
@@ -1388,27 +1390,19 @@ export function ChocoIslandPreview() {
 
   return (
     <>
-      {/* Bright sunny candy morning sky dome clipped cleanly inside the glass shell + soft golden sun */}
+      {/* Luminous sunny candy morning sky dome with seamless golden sun radiance */}
       <mesh geometry={geometries.sky} position={[0, DOME_CENTER_Y, 0]} renderOrder={-4}>
         <meshBasicMaterial vertexColors side={THREE.BackSide} depthWrite={false} />
       </mesh>
-      <mesh position={[0.64, 0.86, -1.04]} renderOrder={-2}>
-        <sphereGeometry args={[0.13, 20, 20]} />
-        <meshBasicMaterial color="#fffbe6" toneMapped={false} transparent opacity={0.96} depthWrite={false} />
-      </mesh>
-      <mesh position={[0.64, 0.86, -1.06]} renderOrder={-3}>
-        <sphereGeometry args={[0.28, 18, 18]} />
-        <meshBasicMaterial color="#ffe799" toneMapped={false} transparent opacity={0.34} depthWrite={false} />
-      </mesh>
       {/* Subtle sunlit sugar-dust shimmer in the morning air */}
       <Sparkles
-        count={34}
+        count={48}
         scale={[2.25, 1.75, 2.25]}
-        position={[0, 0.42, 0]}
-        size={1.7}
-        speed={0.18}
-        opacity={0.42}
-        color="#fff7d6"
+        position={[0, 0.44, 0]}
+        size={1.9}
+        speed={0.2}
+        opacity={0.58}
+        color="#fff6cc"
       />
 
       {/* Oriented so Cake Mountain, Waterfall, Castle, Workshop, Village, River,
@@ -1417,58 +1411,70 @@ export function ChocoIslandPreview() {
         {/* Subtle piped-cream & brass-seated inner collar nesting flush on CollectorPlinth */}
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.018, 0]}>
           <torusGeometry args={[OCEAN_R + 0.006, 0.016, 10, 64]} />
-          <meshStandardMaterial color={candy.cocoaDark} roughness={0.46} metalness={0.18} />
+          <meshStandardMaterial color={candy.cocoaDark} roughness={0.42} metalness={0.24} />
         </mesh>
         {Array.from({ length: 32 }, (_, i) => {
           const a = (i / 32) * Math.PI * 2
           return (
             <mesh key={i} position={[Math.cos(a) * (OCEAN_R + 0.006), 0.032, Math.sin(a) * (OCEAN_R + 0.006)]}>
               <sphereGeometry args={[0.02, 8, 6]} />
-              <meshStandardMaterial color={candy.cream} roughness={0.34} />
+              <meshStandardMaterial color={candy.cream} roughness={0.28} />
             </mesh>
           )
         })}
 
-        {/* Warm glowing amber pools bringing the twilight candy village to life */}
+        {/* Warm glowing amber pools making the castle, village & station sparkle */}
         <pointLight
           position={[castleMini.mx, castleMini.my + 0.28, castleMini.mz + 0.08]}
-          color={candy.candleFlame}
-          intensity={0.38}
-          distance={0.95}
+          color="#ffb86c"
+          intensity={0.95}
+          distance={1.15}
           decay={2}
         />
         <pointLight
           position={[villageMini.mx, villageMini.my + 0.2, villageMini.mz + 0.1]}
-          color={candy.starGlow}
-          intensity={0.32}
-          distance={0.85}
+          color="#ffd166"
+          intensity={0.78}
+          distance={1.0}
           decay={2}
         />
         <pointLight
           position={[workshopMini.mx, workshopMini.my + 0.22, workshopMini.mz + 0.1]}
-          color={candy.candleFlame}
-          intensity={0.3}
-          distance={0.85}
+          color="#ffb86c"
+          intensity={0.72}
+          distance={1.0}
           decay={2}
         />
         <pointLight
           position={[stationMini.mx, stationMini.my + 0.24, stationMini.mz]}
-          color={candy.candleFlame}
-          intensity={0.28}
-          distance={0.85}
+          color="#ffc56e"
+          intensity={0.68}
+          distance={1.0}
           decay={2}
         />
 
-        {/* Deep glossy sapphire-candy ocean + turquoise shallow lagoon + foamy shoreline */}
+        {/* Deep jewel-glossy sapphire-candy ocean + turquoise shallow lagoon + crisp foamy shoreline */}
         <mesh position={[0, 0.007, 0]} receiveShadow>
           <cylinderGeometry args={[OCEAN_R, OCEAN_R + 0.006, 0.024, 64]} />
-          <meshPhysicalMaterial color={candy.oceanDeep} roughness={0.28} clearcoat={0.72} clearcoatRoughness={0.2} />
+          <meshPhysicalMaterial
+            color="#0b5da8"
+            roughness={0.28}
+            metalness={0.08}
+            clearcoat={0.78}
+            clearcoatRoughness={0.24}
+          />
         </mesh>
         <mesh geometry={geometries.shallowLagoon} receiveShadow>
-          <meshStandardMaterial color={candy.ocean} roughness={0.3} transparent opacity={0.78} />
+          <meshPhysicalMaterial
+            color="#22c7e0"
+            roughness={0.18}
+            clearcoat={0.8}
+            transparent
+            opacity={0.74}
+          />
         </mesh>
         <mesh geometry={geometries.foam}>
-          <meshBasicMaterial color={candy.cream} transparent opacity={0.82} depthWrite={false} />
+          <meshBasicMaterial color="#fff9f2" transparent opacity={0.88} depthWrite={false} />
         </mesh>
 
         {/* Real lobed Bonbon Isle coastline with true pastel frosting vertex colors */}

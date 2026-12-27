@@ -32,11 +32,11 @@ const SKY_FRAG = `
   varying vec3 vDir;
   void main() {
     float y = clamp(vDir.y, -0.35, 1.0);
-    // Rich cerulean-to-amber-gold golden hour day -> velvety indigo-coral dusk on hover
-    vec3 lowerDay = vec3(0.96, 0.90, 0.76);
-    vec3 horizonDay = vec3(0.84, 0.94, 1.0);
-    vec3 midDay = vec3(0.42, 0.76, 0.97);
-    vec3 zenithDay = vec3(0.16, 0.54, 0.88);
+    // Crisp high-altitude cerulean sky with warm amber-peach horizon -> velvety indigo-coral dusk on hover
+    vec3 lowerDay = vec3(0.98, 0.85, 0.66);
+    vec3 horizonDay = vec3(0.76, 0.91, 1.0);
+    vec3 midDay = vec3(0.24, 0.62, 0.94);
+    vec3 zenithDay = vec3(0.06, 0.30, 0.66);
 
     vec3 lowerDusk = vec3(0.96, 0.54, 0.32);
     vec3 horizonDusk = vec3(0.84, 0.38, 0.48);
@@ -52,10 +52,13 @@ const SKY_FRAG = `
     col = mix(col, mid, smoothstep(0.04, 0.34, y));
     col = mix(col, zenith, smoothstep(0.34, 0.9, y));
 
-    // Luminous sun / god-ray bloom behind the Astral Clocktower
-    vec3 sunDir = normalize(vec3(0.34, mix(0.32, 0.16, uDusk), -0.88));
+    // Sculpted luminous sun orb & warm golden halo tucked cleanly off the Astral Clocktower
+    vec3 sunDir = normalize(vec3(0.46, mix(0.38, 0.20, uDusk), -0.84));
     float s = max(dot(normalize(vDir), sunDir), 0.0);
-    col += mix(vec3(1.0, 0.88, 0.62), vec3(1.0, 0.62, 0.30), uDusk) * (pow(s, 22.0) * 0.72 + pow(s, 4.0) * 0.24);
+    vec3 sunWarm = mix(vec3(1.0, 0.84, 0.56), vec3(1.0, 0.56, 0.28), uDusk);
+    col += sunWarm * pow(s, 5.5) * 0.18;
+    col += mix(vec3(1.0, 0.91, 0.70), vec3(1.0, 0.72, 0.42), uDusk) * pow(s, 28.0) * 0.30;
+    col += vec3(1.0, 0.97, 0.88) * pow(s, 180.0) * 0.56;
 
     // Subtle soft atmospheric band across the horizon
     float band = exp(-pow((y - 0.12) / 0.1, 2.0)) * (0.55 + 0.45 * sin(vDir.x * 5.0));
@@ -1331,6 +1334,10 @@ export function AetherSkyForgePreview() {
         </group>
 
         {/* Ornate floating brass-capped sky lanterns */}
+                {/* Theatrical warm forge hearth & clocktower lantern light pools */}
+        <pointLight position={[0.02, 0.34, 0.04]} color="#ffd28a" intensity={1.45} distance={2.2} decay={2} />
+        <pointLight position={[-0.46, 0.16, 0.22]} color="#ff9d42" intensity={1.25} distance={1.8} decay={2} />
+        <pointLight position={[0.42, 0.2, 0.18]} color="#7be9ff" intensity={0.9} distance={1.7} decay={2} />
         <group ref={lanternsRef}>
           {LANTERN_SEEDS.map(([lx, ly, lz, color], i) => (
             <group key={`ln-${i}`} position={[lx, ly, lz]}>

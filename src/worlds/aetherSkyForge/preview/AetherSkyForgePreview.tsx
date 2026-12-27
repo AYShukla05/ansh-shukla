@@ -33,10 +33,10 @@ const SKY_FRAG = `
   void main() {
     float y = clamp(vDir.y, -0.35, 1.0);
     // Rich cerulean-to-amber-gold golden hour day -> velvety indigo-coral dusk on hover
-    vec3 lowerDay = vec3(0.95, 0.78, 0.56);
-    vec3 horizonDay = vec3(0.98, 0.88, 0.72);
-    vec3 midDay = vec3(0.28, 0.52, 0.82);
-    vec3 zenithDay = vec3(0.08, 0.17, 0.39);
+    vec3 lowerDay = vec3(0.96, 0.90, 0.76);
+    vec3 horizonDay = vec3(0.84, 0.94, 1.0);
+    vec3 midDay = vec3(0.42, 0.76, 0.97);
+    vec3 zenithDay = vec3(0.16, 0.54, 0.88);
 
     vec3 lowerDusk = vec3(0.96, 0.54, 0.32);
     vec3 horizonDusk = vec3(0.84, 0.38, 0.48);
@@ -200,13 +200,14 @@ const MOTE_VERT = `
 `
 
 const MOTE_FRAG = `
+  uniform float uOpacity;
   varying vec3 vColor;
   varying float vAlpha;
   void main() {
     float r = length(gl_PointCoord - vec2(0.5)) * 2.0;
     if (r >= 0.99) discard;
     float glow = exp(-r * r * 5.2);
-    gl_FragColor = vec4(vColor, clamp(glow * vAlpha, 0.0, 1.0));
+    gl_FragColor = vec4(vColor, clamp(glow * vAlpha * uOpacity, 0.0, 1.0));
   }
 `
 
@@ -513,7 +514,7 @@ function MiniSky() {
     stG.setAttribute('aPhase', new BufferAttribute(stPhase, 1))
     stG.setAttribute('aColor', new BufferAttribute(stCol, 3))
     const stM = new ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uRise: { value: 0 } },
+      uniforms: { uTime: { value: 0 }, uRise: { value: 0 }, uOpacity: { value: 0 } },
       vertexShader: MOTE_VERT,
       fragmentShader: MOTE_FRAG,
       transparent: true,
@@ -546,7 +547,7 @@ function MiniSky() {
     mG.setAttribute('aPhase', new BufferAttribute(mPhase, 1))
     mG.setAttribute('aColor', new BufferAttribute(mCol, 3))
     const mM = new ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uRise: { value: 0.06 } },
+      uniforms: { uTime: { value: 0 }, uRise: { value: 0.06 }, uOpacity: { value: 0.55 } },
       vertexShader: MOTE_VERT,
       fragmentShader: MOTE_FRAG,
       transparent: true,
@@ -590,7 +591,11 @@ function MiniSky() {
       if (!reducedMotion) arcMatRef.current.uniforms.uTime.value = clock.elapsedTime
     }
     if (!reducedMotion) {
-      if (starMatRef.current) starMatRef.current.uniforms.uTime.value = clock.elapsedTime
+      if (starMatRef.current) {
+        starMatRef.current.uniforms.uTime.value = clock.elapsedTime
+        const duskVal = skyMatRef.current ? skyMatRef.current.uniforms.uDusk.value : 0
+        starMatRef.current.uniforms.uOpacity.value = Math.max(0, Math.min(1, duskVal * 1.15))
+      }
       if (moteMatRef.current) moteMatRef.current.uniforms.uTime.value = clock.elapsedTime
     }
   })

@@ -277,7 +277,7 @@ async function run() {
     assert.ok(layoutCheck.coreChips > 0, 'Skills section should highlight primary daily stack')
     assert.ok(layoutCheck.hasReactSkill, 'Skills section should list React')
     assert.ok(layoutCheck.aboutHighlights >= 3, 'About section should render scannable highlights')
-    assert.ok(layoutCheck.projectEntries >= 3, 'Projects section should showcase all 3 projects')
+    assert.ok(layoutCheck.projectEntries >= 2, 'Projects section should showcase standalone flagship projects')
     assert.ok(layoutCheck.projectToggles >= 3, 'All 3 project cards should offer expandable architectural details')
     assert.equal(layoutCheck.contactTelLinks, 0, 'Contact section should not expose a raw public phone link')
     assert.equal(layoutCheck.contactRowMailto, 0, 'Contact button row should not duplicate the Copy Email button')

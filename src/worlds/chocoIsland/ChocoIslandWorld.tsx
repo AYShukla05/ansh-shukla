@@ -237,10 +237,6 @@ export function ChocoIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentPr
         text: 'LoreTrace cut off-topic AI answers by 75%. Want the quick story?',
         prompt: 'Explain LoreTrace in plain English and how it keeps AI answers accurate.',
       },
-      'project::Interactive Portfolio Worlds': {
-        text: 'This whole 3D world runs from scratch with lazy-loaded WebGL.',
-        prompt: 'Tell me what makes this interactive portfolio site stand out.',
-      },
     }
     const match = reactions[nearBuildingId]
     if (match) {

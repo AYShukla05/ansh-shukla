@@ -1,7 +1,7 @@
 import type { ProjectEntry } from './sections.ts'
 
-// Single source of truth for Projects across the landing page, Night Island,
-// and Choco Island's Project Port (one ship spawns dynamically per entry).
+// Single source of truth for standalone flagship Projects across the landing page
+// and every 3D world gallery (one display spawns dynamically per entry).
 export const projects: ProjectEntry[] = [
   {
     title: 'SmartKart',
@@ -86,42 +86,48 @@ export const projects: ProjectEntry[] = [
       { label: 'Backend Repo', href: 'https://github.com/AYShukla05/loretrace-backend' },
     ],
   },
-  {
-    title: 'Interactive Portfolio Worlds',
-    description:
-      'This site itself — a fast, content-first portfolio paired with two playable procedural WebGL islands built from the same typed data layer, custom shaders, and synthesized Web Audio soundscapes.',
-    previewImage: '/projects/portfolio-worlds.png',
-    previewAlt: 'Dual collector snow-globe dioramas for Bonbon Isle and Aurora Isle',
-    metrics: [
-      { value: '2', label: 'Playable Worlds' },
-      { value: '100%', label: 'Procedural Assets' },
-      { value: 'GLSL', label: 'Custom Shaders' },
-      { value: 'E2E', label: 'Playwright Suite' },
-    ],
-    architecture: [
-      { stage: 'Shell', detail: 'React 19 · TypeScript · Vite' },
-      { stage: 'Renderer', detail: 'Three.js · R3F · Lazy Chunks' },
-      { stage: 'Craft', detail: 'GLSL Glass/Aurora · Web Audio' },
-      { stage: 'Guided UX', detail: '1-Click Tours · Orbit Map' },
-    ],
-    highlights: [
-      'Code-split Three.js and diorama chunks stay off the initial landing bundle, preloading in the background and staging off-screen until live WebGL frames commit',
-      'Two explorable worlds — Bonbon Isle and Aurora Isle — featuring procedural geometry, custom GLSL blown-glass and aurora shaders, and single-source-of-truth profile data',
-      'Procedural Web Audio engine unlocked on user gesture and held back until the loading screen lifts, with zone-reactive ambience for coast, river, and polar wind',
-      'Verified by an automated Playwright smoke suite checking layout, console cleanliness, accessibility targets, and world entry end-to-end',
-    ],
-    tags: [
-      'React',
-      'TypeScript',
-      'Three.js',
-      'React Three Fiber',
-      'GLSL',
-      'Web Audio API',
-      'GSAP',
-      'Playwright',
-    ],
-    links: [
-      { label: 'Source Code', href: 'https://github.com/AYShukla05/ansh-shukla' },
-    ],
-  },
 ]
+
+export interface BuildNote {
+  eyebrow: string
+  title: string
+  description: string
+  metrics: { value: string; label: string }[]
+  highlights: string[]
+  tags: string[]
+  sourceUrl: string
+  sourceLabel: string
+}
+
+// Rendered separately in BuildNotesSection ("About This Build") below Contact,
+// keeping the flagship Projects section strictly focused on standalone products.
+export const portfolioBuildNote: BuildNote = {
+  eyebrow: 'Architecture & Craft',
+  title: 'About This Build',
+  description:
+    'Built as a fast, readable React 19 + TypeScript portfolio shell paired with three lazy-loaded procedural WebGL worlds (Bonbon Isle, Aurora Isle, and Aether Sky-Forge), custom GLSL shaders, synthesized Web Audio, and a live AI representative.',
+  metrics: [
+    { value: '3', label: 'Playable Worlds' },
+    { value: '100%', label: 'Procedural Assets' },
+    { value: 'GLSL', label: 'Custom Shaders' },
+    { value: 'E2E', label: 'Playwright Suite' },
+  ],
+  highlights: [
+    'Code-split Three.js and diorama chunks stay off the initial landing bundle, preloading in the background and staging off-screen until live WebGL frames commit',
+    'Single-source typed profile schema drives both the readable landing page and every 3D world landmark without duplicated copy',
+    'Procedural Web Audio unlocked strictly on user gesture with zone-reactive ambience, plus on-demand voice dictation triggered only when clicking the mic button',
+    'Verified end-to-end by an automated Playwright smoke suite checking layout, console cleanliness, accessibility targets, and world entry',
+  ],
+  tags: [
+    'React 19',
+    'TypeScript',
+    'Three.js',
+    'React Three Fiber',
+    'GLSL',
+    'Web Audio API',
+    'GSAP',
+    'Playwright',
+  ],
+  sourceUrl: 'https://github.com/AYShukla05/ansh-shukla',
+  sourceLabel: 'View Source ↗',
+}

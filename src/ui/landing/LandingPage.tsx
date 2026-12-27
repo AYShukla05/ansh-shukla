@@ -9,6 +9,7 @@ import { ExperienceSection } from './ExperienceSection'
 import { EducationSection } from './EducationSection'
 import { WorldHub } from './WorldHub'
 import { ContactSection } from './ContactSection'
+import { BuildNotesSection } from './BuildNotesSection'
 import { Footer } from './Footer'
 import { Reveal } from './Reveal'
 import { CustomCursor } from './CustomCursor'
@@ -101,6 +102,9 @@ export function LandingPage({ onEnterWorld }: LandingPageProps) {
         </Reveal>
         <Reveal>
           <ContactSection />
+        </Reveal>
+        <Reveal>
+          <BuildNotesSection />
         </Reveal>
       </div>
       <Reveal>

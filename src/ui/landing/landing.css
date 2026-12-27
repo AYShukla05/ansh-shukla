@@ -1997,3 +1997,111 @@
   border-color: var(--landing-fg);
   background-color: rgba(255, 255, 255, 0.06);
 }
+
+/* --- About This Build (compact architecture colophon below Contact) --- */
+.build-notes-card {
+  padding: clamp(20px, 2.4vw, 28px);
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.build-notes-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.build-notes-eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--landing-muted);
+}
+
+.build-notes-card h2 {
+  margin: 0;
+  font-size: clamp(1.15rem, 1.8vw, 1.4rem);
+}
+
+.build-notes-source-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--landing-border);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--landing-fg);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.build-notes-source-link:hover,
+.build-notes-source-link:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.build-notes-description {
+  margin: 12px 0 16px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--landing-muted);
+}
+
+.build-notes-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.build-notes-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.build-notes-metric strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--landing-fg);
+}
+
+.build-notes-metric span {
+  font-size: 0.72rem;
+  color: var(--landing-muted);
+}
+
+.build-notes-highlights {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--landing-muted);
+}
+
+.build-notes-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.build-notes-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.74rem;
+  color: var(--landing-muted);
+}

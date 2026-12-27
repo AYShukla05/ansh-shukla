@@ -250,10 +250,6 @@ export function IceIslandWorld({ onEnterWorld, onExitWorld }: WorldComponentProp
         text: 'LoreTrace cut off-topic AI replies by 75%. Want the quick story?',
         prompt: 'Explain LoreTrace in plain English and how it keeps AI answers accurate.',
       },
-      'project::Interactive Portfolio Worlds': {
-        text: 'Both 3D worlds are built from scratch with custom shaders and Web Audio.',
-        prompt: 'Tell me what makes this interactive portfolio site stand out.',
-      },
     }
     const match = reactions[key]
     if (match) {

@@ -160,8 +160,8 @@ function buildCompactProfileBlock(): string {
     `Flagship Projects:`,
     `- SmartKart (smartkart.pages.dev): Multi-vendor e-commerce platform (Angular 20, Django 6, PostgreSQL). 4 AI features on Claude Haiku 4.5 (streaming product description writer, semantic search via Voyage+pgvector, seller assistant with 11 read tools + approval-only mutations, multi-turn buyer assistant). Concurrency-safe checkout (no double-charging), 404-not-403 privacy isolation, cached INR conversion, concurrent 401 token-refresh queue, active AI cost control (count_tokens API). 208 automated tests, 20+ endpoints, 3 roles.`,
     `- LoreTrace (loretrace.pages.dev): Source-grounded AI knowledge/RAG API (async FastAPI, SQLAlchemy 2.0, PostgreSQL+pgvector, Angular 21). Answers only from retrieved sources and shows conflicting viewpoints side by side. Tuned retrieval against real evals (replaced 58% recall@5 model with BGE-small, tightened threshold 0.65→0.35), cutting off-topic answers from 12/12 to 3/12 (75% reduction) with zero recall loss. Automatic Groq fallback on 429/404, polite scraper + Postgres SKIP LOCKED async queue, 180+ backend tests.`,
-    `- Interactive Portfolio Worlds (this site): Fast React 19 + TypeScript portfolio paired with 2 playable procedural 3D WebGL worlds (Bonbon Isle & Aurora Isle), lazy-loaded 3D chunks, custom GLSL shaders, procedural Web Audio, and this live AI representative.`,
-    `Worlds: choco-island (Bonbon Isle — morning/golden/twilight), ice-island (Aurora Isle — midnight/alpenglow). Districts: about, skills, project, experience, education, contact.`,
+    `Site Architecture (About This Build): Fast React 19 + TypeScript portfolio paired with 3 playable procedural 3D WebGL worlds (Bonbon Isle, Aurora Isle & Aether Sky-Forge), lazy-loaded 3D chunks, custom GLSL shaders, procedural Web Audio, and this live AI representative.`,
+    `Worlds: choco-island (Bonbon Isle — morning/golden/twilight), ice-island (Aurora Isle — midnight/alpenglow), aether-sky-forge (Aether Sky-Forge — day/sunset/night). Districts: about, skills, project, experience, education, contact.`,
   ].join('\n')
 }
 
@@ -737,26 +737,13 @@ const PROJECT_CARD_COPY: Record<
     stack: ['Angular', 'FastAPI', 'PostgreSQL', 'Grounded RAG'],
     liveLabel: 'Live site',
   },
-  'Interactive Portfolio Worlds': {
-    outcome: 'This site — an instant, readable portfolio paired with two playable 3D worlds and a live AI representative.',
-    metrics: [
-      { value: '2', label: 'playable worlds' },
-      { value: '100%', label: 'built from scratch' },
-      { value: 'Live', label: 'AI representative' },
-    ],
-    stack: ['React', 'TypeScript', 'Three.js', 'Web Audio'],
-    liveLabel: 'Source code',
-  },
 }
 
 export function buildProjectCard(title: string): ProjectCardPayload | null {
   const entry = projects.find((p) => p.title === title)
   if (!entry) return null
   const custom = PROJECT_CARD_COPY[entry.title]
-  const preferredLink =
-    entry.title === 'Interactive Portfolio Worlds'
-      ? entry.links.find((l) => /source|repo/i.test(l.label)) ?? entry.links[0]
-      : entry.links.find((l) => /live/i.test(l.label)) ?? entry.links[0]
+  const preferredLink = entry.links.find((l) => /live/i.test(l.label)) ?? entry.links[0]
 
   return {
     kind: 'project',

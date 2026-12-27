@@ -84,12 +84,12 @@ const SKY_FRAG = `
   varying vec3 vDir;
   void main() {
     float y = clamp(vDir.y, -0.35, 1.0);
-    // Rich sapphire-indigo zenith -> royal rose-plum -> luminous saffron-gold horizon
-    vec3 zenith = vec3(0.05, 0.11, 0.28);
-    vec3 upper = vec3(0.12, 0.22, 0.46);
-    vec3 rose = vec3(0.56, 0.28, 0.38);
-    vec3 saffron = vec3(0.95, 0.62, 0.32);
-    vec3 dawn = vec3(1.0, 0.84, 0.52);
+    // Radiant golden-hour sky: clear cerulean zenith -> warm apricot -> sunlit amber-gold horizon
+    vec3 zenith = vec3(0.18, 0.48, 0.80);
+    vec3 upper = vec3(0.46, 0.72, 0.90);
+    vec3 rose = vec3(0.95, 0.74, 0.56);
+    vec3 saffron = vec3(1.0, 0.78, 0.44);
+    vec3 dawn = vec3(1.0, 0.92, 0.68);
 
     vec3 col = mix(dawn, saffron, smoothstep(-0.24, 0.06, y));
     col = mix(col, rose, smoothstep(0.03, 0.28, y));
@@ -665,22 +665,11 @@ function MiniRoyalSky() {
         <sphereGeometry args={[0.115, 18, 16]} />
         <meshBasicMaterial color="#ffe9b0" />
       </mesh>
-      {/* Delicate ivory crescent moon suspended in upper sapphire dusk */}
-      <group position={[-0.78, 0.92, -0.78]} rotation={[0.12, 0.45, -0.35]}>
-        <mesh>
-          <sphereGeometry args={[0.075, 14, 14]} />
-          <meshBasicMaterial color="#fff8e1" />
-        </mesh>
-        <mesh position={[0.028, 0.015, 0.026]}>
-          <sphereGeometry args={[0.068, 14, 14]} />
-          <meshBasicMaterial color="#192e5e" />
-        </mesh>
-      </group>
-      {/* Volumetric additive golden-rose Himalayan dawn-ray curtain */}
+      {/* Volumetric additive golden-hour Himalayan sunbeam curtain */}
       <mesh geometry={dawnGeo} renderOrder={-1}>
         <primitive object={dawnMat} ref={dawnMatRef} attach="material" />
       </mesh>
-      <points geometry={starGeo} renderOrder={2}>
+      <points geometry={starGeo} visible={false} renderOrder={2}>
         <primitive object={starMat} ref={starMatRef} attach="material" />
       </points>
       <points geometry={moteGeo} renderOrder={5}>

@@ -298,13 +298,13 @@ function buildSkyDomeGeometry(): THREE.BufferGeometry {
   const geo = new THREE.SphereGeometry(SKY_DOME_R, 40, 26, 0, Math.PI * 2, 0, 2.04)
   const pos = geo.attributes.position
   const colors = new Float32Array(pos.count * 3)
-  const zenith = new THREE.Color(candy.horizonMistTwilightDeep)
-  const upper = new THREE.Color(candy.twilightSkyTop)
-  const mid = new THREE.Color(candy.twilightSkyMid)
-  const horizon = new THREE.Color(candy.twilightSkyHorizon)
-  const dusk = new THREE.Color(candy.twilightSkyDusk)
+  const zenith = new THREE.Color('#2d96f0')
+  const upper = new THREE.Color('#6bc4ff')
+  const mid = new THREE.Color('#b8e6ff')
+  const horizon = new THREE.Color('#ffe4ec')
+  const dusk = new THREE.Color('#fff3dc')
   const moonDir = new THREE.Vector3(0.46, 0.52, -0.72).normalize()
-  const moonGlow = new THREE.Color(candy.twilightMoonGlow)
+  const moonGlow = new THREE.Color('#fff3ad')
   const c = new THREE.Color()
   const v = new THREE.Vector3()
 
@@ -1388,28 +1388,27 @@ export function ChocoIslandPreview() {
 
   return (
     <>
-      {/* Enchanted twilight-dusk sky dome clipped cleanly inside the glass shell + warm crescent moon */}
+      {/* Bright sunny candy morning sky dome clipped cleanly inside the glass shell + soft golden sun */}
       <mesh geometry={geometries.sky} position={[0, DOME_CENTER_Y, 0]} renderOrder={-4}>
         <meshBasicMaterial vertexColors side={THREE.BackSide} depthWrite={false} />
       </mesh>
       <mesh position={[0.64, 0.86, -1.04]} renderOrder={-2}>
         <sphereGeometry args={[0.13, 20, 20]} />
-        <meshBasicMaterial color={candy.twilightMoon} transparent opacity={0.94} depthWrite={false} />
+        <meshBasicMaterial color="#fff9d6" transparent opacity={0.96} depthWrite={false} />
       </mesh>
       <mesh position={[0.64, 0.86, -1.06]} renderOrder={-3}>
-        <sphereGeometry args={[0.24, 18, 18]} />
-        <meshBasicMaterial color={candy.twilightMoonGlow} transparent opacity={0.22} depthWrite={false} />
+        <sphereGeometry args={[0.28, 18, 18]} />
+        <meshBasicMaterial color="#ffe28a" transparent opacity={0.32} depthWrite={false} />
       </mesh>
-
-      {/* Soft drifting golden sugar-dust & starlight sparkles filling the upper snow-globe */}
+      {/* Subtle sunlit sugar-dust shimmer in the morning air */}
       <Sparkles
-        count={56}
+        count={34}
         scale={[2.25, 1.75, 2.25]}
         position={[0, 0.42, 0]}
-        size={2.1}
-        speed={0.2}
-        opacity={0.82}
-        color={candy.twilightStar}
+        size={1.7}
+        speed={0.18}
+        opacity={0.42}
+        color="#fff7d6"
       />
 
       {/* Oriented so Cake Mountain, Waterfall, Castle, Workshop, Village, River,

@@ -342,7 +342,7 @@ function WorldCard({
                   skyColor={world.backdropColor ?? '#0c1020'}
                   daylight={world.id === 'choco-island' || world.id === 'aether-sky-forge'}
                   eyeLevel={world.id === 'ice-island'}
-                  clearcoatGlass={world.id === 'ice-island'}
+                  clearcoatGlass={true}
                   collectorPlinth={useCollector}
                   plinthTheme={plinthTheme}
                   motionReel={reelActive}

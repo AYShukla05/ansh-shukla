@@ -608,7 +608,7 @@ export function startSkyForgeAmbience(getMood: () => SkyForgeMood): void {
         playFrenchHorn(ctx, out, bus, bar.pad[2], now + beatSec * 0.4, beatSec * 3.8, 0.048)
       }
 
-      // Expressive wooden flute / oboe lead melody
+      // Expressive wooden flute + concert harp doubling the main melody for a rich cinematic blend
       bar.melody.forEach(([offset, freq, durBeats]) => {
         playMagicLeadNote(
           ctx,
@@ -618,6 +618,15 @@ export function startSkyForgeAmbience(getMood: () => SkyForgeMood): void {
           now + offset * beatSec,
           durBeats * beatSec,
           mood === 'night' ? 0.072 : 0.068,
+        )
+        playHarpPluck(
+          ctx,
+          out,
+          bus,
+          freq * 0.5,
+          now + offset * beatSec,
+          Math.max(1.1, durBeats * beatSec),
+          0.046,
         )
       })
     }

@@ -509,9 +509,10 @@ canvas {
 .tag-chip {
   padding: 4px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(59, 130, 246, 0.5);
+  background: rgba(139, 124, 246, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.5);
   font-size: 12px;
-  color: #8b7cf6;
+  color: #ddd6fe;
 }
 
 .link-row {
@@ -521,19 +522,22 @@ canvas {
 }
 
 .link-row a {
-  color: #3b82f6;
+  color: #7dd3fc;
   text-decoration: none;
   border-bottom: 1px solid transparent;
   width: fit-content;
+  font-weight: 600;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .link-row a:hover {
-    border-color: #3b82f6;
+    color: #bae6fd;
+    border-color: #7dd3fc;
   }
 }
 .link-row a:active {
-  border-color: #3b82f6;
+  color: #bae6fd;
+    border-color: #7dd3fc;
 }
 
 .stat-grid {
@@ -546,19 +550,19 @@ canvas {
 .stat-tile {
   padding: 10px 12px;
   border-radius: 8px;
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(96, 165, 250, 0.34);
 }
 
 .stat-value {
   font-size: 18px;
   font-weight: 700;
-  color: #22d3c8;
+  color: #5eead4;
 }
 
 .stat-label {
   font-size: 11px;
-  color: #9aa3c2;
+  color: #cbd5e1;
   letter-spacing: 0.03em;
   margin-top: 2px;
 }
@@ -575,7 +579,7 @@ canvas {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #8b7cf6;
+  color: #c4b5fd;
   margin-bottom: 6px;
 }
 
@@ -667,8 +671,9 @@ canvas {
   font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   font-size: 10.5px;
   letter-spacing: 0.05em;
-  color: #8b7cf6;
-  background: rgba(139, 124, 246, 0.12);
+  color: #ddd6fe;
+  background: rgba(139, 124, 246, 0.22);
+  border: 1px solid rgba(167, 139, 250, 0.36);
   border-radius: 999px;
   padding: 3px 10px;
   margin-bottom: 10px;
@@ -4019,7 +4024,7 @@ body.choco-telescope-mode .choco-postcard-frame {
 }
 
 .ice-discovery-coords {
-  color: #94a3b8;
+  color: #bdd6f2;
 }
 
 .ice-discovery-title-row {
@@ -4107,7 +4112,7 @@ body.choco-telescope-mode .choco-postcard-frame {
 .ice-stat-label {
   margin-top: 2px;
   font-size: 11px;
-  color: #93c5fd;
+  color: #bae6fd;
 }
 
 .ice-bullet-list {
@@ -4208,7 +4213,7 @@ body.choco-telescope-mode .choco-postcard-frame {
 .ice-subtab small {
   font-size: 10px;
   font-weight: 500;
-  color: #64748b;
+  color: #a5d2fc;
 }
 
 .ice-subtab.is-active {
@@ -4260,7 +4265,7 @@ body.choco-telescope-mode .choco-postcard-frame {
   margin: 0;
   font-size: 13px;
   line-height: 1.55;
-  color: #cbd5e1;
+  color: #e2f1ff;
 }
 
 .ice-inline-links,
@@ -5950,19 +5955,25 @@ body.choco-telescope-mode .choco-postcard-frame {
 
 .skyforge-minimap-pill {
   position: fixed;
-  right: calc(env(safe-area-inset-right, 0px) + 16px);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  right: calc(env(safe-area-inset-right, 0px) + 14px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 70px);
   z-index: 98;
   min-height: 36px;
   padding: 6px 14px;
   border-radius: 999px;
   background: rgba(19, 25, 36, 0.94);
-  border: 1px solid rgba(201, 146, 56, 0.62);
+  border: 1px solid rgba(201, 146, 56, 0.68);
   color: #f7f1e3;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 8px 20px rgba(8, 12, 20, 0.45);
+}
+
+.skyforge-minimap-pill:hover {
+  border-color: #ecc165;
+  background: rgba(31, 43, 62, 0.96);
 }
 
 .skyforge-minimap-head {
@@ -6059,8 +6070,134 @@ body.choco-telescope-mode .choco-postcard-frame {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #4cb5ab;
+  color: #6ad4ca;
   margin-bottom: 4px;
+}
+
+/* High-contrast celestial slate/brass theme for nested .royal-* blocks inside .skyforge-modal */
+.skyforge-modal .royal-modal-header {
+  padding: 0 0 14px;
+  border-bottom: 1px solid rgba(236, 193, 101, 0.28);
+}
+
+.skyforge-modal .royal-modal-title-row h2 {
+  color: #fff8e7;
+  font-size: clamp(22px, 2.6vw, 26px);
+  letter-spacing: -0.01em;
+}
+
+.skyforge-modal .royal-modal-body {
+  padding: 18px 0 16px;
+  color: #ece4d2;
+}
+
+.skyforge-modal .royal-modal-lead {
+  color: #e9e2d2;
+  font-size: 15px;
+  line-height: 1.62;
+}
+
+.skyforge-modal .royal-stat-tile {
+  background: rgba(31, 43, 62, 0.9);
+  border: 1px solid rgba(236, 193, 101, 0.34);
+}
+
+.skyforge-modal .royal-stat-tile strong {
+  color: #f5cd6e;
+}
+
+.skyforge-modal .royal-stat-tile span {
+  color: #d7cfbe;
+}
+
+.skyforge-modal .royal-list {
+  color: #ede6d6;
+}
+
+.skyforge-modal .royal-skill-card {
+  background: rgba(25, 35, 52, 0.94);
+  border: 1px solid rgba(236, 193, 101, 0.3);
+}
+
+.skyforge-modal .royal-skill-card h3 {
+  color: #7cdcd2;
+}
+
+.skyforge-modal .royal-chip {
+  background: rgba(41, 56, 82, 0.95);
+  border: 1px solid rgba(124, 220, 210, 0.32);
+  color: #f7f1e3;
+}
+
+.skyforge-modal .royal-tab {
+  background: rgba(28, 39, 58, 0.92);
+  border: 1px solid rgba(236, 193, 101, 0.3);
+  color: #e5ddc9;
+}
+
+.skyforge-modal .royal-tab:hover {
+  border-color: #ecc165;
+  color: #fffaf0;
+}
+
+.skyforge-modal .royal-tab.is-active {
+  background: #2b7f78;
+  border-color: #f5cd6e;
+  color: #fffaf0;
+}
+
+.skyforge-modal .royal-detail-card {
+  background: rgba(24, 34, 51, 0.96);
+  border: 1px solid rgba(236, 193, 101, 0.36);
+  color: #efe8d8;
+}
+
+.skyforge-modal .royal-detail-head h3,
+.skyforge-modal .royal-detail-card h3 {
+  color: #fff8e7;
+}
+
+.skyforge-modal .royal-detail-card p {
+  color: #e5decb;
+}
+
+.skyforge-modal .royal-period {
+  color: #f5cd6e;
+  background: rgba(245, 205, 110, 0.14);
+  border: 1px solid rgba(245, 205, 110, 0.32);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.skyforge-modal .royal-arch-step {
+  background: rgba(31, 43, 62, 0.9);
+  border: 1px solid rgba(124, 220, 210, 0.28);
+}
+
+.skyforge-modal .royal-arch-stage {
+  color: #7cdcd2;
+}
+
+.skyforge-modal .royal-arch-detail {
+  color: #efe8d8;
+}
+
+.skyforge-modal .royal-action-link {
+  background: rgba(43, 127, 120, 0.26);
+  border: 1px solid rgba(236, 193, 101, 0.56);
+  color: #fff8e7;
+}
+
+.skyforge-modal .royal-action-link:hover {
+  background: rgba(43, 127, 120, 0.48);
+  border-color: #f5cd6e;
+}
+
+.skyforge-modal .royal-modal-rail {
+  margin: 4px -24px -24px;
+  padding: 12px 24px;
+  background: rgba(13, 18, 28, 0.96);
+  border-top: 1px solid rgba(236, 193, 101, 0.26);
 }
 
 .skyforge-portal-grid {

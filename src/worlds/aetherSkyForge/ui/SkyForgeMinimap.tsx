@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isTouchDevice } from '../../../input/touchState'
 import { sections } from '../../../content/sections'
 import { useGameStore } from '../../../store/useGameStore'
 import { airshipState, flyAirshipToLandmark } from '../airshipState'
@@ -43,7 +44,13 @@ export function SkyForgeMinimap() {
   const setMapExpanded = useSkyForgeStore((s) => s.setMapExpanded)
   const portalOpen = useSkyForgeStore((s) => s.portalOpen)
   const [activeTab, setActiveTab] = useState<'landmarks' | 'vistas'>('landmarks')
-  const [collapsed, setCollapsed] = useState(true)
+  const [collapsed, setCollapsed] = useState(
+    () => isTouchDevice() || (typeof window !== 'undefined' && window.innerWidth <= 768),
+  )
+
+  useEffect(() => {
+    if (mapExpanded) setCollapsed(false)
+  }, [mapExpanded])
 
   const isCollapsedView = collapsed && !mapExpanded
 
@@ -81,7 +88,16 @@ export function SkyForgeMinimap() {
   }, [isCollapsedView])
 
   if (isCollapsedView) {
-    return null
+    return (
+      <button
+        type="button"
+        className="skyforge-minimap-pill"
+        onClick={() => setCollapsed(false)}
+        aria-label="Open Sky-City astrolabe map"
+      >
+        Map · {visited.length}/{sections.length}
+      </button>
+    )
   }
 
   const near = SKY_DISTRICTS.find((d) => d.id === nearId)

@@ -1609,23 +1609,6 @@
   opacity: 1;
 }
 
-.world-card-preview-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(6, 9, 17, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: var(--landing-fg);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 .glass-sphere-stage {
   width: 100%;
   height: 100%;
@@ -1733,6 +1716,9 @@
 
 .world-card-preview--collector .world-card-preview-poster {
   object-fit: contain;
+  border-radius: 22px;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 62%, transparent 98%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 62%, transparent 98%);
 }
 
 .world-card-preview--collector .world-card-preview-fallback {

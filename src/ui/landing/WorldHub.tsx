@@ -24,7 +24,7 @@ import { detectWebGLSupport } from '../../scene/webglUtils'
 
 type GlassSphereComponent = Awaited<ReturnType<typeof loadGlassSphere>>['GlassSphere']
 
-const DEFAULT_MAX_LIVE_WEBGL = 3
+const DEFAULT_MAX_LIVE_WEBGL = 4
 const POSTER_RETRY_DELAYS_MS = [800, 2000]
 const STAGGER_SETTLE_TIMEOUT_MS = 8000
 const READY_SAFETY_TIMEOUT_MS = 2500
@@ -351,11 +351,6 @@ function WorldCard({
                   <PreviewScene />
                 </GlassSphere>
               </SphereErrorBoundary>
-            </span>
-          )}
-          {!isHighlighted && !shouldMountWebGL && (
-            <span className="world-card-preview-hint" aria-hidden="true">
-              Hover for 3D
             </span>
           )}
         </span>

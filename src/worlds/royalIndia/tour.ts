@@ -42,7 +42,7 @@ export const ROYAL_TOUR_STOPS: readonly RoyalTourStop[] = [
   {
     id: 'project',
     title: 'Hawa Mahal Palace · Projects',
-    caption: 'Jaipur Pink City, Rajasthan — SmartKart, LoreTrace & Interactive Portfolio Worlds right beside Jantar Mantar',
+    caption: 'Jaipur Pink City, Rajasthan — SmartKart & LoreTrace right beside Jantar Mantar',
     waypoints: [
       [-42, -74],
       [-38, -80],

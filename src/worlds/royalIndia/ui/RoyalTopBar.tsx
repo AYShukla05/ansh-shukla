@@ -118,7 +118,7 @@ export function RoyalTopBar() {
             </button>
             <button
               type="button"
-              className={`royal-topbar-btn${reelActive ? ' is-active' : ''}`}
+              className={`royal-topbar-btn royal-mobile-only-btn${reelActive ? ' is-active' : ''}`}
               onClick={() => {
                 stopRoyalTour(false)
                 cancelArrivalIntro()
@@ -130,7 +130,7 @@ export function RoyalTopBar() {
               title="Hands-free panoramic Cinema Reel across 20 Scenic Vistas (V)"
               aria-pressed={reelActive}
             >
-              {reelActive ? 'Stop Reel' : 'Reel (20)'}
+              {reelActive ? 'Stop Reel' : 'Reel'}
             </button>
             <button
               type="button"
@@ -146,7 +146,7 @@ export function RoyalTopBar() {
             </button>
             <button
               type="button"
-              className={`royal-topbar-btn${camMode === 'birdseye' ? ' is-active' : ''}`}
+              className={`royal-topbar-btn royal-mobile-only-btn${camMode === 'birdseye' ? ' is-active' : ''}`}
               onClick={() => {
                 const st = useRoyalStore.getState()
                 stopRoyalTour(false)

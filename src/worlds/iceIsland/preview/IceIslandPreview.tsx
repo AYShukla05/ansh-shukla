@@ -37,15 +37,19 @@ const TWILIGHT_FRAGMENT = `
   varying vec3 vDir;
   void main() {
     float y = clamp(vDir.y, -1.0, 1.0);
-    vec3 deepNight = vec3(0.02, 0.04, 0.09);
-    vec3 polarNight = vec3(0.035, 0.1, 0.21);
-    vec3 arcticHorizon = vec3(0.08, 0.24, 0.42);
+    vec3 deepNight = vec3(0.012, 0.025, 0.07);
+    vec3 polarNight = vec3(0.022, 0.08, 0.2);
+    vec3 arcticHorizon = vec3(0.05, 0.26, 0.44);
 
-    float band = smoothstep(-0.24, 0.18, y) * (1.0 - smoothstep(0.28, 0.88, y));
-    float northBias = smoothstep(-0.4, 0.7, -vDir.z);
+    float band = smoothstep(-0.24, 0.16, y) * (1.0 - smoothstep(0.28, 0.88, y));
+    float northBias = smoothstep(-0.4, 0.72, -vDir.z);
     vec3 col = mix(deepNight, polarNight, smoothstep(-0.34, 0.25, y));
-    col = mix(col, arcticHorizon, band * (0.48 + 0.52 * northBias));
-    col += vec3(0.04, 0.24, 0.26) * band * northBias * 0.62;
+    col = mix(col, arcticHorizon, band * (0.55 + 0.45 * northBias));
+    col += vec3(0.04, 0.34, 0.32) * band * northBias * 0.85;
+    // Soft luminous moon corona in the NW polar sky
+    vec3 moonDir = normalize(vec3(-0.56, 0.62, -0.55));
+    float m = max(dot(normalize(vDir), moonDir), 0.0);
+    col += vec3(0.75, 0.92, 1.0) * (pow(m, 18.0) * 0.28 + pow(m, 6.0) * 0.12);
     gl_FragColor = vec4(col, 1.0);
   }
 `
@@ -120,9 +124,9 @@ const SILK_AURORA_FRAGMENT = `
     col = mix(col, upperCol, smoothstep(0.36, 0.84, vUv.y));
     col += uColorRose * smoothstep(0.55, 0.95, vUv.y) * 0.16;
 
-    float vProf = bottomGlow * topFade + lowerRim * 0.28;
-    float alpha = clamp(rays * crease * edgeX * vProf * uOpacity, 0.0, 0.64);
-    gl_FragColor = vec4(max(col * (0.95 + rays * 0.55 + lowerRim * 0.22), vec3(0.0)), alpha);
+    float vProf = bottomGlow * topFade + lowerRim * 0.36;
+    float alpha = clamp(rays * crease * edgeX * vProf * uOpacity, 0.0, 0.82);
+    gl_FragColor = vec4(max(col * (1.15 + rays * 0.65 + lowerRim * 0.32), vec3(0.0)), alpha);
   }
 `
 
@@ -239,10 +243,10 @@ function MiniTwilightBackdrop() {
   return (
     <group>
       <mesh geometry={geo} material={mat} position={[0, 0.14, 0]} renderOrder={-5} />
-      {/* Pale silver polar moon high in the NW twilight */}
+      {/* Luminous silver polar moon (soft corona is rendered seamlessly inside TWILIGHT_FRAGMENT) */}
       <mesh position={[-0.72, 0.88, -0.78]}>
-        <sphereGeometry args={[0.055, 14, 12]} />
-        <meshBasicMaterial color="#e0f2fe" />
+        <sphereGeometry args={[0.052, 16, 14]} />
+        <meshBasicMaterial color="#f2fbff" toneMapped={false} />
       </mesh>
     </group>
   )
@@ -270,11 +274,11 @@ function MiniAuroraCurtains() {
           uniforms: {
             uTime: { value: 0 },
             uSeed: { value: 1.3 },
-            uOpacity: { value: 0.84 },
-            uColorLow: { value: new Color('#34f5c5') },
+            uOpacity: { value: 1.18 },
+            uColorLow: { value: new Color('#26f7be') },
             uColorMid: { value: new Color('#38bdf8') },
             uColorHigh: { value: new Color('#a855f7') },
-            uColorRose: { value: new Color('#f472b6') },
+            uColorRose: { value: new Color('#fb7185') },
           },
           vertexShader: SILK_AURORA_VERTEX,
           fragmentShader: SILK_AURORA_FRAGMENT,
@@ -293,16 +297,16 @@ function MiniAuroraCurtains() {
             [0.48, 0.5, -0.46],
             [0.84, 0.42, 0.08],
           ],
-          0.52,
+          0.64,
           0.2,
         ),
         material: new ShaderMaterial({
           uniforms: {
             uTime: { value: 0 },
             uSeed: { value: 4.7 },
-            uOpacity: { value: 0.66 },
-            uColorLow: { value: new Color('#5eead4') },
-            uColorMid: { value: new Color('#818cf8') },
+            uOpacity: { value: 0.96 },
+            uColorLow: { value: new Color('#34f5c5') },
+            uColorMid: { value: new Color('#60a5fa') },
             uColorHigh: { value: new Color('#c084fc') },
             uColorRose: { value: new Color('#fb7185') },
           },
@@ -322,16 +326,16 @@ function MiniAuroraCurtains() {
             [0.42, 0.38, -0.84],
             [0.84, 0.3, -0.42],
           ],
-          0.6,
+          0.74,
           0.12,
         ),
         material: new ShaderMaterial({
           uniforms: {
             uTime: { value: 0 },
             uSeed: { value: 8.1 },
-            uOpacity: { value: 0.48 },
+            uOpacity: { value: 0.78 },
             uColorLow: { value: new Color('#38bdf8') },
-            uColorMid: { value: new Color('#34f5c5') },
+            uColorMid: { value: new Color('#26f7be') },
             uColorHigh: { value: new Color('#e879f9') },
             uColorRose: { value: new Color('#fb7185') },
           },
@@ -511,6 +515,10 @@ export function IceIslandPreview() {
       <MiniTwilightBackdrop />
       <MiniSnowfallAndStars />
       <MiniAuroraCurtains />
+      {/* Theatrical warm-hearth vs glacial-aurora practical light pools */}
+      <pointLight position={[-0.38, -0.18, 0.14]} color="#ffab40" intensity={1.55} distance={1.5} decay={2} />
+      <pointLight position={[0.62, -0.32, 0.45]} color="#ffbe55" intensity={0.8} distance={1.35} decay={2} />
+      <pointLight position={[0.0, 0.42, -0.25]} color="#26f7be" intensity={2.1} distance={2.6} decay={2} />
       <group position={[0, GROUND_Y, 0]} rotation={[0, Math.PI, 0]}>
         <MiniTerrain />
         <MiniLandmarks />

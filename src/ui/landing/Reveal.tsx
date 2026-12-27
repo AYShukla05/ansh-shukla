@@ -6,6 +6,7 @@ import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
 interface RevealProps {
   children: ReactNode
   className?: string
+  immediate?: boolean
 }
 
 // Anything list-like/repeated inside a section — the elements that actually
@@ -18,8 +19,8 @@ const STAGGER_SELECTOR =
 // Thin wrapping div around each landing section — costs nothing layout-wise
 // (block element, animates only opacity/transform) and keeps the reveal
 // concern out of every individual section file.
-export function Reveal({ children, className }: RevealProps) {
-  const { ref, isRevealed } = useScrollReveal<HTMLDivElement>()
+export function Reveal({ children, className, immediate = false }: RevealProps) {
+  const { ref, isRevealed } = useScrollReveal<HTMLDivElement>(undefined, immediate)
   const reducedMotion = usePrefersReducedMotion()
   const parallaxRef = useRef<HTMLDivElement>(null)
 
@@ -57,7 +58,7 @@ export function Reveal({ children, className }: RevealProps) {
   }, [reducedMotion])
 
   useLayoutEffect(() => {
-    if (!isRevealed || reducedMotion || !ref.current) return
+    if (immediate || !isRevealed || reducedMotion || !ref.current) return
     const items = ref.current.querySelectorAll(STAGGER_SELECTOR)
     if (items.length === 0) return
     // clearProps: 'transform' — without it, GSAP leaves a permanent inline

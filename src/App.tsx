@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { WorldManager } from './worlds/WorldManager'
 import { LandingPage } from './ui/landing/LandingPage'
-import { PipWidget } from './ui/companion/PipWidget'
 import { getWorld } from './config/worldRegistry'
 import type { CompanionSurface } from './store/useCompanionStore'
+
+const PipWidget = lazy(() =>
+  import('./ui/companion/PipWidget').then((m) => ({ default: m.PipWidget })),
+)
 
 const WORLD_PATH_PREFIX = '/worlds/'
 
@@ -92,12 +95,14 @@ function App() {
       ) : (
         <LandingPage onEnterWorld={enterWorld} />
       )}
-      <PipWidget
-        surface={surface}
-        onEnterWorld={enterWorld}
-        onExitWorld={exitWorld}
-        onNavigateLandingSection={navigateLandingSection}
-      />
+      <Suspense fallback={null}>
+        <PipWidget
+          surface={surface}
+          onEnterWorld={enterWorld}
+          onExitWorld={exitWorld}
+          onNavigateLandingSection={navigateLandingSection}
+        />
+      </Suspense>
     </>
   )
 }

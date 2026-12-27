@@ -4,19 +4,28 @@ import { usePrefersReducedMotion } from './usePrefersReducedMotion'
 // Same fire-once IntersectionObserver shape as useInView, but distinct from
 // it: reduced motion here means "revealed immediately," not "never mount,"
 // so this owns its own reduced-motion check rather than sharing that hook.
-export function useScrollReveal<T extends Element>(options?: IntersectionObserverInit) {
+export function useScrollReveal<T extends Element>(
+  options?: IntersectionObserverInit,
+  immediate = false,
+) {
   const ref = useRef<T>(null)
-  const [isRevealed, setIsRevealed] = useState(false)
   const reducedMotion = usePrefersReducedMotion()
+  const [isRevealed, setIsRevealed] = useState(immediate)
 
   useEffect(() => {
-    if (reducedMotion) {
+    if (immediate || reducedMotion) {
       setIsRevealed(true)
       return
     }
 
     const node = ref.current
     if (!node) return
+
+    const rect = node.getBoundingClientRect()
+    if (rect.top < window.innerHeight * 1.05 && rect.bottom > 0) {
+      setIsRevealed(true)
+      return
+    }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -25,13 +34,13 @@ export function useScrollReveal<T extends Element>(options?: IntersectionObserve
           observer.disconnect()
         }
       },
-      { threshold: 0.04, rootMargin: '0px 0px -24px 0px', ...options },
+      { threshold: 0.04, rootMargin: '0px 0px 40px 0px', ...options },
     )
 
     observer.observe(node)
     return () => observer.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reducedMotion])
+  }, [immediate, reducedMotion])
 
-  return { ref, isRevealed }
+  return { ref, isRevealed: immediate || reducedMotion || isRevealed }
 }

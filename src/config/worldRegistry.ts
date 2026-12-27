@@ -159,7 +159,7 @@ export const worldRegistry: WorldEntry[] = [
     accentColor: '#4cb5ab',
     backdropColor: '#1f2c48',
     previewImage: '/previews/aether-sky-forge.png',
-    highlighted: false,
+    highlighted: true,
     reelHighlights: ['Broomstick & Dirigible', 'Day ↔ Lantern Night', '6 Sky Landmarks'],
     loadingHint: 'Winding the brass gears & lighting the sky lanterns...',
     featured: true,
